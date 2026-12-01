@@ -255,7 +255,7 @@ myv2 / release v3.0.0).
   their type), Rings (Attribute / Skill sub-tabs, grid by stone), Belts, Special items; the tab strip fix and belt
   centring. Sub-tabs and column widths come from the server (help.c kind 4, heading row = width in tenths), so new
   sub-tabs / layouts are server-only; a new top-level tab needs the client. The live npctalk.dat has no kill quests yet.
-  **Nov 27, 21:40, Cody's 3.3 review - built, NOT live / pushed:** God commands and below blue, Imp grey; Seyan'Du WV
+  **Nov 27, 21:40, Cody's 3.3 review (live Dec 1, client 3.4.0):** God commands and below blue, Imp grey; Seyan'Du WV
   15-103 (22 shrines); Belts = Base / Special sub-tabs (buckle colours: 16660/16662 red, 16663/16664 gold, 16665/16666
   white); new Amulets tab (client myv2 91ad43e6, page 13); Fists of Heaven under Hand to Hand; "Two-Handed Swords".
   Server parts work with 3.3 clients (sub-tabs, belts, H2H, Seyan); the Amulets tab and the blue need the next client.
@@ -265,11 +265,10 @@ myv2 / release v3.0.0).
   stop-send, run on Server/.dat, get). Their pictures are fine in MyV2's own art (gx00): a preview built from the Godot
   repo's archives alone shows TLG's sprites for MyV2's numbers, so check item art with MYV2_CLIENT set to MyV2's Client.
   **Dec 1, 15:15: client 3.4.0 RELEASED** (Amulets tab, God commands blue / Imp grey, label rows; myv2 4418685f,
-  f427017c). **The server side is NOT live yet:** Cody said "go live" (Nov 28 00:34 and Dec 1 14:52) but Claude
-  couldn't reach his PC either time. Still to do, once the PC answers: the gated stop-send, `python3
-  tools/world/belts/name_belts.py <Server/.dat>`, get, update-world (CHANGES "Help window pages": belts / amulets
-  sub-tabs, cards, buckle names, Hand to Hand, Seyan'Du 15-103, "Two-Handed Swords"). Until then 3.4.0's Amulets tab
-  is empty. The server source and the script are already in the project and the Windows Server folder.
+  f427017c). **Dec 1, 15:18: the server side is LIVE** (stop-send, `tools/world/belts/name_belts.py` on Server/.dat:
+  2 templates + 1 item, get, update-world, reload-editor; backup /home/cody/claude-backups/20261201-151819): Belts /
+  Amulets sub-tabs and cards, Gold Belt / Green Belt, buckle names, Hand to Hand, Seyan'Du 15-103, "Two-Handed
+  Swords". The Help window is complete and live; Cody checks it in game.
   **Syncing the PC's Godot-Client copy:** the device shell's `git reset` / writing files over tracked ones was refused
   by the safety check this time; use GitHub Desktop's Fetch / Pull origin (computer use) instead, which also gets LFS.
 - **Nov 27, 16:15: Godot client equipment slots as MyV2 uses them** (myv2 70a5367c code + 85151b1e frame art; released in 3.2.0): Back in TLG's old Card box, Belt in the old Back box, Legs in
