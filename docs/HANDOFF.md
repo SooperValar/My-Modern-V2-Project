@@ -264,6 +264,12 @@ myv2 / release v3.0.0).
   quest item) / Green Belt (chest reward) with `tools/world/belts/name_belts.py` (2 templates + 1 item; at go live:
   stop-send, run on Server/.dat, get). Their pictures are fine in MyV2's own art (gx00): a preview built from the Godot
   repo's archives alone shows TLG's sprites for MyV2's numbers, so check item art with MYV2_CLIENT set to MyV2's Client.
+  **Dec 1, 15:15: client 3.4.0 RELEASED** (Amulets tab, God commands blue / Imp grey, label rows; myv2 4418685f,
+  f427017c). **The server side is NOT live yet:** Cody said "go live" (Nov 28 00:34 and Dec 1 14:52) but Claude
+  couldn't reach his PC either time. Still to do, once the PC answers: the gated stop-send, `python3
+  tools/world/belts/name_belts.py <Server/.dat>`, get, update-world (CHANGES "Help window pages": belts / amulets
+  sub-tabs, cards, buckle names, Hand to Hand, Seyan'Du 15-103, "Two-Handed Swords"). Until then 3.4.0's Amulets tab
+  is empty. The server source and the script are already in the project and the Windows Server folder.
   **Syncing the PC's Godot-Client copy:** the device shell's `git reset` / writing files over tracked ones was refused
   by the safety check this time; use GitHub Desktop's Fetch / Pull origin (computer use) instead, which also gets LFS.
 - **Nov 27, 16:15: Godot client equipment slots as MyV2 uses them** (myv2 70a5367c code + 85151b1e frame art; released in 3.2.0): Back in TLG's old Card box, Belt in the old Back box, Legs in
