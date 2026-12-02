@@ -106,6 +106,9 @@ git checkout -b myv2
 **Playing without the editor (Nov 26):** `MyV2\Start MyV2.bat` (not in git) builds `Godot-Client\game` with
 `dotnet build -c Debug`, then starts the winget Godot (`%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine.Mono_...\Godot_v4.7.2-stable_mono_win64\`)
 with `--path` on the game: straight to the launcher. Cody checked it works.
+From Dec 1 the client repo has its own `Godot-Client\Start MyV2.bat` (branch `feat/upstream-dec1`, `myv2` once merged):
+it also runs Godot's `--import` before starting, which new fonts and pictures need when the editor isn't opened
+(without it the launcher stopped while loading its theme and Load did nothing).
 
 ### 1d. Check it builds and runs, unchanged
 ```powershell
