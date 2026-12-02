@@ -1051,7 +1051,7 @@ int npc_quaff_potion(int cn,int itemp,int stemp)
                 if ((in=ch[cn].spell[n]) && it[in].temp==stemp) return 0;   // potion already active
 
         for (n=0; n<INVSLOTS; n++) if ((in=INV(cn,n)) && it[in].temp==itemp) break;       // find potion
-        if (n==40) return 0;                                                            // no potion :(
+        if (n==INVSLOTS) return 0;                                                      // no potion :( (MyV2: was n==40, wrong since the 60-slot backpack)
 
         do_area_log(cn,0,ch[cn].x,ch[cn].y,1,"The %s uses a %s.\n",ch[cn].name,it[in].name);
 
