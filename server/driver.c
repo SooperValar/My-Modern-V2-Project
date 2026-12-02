@@ -1416,7 +1416,10 @@ int npc_item_value(int in)
 {
         int score=0,n;
 
-        for (n=0; n<50; n++) score+=it[in].attrib[n][0]*5;
+        // MyV2 (Dec 1): was one loop to 50 over attrib[], which has 5 rows, so it read on through hp / end / mana
+        // and the first skills. Scores the 5 attributes and the 50 skills as meant.
+        for (n=0; n<5; n++) score+=it[in].attrib[n][0]*5;
+        for (n=0; n<50; n++) score+=it[in].skill[n][0]*5;
 
         score+=it[in].value/10;
 

@@ -615,6 +615,10 @@ attributes are the totals, items and spells included, on purpose;
 - `#recall` (gods) also gives the old temple back to a player taken out of a lab.
 - **Gold is looted automatically**: the gold a monster carried goes straight to the player who killed it (or whose Ghost Companion or other follower did), with "You take 1G 20S from the Thief.", instead of lying in its grave. Not for players killed, merchants or arena fights.
 - **Damage to attackers** (items, and the Epic effect Thorns) now hurts the attacker on every melee blow that lands, also when your armor stops all of its damage (before: only blows that hurt you). It still adds up over the worn pieces (a full Fire set does 1-18).
+- **NPCs judge items by their real bonuses**: an NPC that picks up an item compares it with what it wears
+  (`npc_item_value`, driver.c). The old code read 50 rows of a 5-row attribute table, so it scored HP / Endurance /
+  Mana bytes and most skills by accident; now it scores the 5 attributes and the 50 skills (5 points a point), plus
+  value, weapon and armor as before. (Waiting for go live.)
 
 ---
 
