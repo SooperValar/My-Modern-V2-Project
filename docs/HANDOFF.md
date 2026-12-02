@@ -229,7 +229,51 @@ New sprites above 34,767 need client 2.15.06 or later: raise `MINVERSION` when t
 
 ## Open items (details in docs/TODO.md and docs/HOSTING.md)
 
-**Where we left off (Nov 26, 22:45) - read this first.** Everything is live, released and pushed (project main, Godot client
+**Where we left off (Dec 1, evening) - read this first.** The Godot client has a big NOT-YET-MERGED branch that Cody
+is testing, and one server fix waits to go live.
+- **Godot client branch `feat/upstream-dec1`** (github.com/SooperValar/myv2-godot-client, pushed, 30 commits on top
+  of `myv2` 3.4.0; NOT merged, NOT released). What's in it (details: GODOT_CLIENT.md "Upstream", Dec 1 entries):
+  - James's new window style for everything (procedural frames drawn by a shader instead of the classic sprites):
+    HUD, shop / grave / trash, depot, smith, waypoints, skill tree, text windows, world map, planner, options, session
+    stats, launcher; plus his window fixes. MyV2 kept: client art at ClientArtBase (+100000), Endurance row, Legs /
+    Belt / Back boxes, Help button, 64-cell grave grid with page + Trash buttons, server waypoint list, 1024-tile map,
+    planner's MyV2 rows, launcher titled "Mercenaries of Asgard v2" with Forget selected / Clear list, no game mode /
+    season. Colours: his brass on navy (Cody chose it over steel / gold-green / bronze; the colours are 7 uniforms at
+    the top of `game/Procedural/procedural.gdshader`).
+  - Our Help window redrawn in the new style (shared tabs with `SharedPage`, procedural DataTable with `LeftAligned`
+    columns, `WrapsCells`, `CellGap`; old HelpTable and OptionsTheme deleted).
+  - Also: Macros tab (keeps GC Attack), Volter Goldfish font, game clock beside the minimap on MyV2's calendar (18
+    ticks/s, 80-min days, Good / Bad Moon with MyV2's effects, the server's moon line hidden after the clock's own
+    `#time`), window size remembered, spectate jitter fix, launcher opens the last folder, item tooltips fetched in the
+    background (instant on hover), money box only as tall as its shown rows, near-magenta (16-bit magenta) is
+    see-through like the old client, **MyV2's own 24 ranks** (thresholds from server `points2rank`, client names,
+    badge = 10 + min(20, rank); the client had TLG's 25 ranks with Marquess before).
+  - New `Godot-Client\Start MyV2.bat` (in the repo): builds, runs Godot `--headless --import`, then the launcher.
+    Needed because new fonts / pictures must be imported before running without the editor (without it the launcher
+    stopped at its theme and Load did nothing). Cody now uses this one; the old `MyV2\Start MyV2.bat` can go.
+  - Tests: all 2,765 GodotTests pass (cloud, xvfb); Core's 26 SkiaSharp art tests fail in the cloud only.
+  - **Cody is testing** (checklist given in chat: launcher, HUD, tooltips, clock, Help, shop, grave, trash, depot,
+    waypoints, smith, skill tree, map, planner, options / Macros / fonts). Found so far and fixed: money box, pink item
+    background, ranks. **Next:** fix whatever else he finds; when he says "merge it", squash-merge into `myv2`
+    (committing-and-merging skill, player-facing lines) and then release when he says "release" (release-notes skill).
+  - Left out on purpose: his depot character list + search, his save layer (e0aee8c6), Experimental tab (stubborn
+    use), Ctrl+Shift+Alt trash key, hide-again walls, path colours, tarot helper. Not adopted (Cody): his CLAUDE.md
+    rule + Claude hook that scenes may only be edited in the Godot editor. New window-style / Macros commits from James
+    stay Cody's call in the Tuesday report (he wants to review them).
+  - To test the branch on the PC: in `C:\Users\Cody\Desktop\MyV2\Godot-Client`: `git fetch origin`,
+    `git switch feat/upstream-dec1`, `git lfs pull`, then `Start MyV2.bat`; `git pull` for later fixes;
+    `git switch myv2` goes back. Godot's log: `%APPDATA%\MercenariesOfAsgardV2\logs\godot.log`.
+- **Server fix waiting for "go live" (project 49ba37d5, TODO "Up next"):** NPCs spammed "The <npc> uses a ." when
+  hit (`npc_quaff_potion`, driver.c, checked `n==40` after the 60-slot search). Needs a PC-linked session: copy
+  `server/driver.c` to `MyV2\Server` (md5 match), `get` (rebuild), restart with Cody's "go live" and nobody online.
+- **Cloud work this session (Dec 1):** the cloud container had no bridge to the PC. Set up for Godot work: .NET 8 and
+  10 SDKs (apt: dotnet-sdk-8.0, dotnet-sdk-10.0; 10 is needed for the JetBrains cleanup tool), Godot 4.7.2 mono for
+  Linux from github.com/godotengine/godot-builds releases (unzip in /tmp), `xvfb-run` (apt xvfb) so GodotTests and
+  screenshots run, `git lfs pull` in the Godot repo. Screenshots: a throwaway scene in `game/zz_shots/` (C# helpers in
+  `game/ZzShots/`), both in `.git/info/exclude`, run with `xvfb-run Godot --path game res://zz_shots/<x>.tscn`. Pushing
+  the Godot repo (including its LFS fonts) worked from the cloud this time.
+
+**Earlier: where we left off (Nov 26, 22:45).** Everything is live, released and pushed (project main, Godot client
 myv2 / release v3.0.0).
 - **Nov 27, 01:34: the speed rework is LIVE** (CHANGES.md "Speed, move speed, attack speed and cast speed"; TODO
   "Walking speed"): Speed + attack / cast / move speeds, 10 faster speed-table rows for moves, move +2, item speed

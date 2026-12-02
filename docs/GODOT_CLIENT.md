@@ -364,6 +364,10 @@ and reports new ones sorted into take / Cody's call / skip / later. Reviewed so 
   CLAUDE.md rule and Claude hook that scenes are edited only in the Godot editor. Still Cody's call: ff1464c4 softer
   infravision tint.
 - **Weekly report:** new window-style and Macros commits stay **Cody's call**: he reviews them himself.
+- **Fixed on the same branch after Cody's first test (Dec 1, ours, not James's):** Help window redrawn in the new
+  style; money box only as tall as its shown rows; near-magenta pictures see-through (16-bit magenta, like the old
+  client); MyV2's own 24 ranks, thresholds and badges (the client had TLG's); `Start MyV2.bat` in the repo (imports
+  before running). Branch state and testing: HANDOFF "Where we left off (Dec 1, evening)".
 - **Later (Step 6):** 72b2e7d2, c6c19315 (packaging speed-ups), 354f9327 + ef36d356 (sprite sheets; clash with
   loading our art from MyV2\Client).
 
