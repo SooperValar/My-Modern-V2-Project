@@ -263,9 +263,11 @@ is testing, and one server fix waits to go live.
   - To test the branch on the PC: in `C:\Users\Cody\Desktop\MyV2\Godot-Client`: `git fetch origin`,
     `git switch feat/upstream-dec1`, `git lfs pull`, then `Start MyV2.bat`; `git pull` for later fixes;
     `git switch myv2` goes back. Godot's log: `%APPDATA%\MercenariesOfAsgardV2\logs\godot.log`.
-- **Server fix waiting for "go live" (project 49ba37d5, TODO "Up next"):** NPCs spammed "The <npc> uses a ." when
-  hit (`npc_quaff_potion`, driver.c, checked `n==40` after the 60-slot search). Needs a PC-linked session: copy
-  `server/driver.c` to `MyV2\Server` (md5 match), `get` (rebuild), restart with Cody's "go live" and nobody online.
+- **Server fix LIVE (Dec 1, 21:59, project 49ba37d5):** NPCs no longer spam "The <npc> uses a ." when hit
+  (`npc_quaff_potion`, driver.c, checked `n==40` after the 60-slot search). Copied to `MyV2\Server` (md5 match),
+  update-code with nobody online (backup /home/cody/claude-backups/20261201-215931). Cody checks in game.
+  Noticed while building (not changed, Cody's call): `npc_item_value` (driver.c ~1419) loops `n<50` over
+  `it[in].attrib[n]`, which has only 5 rows - gcc warns it reads past the array.
 - **Cloud work this session (Dec 1):** the cloud container had no bridge to the PC. Set up for Godot work: .NET 8 and
   10 SDKs (apt: dotnet-sdk-8.0, dotnet-sdk-10.0; 10 is needed for the JetBrains cleanup tool), Godot 4.7.2 mono for
   Linux from github.com/godotengine/godot-builds releases (unzip in /tmp), `xvfb-run` (apt xvfb) so GodotTests and
