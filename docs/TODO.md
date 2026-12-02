@@ -12,6 +12,10 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
 
 ## Up next (in order)
 
+- **Server fix waiting to go live (Dec 1, project 49ba37d5):** NPCs spammed "The <npc> uses a ." when hit
+  (`npc_quaff_potion` in driver.c checked `n==40` after a 60-slot search). Needs a PC-linked session: copy
+  `server/driver.c` to the Windows Server folder (check md5), `get` (rebuild), restart with Cody's "go live".
+
 - ● **HIGH - 32-bit sprite numbers (Cody, Nov 19: "high on the to-do list... but we have to wait for the right time").**
   Sprite numbers are 16-bit everywhere, so 65,535 is the ceiling; about 13,000 are free and safe, the biggest free block
   is 768 (`docs/SPRITE_MAP.md`, `tools/world/sprite_scan.py`). The move touches: `map.dat` (sprite / fsprite per tile:
