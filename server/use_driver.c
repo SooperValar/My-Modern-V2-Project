@@ -42,7 +42,7 @@ int sub_door_driver(int cn,int in)
 
 int use_door(int cn,int in)
 {
-        int in2,lock=0,n,skill,power,temp,flags;
+        int in2,lock=0,n,m,skill,power,temp,flags;
 
         if (map[it[in].x+it[in].y*MAPX].ch) return 0;
 
@@ -70,6 +70,13 @@ int use_door(int cn,int in)
                                         do_char_log(cn,1,"The key vanished.\n");
                                 }
                         }
+                }
+                // MyV2 (Dec 2): a follower (Ghost Companion...) opens a locked door when its master carries the key; not
+                // a door whose key is used up (data[3]): the master opens those himself, so a follower never spends a key
+                if (!lock && cn && it[in].data[0]<65500 && !it[in].data[3] && !(ch[cn].flags&CF_PLAYER) &&
+                    (m=ch[cn].data[CHD_MASTER])>0 && m<MAXCHARS && ch[m].used==USE_ACTIVE && (ch[m].flags&CF_PLAYER)) {
+                        if ((in2=ch[m].citem)!=0 && !(in2&0x80000000) && it[in2].temp==it[in].data[0]) lock=1;
+                        else for (n=0; n<INVSLOTS; n++) if ((in2=INV(m,n))!=0 && it[in2].temp==it[in].data[0]) { lock=1; break; }
                 }
                 if (!lock && (in2=ch[cn].citem)!=0 && !(in2&0x80000000) && it[in2].driver==3) { // try to pick the lock
                         skill=ch[cn].skill[SK_LOCK][5]+it[in2].data[0];

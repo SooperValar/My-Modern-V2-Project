@@ -159,14 +159,17 @@ class Area:
         hp[0] = round(hp[0] * pct / 100); en[0] = round(en[0] * pct / 100); mn[0] = round(mn[0] * pct / 100)
         for i in range(50): s[i * 6] = min(255, round(s[i * 6] * pct / 100))
         return {'attrib': a, 'hp': hp, 'end': en, 'mana': mn, 'skill': s}
-    def monster(self, src, name, rank, x, y, d=None, items=(), text=None, desc=None, sprite=None, group=None, pct=None, nudge=0, place=True):
+    def monster(self, src, name, rank, x, y, d=None, items=(), text=None, desc=None, sprite=None, group=None, pct=None, nudge=0, place=True, passive=False):
         """a new NPC template copied from src and placed. rank: a rank name ('Captain') - its strength (attributes, hp, end, mana,
         skills) is scaled until the template's rank is that one (the middle of the range that fits, plus nudge %, kept inside that range); or give pct yourself.
-        place=False: only the template (e.g. a monster that something else brings out: pop_create_char)"""
+        place=False: only the template (e.g. a monster that something else brings out: pop_create_char).
+        passive=True: it never attacks first (else it attacks players and other groups, sparing its own group)"""
         t = self.made({'op': 'ctempnew', 'from': src, 'name': name})
         dd = list(self.tc(t)['data'])
         for i in list(range(10, 24)) + list(range(32, 36)) + [29, 41]: dd[i] = 0
         if group: dd[42] = dd[44] = group
+        # data[43] = 0 never attacks: a passive source (a townsperson, the Lab's Grolms) made passive monsters (Dec 2 fix)
+        if dd[42] and not dd[43] and not passive: dd[43] = dd[42]
         f = {'data': dd, 'item': list(items) + [0] * (40 - len(items)), 'class': self.fk_class(name)}
         if desc is not None: f['description'] = desc
         if sprite: f['sprite'] = sprite
