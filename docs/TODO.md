@@ -12,9 +12,6 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
 
 ## Up next (in order)
 
-- **Server fix waiting to go live (Dec 1):** `npc_item_value` scored 50 rows of the 5-row attribute table; now
-  attributes + skills. In both server folders; `update-code` with Cody's "go live" and nobody online.
-
 - ● **HIGH - 32-bit sprite numbers (Cody, Nov 19: "high on the to-do list... but we have to wait for the right time").**
   Sprite numbers are 16-bit everywhere, so 65,535 is the ceiling; about 13,000 are free and safe, the biggest free block
   is 768 (`docs/SPRITE_MAP.md`, `tools/world/sprite_scan.py`). The move touches: `map.dat` (sprite / fsprite per tile:

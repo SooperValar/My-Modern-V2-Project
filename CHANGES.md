@@ -618,7 +618,7 @@ attributes are the totals, items and spells included, on purpose;
 - **NPCs judge items by their real bonuses**: an NPC that picks up an item compares it with what it wears
   (`npc_item_value`, driver.c). The old code read 50 rows of a 5-row attribute table, so it scored HP / Endurance /
   Mana bytes and most skills by accident; now it scores the 5 attributes and the 50 skills (5 points a point), plus
-  value, weapon and armor as before. (Waiting for go live.)
+  value, weapon and armor as before. Live since Dec 1, 22:33.
 
 ---
 
