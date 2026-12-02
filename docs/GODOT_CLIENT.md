@@ -334,7 +334,7 @@ grave is offset 100. Client and server go live together: the new client desyncs 
 
 We forked github.com/jamesblack/thelastgate-godot at 708fe018 (Nov 21). His later commits are reviewed and brought
 over one at a time (cherry-pick, adjusted to MyV2), never merged whole. A scheduled task checks every Tuesday 5:24 PM
-and reports new ones sorted into take / Cody's call / skip / later. Reviewed so far (Nov 26):
+and reports new ones sorted into take / Cody's call / skip / later. Reviewed so far (up to 4d8faeef, Dec 1):
 - **Taken** (client myv2 ec1d1732..eaafed1f): c6acdfb8 buff numbers asked only on a cast (+ Magic Shield's messages,
   which TLG lacks), 451cf019 chat line takes 119 letters, b06e6d3d Ctrl+Shift queues takes too, 2015313b planner focus
   in the background, 62aa6ee3 (only "attacking clears queued uses"; stubborn use isn't in our fork).
@@ -342,11 +342,27 @@ and reports new ones sorted into take / Cody's call / skip / later. Reviewed so 
 - **Skipped:** 83b703a3 (tooltips read from chat; ours come from SV_ITEMINFO), e6b0ae8b tarot values, afbd6c3d and
   0b7ddfca (his server-commit checker), 1106260c (his release), 82c5701f stubborn use (experimental), 594adc90 sprites
   as Godot resources (clashes with loading our art from MyV2\Client).
-- **Skipped for now (Cody, Nov 26):** the new window style: 68dbf135, b4db3cfa, 2fcc4b3c, d51dac11, 72fc2485,
-  437fc678, 6671004c. It draws the same classic look in code (sharper when scaled); too much clash with our HUD for
-  little visible change. Raise it again only if he builds something on top of it we'd want (movable or resizable
-  windows). Still Cody's call: ff1464c4 softer infravision tint.
-- **Later (Step 6):** 72b2e7d2, c6c19315 (packaging speed-ups).
+- **New window style: now taken (Cody, Dec 1),** replacing the Nov 26 "skip for now". On client branch
+  `feat/upstream-dec1` (not merged yet), each commit says "From upstream <sha>": 68dbf135, b4db3cfa, 2fcc4b3c,
+  d51dac11, 72fc2485, 437fc678, 6671004c, b3125e4a, 31ba0465, ad255e71, 43c0e4db, 9a17bb81, a1b42562, 25d89f4a,
+  1306718d, 0673cc97. Adjusted to MyV2: client art at ClientArtBase numbers, Endurance row, Legs/Belt/Back boxes,
+  Help button, 64-cell grave grid with page and Trash buttons, server waypoint list, 1024-tile world map, planner's
+  MyV2 rows, launcher titled Mercenaries of Asgard v2 with Forget/Clear list. Our Help window redrawn the same way.
+  Colours: his brass on navy (Cody picked it over steel, gold-green and bronze previews).
+- **Also taken Dec 1 (same branch):** cce2717d spectating jitter, f61ca8d8 launcher opens the last folder, 641a1678
+  window size remembered, c1c89bb6 Macros tab (keeps GC Attack), 6b32f02e + 9187ec0f Volter Goldfish font, 56953b22
+  game clock on MyV2's calendar (18 ticks/s, 80-min days, Good/Bad Moon, moon line hidden). Not from him but
+  inspired by his ItemLooks: our SV_ITEMINFO tooltips are fetched in the background (instant on hover).
+- **Skipped Dec 1:** 78039485 Ctrl+Shift+Alt trash key (Cody: no need), 9956a8be hide-again lowers every wall
+  (for now), 491cdce6 + b248d836 + 5e61b555 path colours on the ground (for now), b21ca2e5 tarot helper, 495cea50 +
+  7deeb66a (look-based tooltips), 4d8faeef + 81643e75 + d9e2cd11 (his releases), 0faf062c (his server submodule),
+  6d1dd634 + d4b1efe7 (tests for skipped work), 217ba444 TLG tree-trunk art, 583c13ad + 09f9cac8 depot character
+  list and search, e0aee8c6 his save layer (refactor built on the depot list). Not adopted (Cody, Dec 1): his
+  CLAUDE.md rule and Claude hook that scenes are edited only in the Godot editor. Still Cody's call: ff1464c4 softer
+  infravision tint.
+- **Weekly report:** new window-style and Macros commits stay **Cody's call**: he reviews them himself.
+- **Later (Step 6):** 72b2e7d2, c6c19315 (packaging speed-ups), 354f9327 + ef36d356 (sprite sheets; clash with
+  loading our art from MyV2\Client).
 
 ## Step 6: getting it to players (RELEASED: client 3.0.0, Nov 26 22:30; 3.1.0 Nov 27 01:33, the speed rework; 3.2.0 Nov 27 evening, the Help window + hide-mode walls + equipment slots; 3.3.0 Nov 27 20:59, the rest of the Help window; 3.4.0 Dec 1 15:15, Amulets tab and Help colours)
 
