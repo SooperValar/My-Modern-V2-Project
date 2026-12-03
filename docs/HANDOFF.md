@@ -251,7 +251,7 @@ New sprites above 34,767 need client 2.15.06 or later: raise `MINVERSION` when t
   Still hazy after that. Real cause (Cody asked "is it anti aliasing?"): WorldView draws the world at a whole-number
   scale (ceil of window/1280x720) and shrinks it to the window with NEAREST sampling (e.g. 0.75 at 1920x1080), which
   drops a different pixel row set each frame while gliding. Now LINEAR unless window = drawn size exactly (a53bb5cb).
-  Waiting on Cody's walk test; if it stays, the Options switch for the classic ground (step 5) to compare.
+  Cody (Dec 2, 20:59): "completely fixed". Ground look approved so far: soft grain, half-curvy edges.
 - **feat/upstream-dec1 997ac65f:** hud_view.tscn still listed the skipped depot character list (error at every start);
   removed, merged into feat/ground-overhaul (91aad101).
 - **Hide-mode stumps (Cody: "look great")**: 36 stumps 38600-38663 in `Client\GFX`, published (client-dist 4781fcc,
