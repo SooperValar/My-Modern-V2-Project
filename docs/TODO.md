@@ -17,9 +17,9 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
   40240-40319 (`tools/sprites/ground_pieces.py`, in `Client\GFX`, NOT yet in client-dist), client `GroundKinds` /
   `GroundBlend` / `GroundPainter` (WorldView floors). Look approved (soft grain, straighter edges). **Step 2 BUILT, Cody
   testing:** client 0e404415: `GroundScatter` (plain pieces with no item, chance per ground, a hash of the map position)
-  drawn in the floor layer above the floors; art 40320-40359 (`tools/sprites/ground_scatter.py`, in `Client\GFX`, not
-  published); edges now decided by the nearby tiles' pull (stepped ponds round off). Next: density / size notes, then
-  step 3 (the other natural grounds). Fenwatch looked like "solid
+  drawn in the floor layer above the floors; edges now decided by the nearby tiles' pull (stepped ponds round off).
+  Cody: tufts OK, the rest "horrible" -> only tufts kept (client cace2f62; grass tufts 40320-40327, marsh tufts
+  40344-40347; 40328-40343 / 40348-40359 free again; flowers etc. could come back later, drawn better). Next: step 3. Fenwatch looked like "solid
   blotches of color" next to his example from another game. Prototype: `Client\Claude outputs\fenwatch_preview\ground_mock_new2.png`
   (vs `ground_mock_old.png`), scripts in the device shell's `~/s/proto/` (lost with the session; the method is below).
   Done in the Godot client, not in map.dat: (1) every ground drawn as one larger pattern cut into 16 tiles, the client
