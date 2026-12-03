@@ -248,7 +248,10 @@ New sprites above 34,767 need client 2.15.06 or later: raise `MINVERSION` when t
   the first pieces: publish again before pushing (publish_client_inc picks up the changed sizes).
   The haze stayed with the calmer grain (Cody: "only when walking"): next suspect was a hitch per step, painting each
   new edge tile took ~1.4 ms on the main thread -> warp table + byte-buffer painting, ~0.11 ms a tile (client a6a6a450).
-  Waiting on Cody's walk test. If it stays: compare with the ground switched off (planned Options switch, step 5).
+  Still hazy after that. Real cause (Cody asked "is it anti aliasing?"): WorldView draws the world at a whole-number
+  scale (ceil of window/1280x720) and shrinks it to the window with NEAREST sampling (e.g. 0.75 at 1920x1080), which
+  drops a different pixel row set each frame while gliding. Now LINEAR unless window = drawn size exactly (a53bb5cb).
+  Waiting on Cody's walk test; if it stays, the Options switch for the classic ground (step 5) to compare.
 - **feat/upstream-dec1 997ac65f:** hud_view.tscn still listed the skipped depot character list (error at every start);
   removed, merged into feat/ground-overhaul (91aad101).
 - **Hide-mode stumps (Cody: "look great")**: 36 stumps 38600-38663 in `Client\GFX`, published (client-dist 4781fcc,
