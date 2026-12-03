@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Ground overhaul (Dec 2): each ground drawn as one pattern that repeats every 4 x 4 tiles, cut into 16 floor pieces.
+The Godot client shows the piece for a tile's map position: first + (x % 4) * 4 + (y % 4) (GroundKinds in the client),
+so patches, blades, ruts and ripples run on across tile edges. The pattern is sampled in tile space, so the pieces join
+seamlessly; the big patches are sums of sine waves with whole-number frequencies over the 4-tile period, which keeps
+them from lining up with the tile grid.
+
+    ground_pieces.py <output folder, e.g. Client/GFX> [ground ...]      (default: every ground below)
+
+Sprites (40240-40319): grass 40240-40255, marsh grass 40256-40271, path 40272-40287, marsh mud 40288-40303,
+murky water 40304-40319. Each piece is 32 x 32 with the floor diamond in the bottom 16 rows, magenta elsewhere,
+like the game's own floors. Colours follow the grounds they replace (551, 35700, 35000, 35750, 35800)."""
+import math, os, random, sys
+from PIL import Image
+
+PERIOD = 4
+TAU = 2 * math.pi
+MAGENTA = (255, 0, 255, 255)
+BIG = [(1, 0, 1), (0, 1, 1), (1, 1, .8), (1, -1, .8), (2, 1, .5), (1, 2, .5), (2, -1, .45), (1, -2, .45), (3, 1, .25), (1, 3, .25)]
+MID = [(3, 2, 1), (2, 3, 1), (3, -2, .9), (2, -3, .9), (4, 1, .6), (1, 4, .6), (5, 2, .4), (2, 5, .4), (4, -3, .4)]
+
+
+def cell_hash(ix, iy, seed):
+    h = (ix * 374761393 + iy * 668265263 + seed * 2246822519) & 0xffffffff
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xffffffff
+    return ((h ^ (h >> 16)) & 0xffff) / 65535.0
+
+
+_phases = {}
+
+
+def waves(u, v, seed, terms):
+    if (seed, id(terms)) not in _phases:
+        rnd = random.Random(seed)
+        _phases[(seed, id(terms))] = [rnd.random() * TAU for _ in terms]
+    phases = _phases[(seed, id(terms))]
+    total = sum(amp for _, _, amp in terms)
+    s = sum(amp * math.sin(TAU * (a * u + b * v) / PERIOD + ph) for (a, b, amp), ph in zip(terms, phases))
+    return 0.5 + 0.5 * s / total
+
+
+def grain(u, v, seed, scale=48):
+    """pixel-size grain; cells wrap with the period, so the pieces stay seamless"""
+    n = PERIOD * scale
+    return cell_hash(int(u * scale) % n, int(v * scale) % n, seed)
+
+
+def strokes(u, v, seed, su, sv):
+    return cell_hash(int(u * su) % (PERIOD * su), int(v * sv) % (PERIOD * sv), seed)
+
+
+def clamp(c):
+    return tuple(max(0, min(255, int(round(x)))) for x in c) + (255,)
+
+
+def scaled(c, k):
+    return [c[0] * k[0], c[1] * k[1], c[2] * k[2]]
+
+
+def grass(u, v):
+    patch = waves(u, v, 111, BIG); worn = waves(u, v, 123, MID)
+    blade = strokes(u, v, 107, 36, 72); blade2 = strokes(u, v, 108, 72, 36)
+    k = 0.84 + 0.3 * patch
+    c = [34 * k, 128 * k, 22 * k]
+    if worn < 0.28: c = scaled(c, (1.15, 0.9, 1.1))
+    if blade > 0.92 or blade2 > 0.95: c = scaled(c, (1.6, 1.22, 1.5))
+    elif blade < 0.07 or blade2 < 0.04: c = scaled(c, (0.6, 0.7, 0.6))
+    j = (grain(u, v, 105) - 0.5) * 16
+    return clamp((c[0] + j * 0.5, c[1] + j * 1.2, c[2] + j * 0.4))
+
+
+def marsh(u, v):
+    patch = waves(u, v, 11, BIG); damp = waves(u, v, 23, MID)
+    blade = strokes(u, v, 7, 36, 72); blade2 = strokes(u, v, 8, 72, 36)
+    k = 0.86 + 0.26 * patch
+    c = [96 * k, 112 * k, 50 * k]
+    if damp < 0.30: c = scaled(c, (0.86, 0.9, 0.84))
+    if blade > 0.92 or blade2 > 0.95: c = scaled(c, (1.22, 1.28, 1.05))
+    elif blade < 0.07 or blade2 < 0.04: c = scaled(c, (0.72, 0.74, 0.68))
+    j = (grain(u, v, 5) - 0.5) * 14
+    return clamp((c[0] + j, c[1] + j * 1.1, c[2] + j * 0.6))
+
+
+def path(u, v):
+    patch = waves(u, v, 31, BIG); rut = waves(u, v, 41, MID)
+    pebble = strokes(u, v, 13, 22, 22); dark = strokes(u, v, 14, 44, 44)
+    k = 0.88 + 0.22 * patch
+    c = [146 * k, 110 * k, 72 * k]
+    if rut < 0.3: c = scaled(c, (0.88, 0.86, 0.83))
+    if pebble > 0.955: c = scaled(c, (1.22, 1.2, 1.18))
+    elif dark < 0.03: c = scaled(c, (0.75, 0.73, 0.7))
+    j = (grain(u, v, 9) - 0.5) * 16
+    return clamp((c[0] + j, c[1] + j, c[2] + j))
+
+
+def mud(u, v):
+    patch = waves(u, v, 51, BIG); wet = waves(u, v, 61, MID)
+    k = 0.85 + 0.3 * patch
+    c = [80 * k, 60 * k, 40 * k]
+    if wet > 0.72: c = scaled(c, (1.18, 1.18, 1.25))
+    elif wet < 0.22: c = scaled(c, (0.88, 0.86, 0.84))
+    j = (grain(u, v, 3) - 0.5) * 12
+    return clamp((c[0] + j, c[1] + j, c[2] + j))
+
+
+def murky(u, v):
+    patch = waves(u, v, 71, BIG)
+    c = [30 + 14 * patch, 54 + 16 * patch, 48 + 14 * patch]
+    if strokes(u + v, u - v, 83, 5, 26) > 0.975: c = [c[0] + 34, c[1] + 42, c[2] + 40]
+    elif strokes(u + v, u - v, 84, 5, 26) > 0.985: c = [c[0] - 10, c[1] - 10, c[2] - 8]
+    j = (grain(u, v, 4) - 0.5) * 6
+    return clamp((c[0] + j, c[1] + j, c[2] + j))
+
+
+GROUNDS = {'grass': (40240, grass), 'marsh': (40256, marsh), 'path': (40272, path), 'mud': (40288, mud), 'murky': (40304, murky)}
+
+
+def piece(tx, ty, shade):
+    """32 x 32, the diamond in the bottom 16 rows (centre 16,24); screen x = 16 (x + y), y = 8 (x - y) per tile"""
+    im = Image.new('RGBA', (32, 32), MAGENTA); px = im.load()
+    for py in range(16, 32):
+        for pxx in range(32):
+            dx = (pxx + 0.5 - 16) / 16; dy = (py + 0.5 - 24) / 8
+            if abs(dx) + abs(dy) > 1.0: continue
+            u = tx + 0.5 + (dx + dy) / 2; v = ty + 0.5 + (dx - dy) / 2
+            px[pxx, py] = shade(u, v)
+    return im
+
+
+if __name__ == '__main__':
+    out = sys.argv[1]; names = sys.argv[2:] or list(GROUNDS)
+    os.makedirs(out, exist_ok=True)
+    for name in names:
+        first, shade = GROUNDS[name]
+        for tx in range(PERIOD):
+            for ty in range(PERIOD):
+                piece(tx, ty, shade).save(os.path.join(out, '%d.png' % (first + tx * PERIOD + ty)))
+        print(name, first, '-', first + PERIOD * PERIOD - 1)
