@@ -12,6 +12,20 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
 
 ## Up next (in order)
 
+- **Ground overhaul, everywhere (Cody, Dec 2: "cover everywhere"; plan waiting for his OK).** Fenwatch looked like "solid
+  blotches of color" next to his example from another game. Prototype: `Client\Claude outputs\fenwatch_preview\ground_mock_new2.png`
+  (vs `ground_mock_old.png`), scripts in the device shell's `~/s/proto/` (lost with the session; the method is below).
+  Done in the Godot client, not in map.dat: (1) every ground drawn as one larger pattern cut into 16 tiles, the client
+  picks the piece by position (x%4, y%4), so patches flow across tiles; (2) natural grounds get irregular edges into any
+  neighbour, drawn by the client from the neighbouring floors (one set of edge shapes for every pair, a dark lip on the
+  lower ground); built floors keep straight edges; the old baked soft-edge tiles (35004+...) are drawn as plain ground;
+  (3) scatter (tufts, flowers, pebbles, mushrooms, leaves, lily pads) placed by the client from a hash of the tile
+  position on plain ground with no object: the same for everyone, walkable, no map edits. Floor inventory (Dec 2):
+  1,048,576 tiles, 58% void (1008); about 60 kinds make up the rest (biggest: forest floor 1118, cave 1014, dark stone
+  402, dark forest 16728, snow/marble 1158, red rock 558, stone 1100/1052, grass 551-554, swamp 1003/1006, chasm
+  37400+, marsh 35700+, snow 35400+). Proposed order: Fenwatch's four grounds + positions + edges; scatter; the other
+  natural grounds; built floors; an Options switch for the classic look; the editor's map view last.
+
 - **On hold (Cody, Dec 2):** empty graves decay faster once looted.
 
 - ● **HIGH - 32-bit sprite numbers (Cody, Nov 19: "high on the to-do list... but we have to wait for the right time").**
