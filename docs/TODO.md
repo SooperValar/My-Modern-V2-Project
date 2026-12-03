@@ -19,7 +19,12 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
   testing:** client 0e404415: `GroundScatter` (plain pieces with no item, chance per ground, a hash of the map position)
   drawn in the floor layer above the floors; edges now decided by the nearby tiles' pull (stepped ponds round off).
   Cody: tufts OK, the rest "horrible" -> only tufts kept (client cace2f62; grass tufts 40320-40327, marsh tufts
-  40344-40347; 40328-40343 / 40348-40359 free again; flowers etc. could come back later, drawn better). Next: step 3. Fenwatch looked like "solid
+  40344-40347; 40328-40343 / 40348-40359 free again; flowers etc. could come back later, drawn better). Next: step 3.
+  Edges straightened again (client f090da1b: warp a third of the first, corners only softened). **Depth (Cody, Dec 2,
+  from a TLG screenshot: sunken pond with a bank, raised cobble road with a curb, darker grass around things, shadows
+  under trees):** sunken water BUILT (client 8d861a05: `GroundKind.Sunken`, bank wall 4 px on the far side + 3 px
+  shadow). Proposed next: shadows under trees and bushes, a curb where paved floors meet natural ground, darker grass
+  around ponds and walls; then step 3. Fenwatch looked like "solid
   blotches of color" next to his example from another game. Prototype: `Client\Claude outputs\fenwatch_preview\ground_mock_new2.png`
   (vs `ground_mock_old.png`), scripts in the device shell's `~/s/proto/` (lost with the session; the method is below).
   Done in the Godot client, not in map.dat: (1) every ground drawn as one larger pattern cut into 16 tiles, the client
