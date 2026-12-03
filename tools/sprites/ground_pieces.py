@@ -39,8 +39,9 @@ def waves(u, v, seed, terms):
     return 0.5 + 0.5 * s / total
 
 
-def grain(u, v, seed, scale=48):
-    """pixel-size grain; cells wrap with the period, so the pieces stay seamless"""
+def grain(u, v, seed, scale=24):
+    """fine grain in cells of about 2 pixels (single-pixel grain shimmers while the map glides); cells wrap with the
+    period, so the pieces stay seamless"""
     n = PERIOD * scale
     return cell_hash(int(u * scale) % n, int(v * scale) % n, seed)
 
@@ -59,37 +60,37 @@ def scaled(c, k):
 
 def grass(u, v):
     patch = waves(u, v, 111, BIG); worn = waves(u, v, 123, MID)
-    blade = strokes(u, v, 107, 36, 72); blade2 = strokes(u, v, 108, 72, 36)
+    blade = strokes(u, v, 107, 18, 36); blade2 = strokes(u, v, 108, 36, 18)
     k = 0.84 + 0.3 * patch
     c = [34 * k, 128 * k, 22 * k]
     if worn < 0.28: c = scaled(c, (1.15, 0.9, 1.1))
-    if blade > 0.92 or blade2 > 0.95: c = scaled(c, (1.6, 1.22, 1.5))
-    elif blade < 0.07 or blade2 < 0.04: c = scaled(c, (0.6, 0.7, 0.6))
-    j = (grain(u, v, 105) - 0.5) * 16
+    if blade > 0.93 or blade2 > 0.96: c = scaled(c, (1.25, 1.1, 1.2))
+    elif blade < 0.06 or blade2 < 0.03: c = scaled(c, (0.8, 0.85, 0.8))
+    j = (grain(u, v, 105) - 0.5) * 6
     return clamp((c[0] + j * 0.5, c[1] + j * 1.2, c[2] + j * 0.4))
 
 
 def marsh(u, v):
     patch = waves(u, v, 11, BIG); damp = waves(u, v, 23, MID)
-    blade = strokes(u, v, 7, 36, 72); blade2 = strokes(u, v, 8, 72, 36)
+    blade = strokes(u, v, 7, 18, 36); blade2 = strokes(u, v, 8, 36, 18)
     k = 0.86 + 0.26 * patch
     c = [96 * k, 112 * k, 50 * k]
     if damp < 0.30: c = scaled(c, (0.86, 0.9, 0.84))
-    if blade > 0.92 or blade2 > 0.95: c = scaled(c, (1.22, 1.28, 1.05))
-    elif blade < 0.07 or blade2 < 0.04: c = scaled(c, (0.72, 0.74, 0.68))
-    j = (grain(u, v, 5) - 0.5) * 14
+    if blade > 0.93 or blade2 > 0.96: c = scaled(c, (1.12, 1.15, 1.03))
+    elif blade < 0.06 or blade2 < 0.03: c = scaled(c, (0.85, 0.86, 0.82))
+    j = (grain(u, v, 5) - 0.5) * 6
     return clamp((c[0] + j, c[1] + j * 1.1, c[2] + j * 0.6))
 
 
 def path(u, v):
     patch = waves(u, v, 31, BIG); rut = waves(u, v, 41, MID)
-    pebble = strokes(u, v, 13, 22, 22); dark = strokes(u, v, 14, 44, 44)
+    pebble = strokes(u, v, 13, 11, 11); dark = strokes(u, v, 14, 16, 16)
     k = 0.88 + 0.22 * patch
     c = [146 * k, 110 * k, 72 * k]
     if rut < 0.3: c = scaled(c, (0.88, 0.86, 0.83))
-    if pebble > 0.955: c = scaled(c, (1.22, 1.2, 1.18))
-    elif dark < 0.03: c = scaled(c, (0.75, 0.73, 0.7))
-    j = (grain(u, v, 9) - 0.5) * 16
+    if pebble > 0.96: c = scaled(c, (1.12, 1.11, 1.1))
+    elif dark < 0.03: c = scaled(c, (0.86, 0.85, 0.83))
+    j = (grain(u, v, 9) - 0.5) * 7
     return clamp((c[0] + j, c[1] + j, c[2] + j))
 
 
@@ -99,16 +100,16 @@ def mud(u, v):
     c = [80 * k, 60 * k, 40 * k]
     if wet > 0.72: c = scaled(c, (1.18, 1.18, 1.25))
     elif wet < 0.22: c = scaled(c, (0.88, 0.86, 0.84))
-    j = (grain(u, v, 3) - 0.5) * 12
+    j = (grain(u, v, 3) - 0.5) * 5
     return clamp((c[0] + j, c[1] + j, c[2] + j))
 
 
 def murky(u, v):
     patch = waves(u, v, 71, BIG)
     c = [30 + 14 * patch, 54 + 16 * patch, 48 + 14 * patch]
-    if strokes(u + v, u - v, 83, 5, 26) > 0.975: c = [c[0] + 34, c[1] + 42, c[2] + 40]
-    elif strokes(u + v, u - v, 84, 5, 26) > 0.985: c = [c[0] - 10, c[1] - 10, c[2] - 8]
-    j = (grain(u, v, 4) - 0.5) * 6
+    if strokes(u + v, u - v, 83, 5, 13) > 0.975: c = [c[0] + 20, c[1] + 25, c[2] + 24]
+    elif strokes(u + v, u - v, 84, 5, 13) > 0.985: c = [c[0] - 6, c[1] - 6, c[2] - 5]
+    j = (grain(u, v, 4) - 0.5) * 3
     return clamp((c[0] + j, c[1] + j, c[2] + j))
 
 
