@@ -246,6 +246,11 @@ New sprites above 34,767 need client 2.15.06 or later: raise `MINVERSION` when t
   shown as the straighter option); a haze while walking (not standing) = single-pixel grain shimmering under the glide
   -> calmer grain in ground_pieces.py (04f7407), regenerated in `Client\GFX`. The PC's unpushed client-dist a2f6739 has
   the first pieces: publish again before pushing (publish_client_inc picks up the changed sizes).
+  The haze stayed with the calmer grain (Cody: "only when walking"): next suspect was a hitch per step, painting each
+  new edge tile took ~1.4 ms on the main thread -> warp table + byte-buffer painting, ~0.11 ms a tile (client a6a6a450).
+  Waiting on Cody's walk test. If it stays: compare with the ground switched off (planned Options switch, step 5).
+- **feat/upstream-dec1 997ac65f:** hud_view.tscn still listed the skipped depot character list (error at every start);
+  removed, merged into feat/ground-overhaul (91aad101).
 - **Hide-mode stumps (Cody: "look great")**: 36 stumps 38600-38663 in `Client\GFX`, published (client-dist 4781fcc,
   pushed); client code on `feat/upstream-dec1` 0425e9eb (MapSpriteRules tests pass). Ships with that branch's release.
 - **Dire Wolves Den clear: works.** Tulkas (slot 2825) is at 16/20 (read at the 19:08 stop); not yet killed inside the
