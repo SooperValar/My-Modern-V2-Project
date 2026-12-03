@@ -6,8 +6,9 @@ everyone; walkable, not in the map). 32 x 32 like a floor, magenta background, k
 
     ground_scatter.py <output folder, e.g. Client/GFX>
 
-Sprites 40320-40359: grass tufts 40320-40327, flowers 40328-40335, pebbles 40336-40339, mushrooms 40340-40343,
-marsh tufts 40344-40347, fallen leaves 40348-40351, lily pads 40352-40355, path stones 40356-40359."""
+Sprites: grass tufts 40320-40327, marsh tufts 40344-40347. (Dec 2, Cody: the tufts are fine, the flowers, pebbles,
+mushrooms, leaves, lily pads and path stones looked horrible: dropped; their numbers 40328-40343 and 40348-40359 are free
+again. The drawing functions stay here for a better second try.)"""
 import os, random, sys
 from PIL import Image, ImageDraw
 
@@ -117,12 +118,11 @@ def path_stones(seed):
     return im
 
 
-SETS = [(grass_tuft, 8), (flowers, 8), (pebbles, 4), (mushrooms, 4), (marsh_tuft, 4), (leaves, 4), (lily_pad, 4),
-        (path_stones, 4)]
+SETS = [(grass_tuft, 40320, 8), (marsh_tuft, 40344, 4)]
 
 if __name__ == '__main__':
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True); number = FIRST
-    for make, count in SETS:
-        for variant in range(count):
-            make(variant * 7919 + number).save(os.path.join(out, '%d.png' % number)); number += 1
-    print('made', FIRST, '-', number - 1)
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True)
+    for make, first, count in SETS:
+        for number in range(first, first + count):
+            make((number - first) * 7919 + number).save(os.path.join(out, '%d.png' % number))
+        print('made', first, '-', first + count - 1)
