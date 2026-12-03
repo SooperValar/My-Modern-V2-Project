@@ -242,6 +242,10 @@ New sprites above 34,767 need client 2.15.06 or later: raise `MINVERSION` when t
   sprites 40000-40007 (128x80, not on the map) are still not multiples of 32. **New art must be multiples of 32 high.**
   In `Client\GFX` (Cody's local client sees it); published to the PC's client-dist a2f6739 (with the 80 ground pieces)
   but NOT pushed: the cloud push was refused by the permission check; push it once Cody approves the ground pieces.
+- **Ground overhaul look notes (Dec 2):** Cody: edges "a little too curvy" -> warp halved (client 685a9f9b; a third was
+  shown as the straighter option); a haze while walking (not standing) = single-pixel grain shimmering under the glide
+  -> calmer grain in ground_pieces.py (04f7407), regenerated in `Client\GFX`. The PC's unpushed client-dist a2f6739 has
+  the first pieces: publish again before pushing (publish_client_inc picks up the changed sizes).
 - **Hide-mode stumps (Cody: "look great")**: 36 stumps 38600-38663 in `Client\GFX`, published (client-dist 4781fcc,
   pushed); client code on `feat/upstream-dec1` 0425e9eb (MapSpriteRules tests pass). Ships with that branch's release.
 - **Dire Wolves Den clear: works.** Tulkas (slot 2825) is at 16/20 (read at the 19:08 stop); not yet killed inside the
