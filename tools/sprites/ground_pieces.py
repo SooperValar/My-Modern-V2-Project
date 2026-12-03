@@ -8,7 +8,7 @@ them from lining up with the tile grid.
     ground_pieces.py <output folder, e.g. Client/GFX> [ground ...]      (default: every ground below)
 
 Sprites (40240-40319): grass 40240-40255, marsh grass 40256-40271, path 40272-40287, marsh mud 40288-40303,
-murky water 40304-40319. Each piece is 32 x 32 with the floor diamond in the bottom 16 rows, magenta elsewhere,
+murky water 40304-40319. Each piece is 32 x 32 with the floor diamond in the bottom rows, magenta elsewhere,
 like the game's own floors. Colours follow the grounds they replace (551, 35700, 35000, 35750, 35800)."""
 import math, os, random, sys
 from PIL import Image
@@ -116,12 +116,13 @@ GROUNDS = {'grass': (40240, grass), 'marsh': (40256, marsh), 'path': (40272, pat
 
 
 def piece(tx, ty, shade):
-    """32 x 32, the diamond in the bottom 16 rows (centre 16,24); screen x = 16 (x + y), y = 8 (x - y) per tile"""
+    """32 x 32, the game's floor diamond: rows 17-31, full width on row 24 (the shape of floor 551); screen x = 16 (x + y),
+    y = 8 (x - y) per tile. The client's ground edges map pixels the same way (GroundBlend)."""
     im = Image.new('RGBA', (32, 32), MAGENTA); px = im.load()
-    for py in range(16, 32):
+    for py in range(17, 32):
         for pxx in range(32):
-            dx = (pxx + 0.5 - 16) / 16; dy = (py + 0.5 - 24) / 8
-            if abs(dx) + abs(dy) > 1.0: continue
+            dx = (pxx + 0.5 - 16) / 16; dy = (py - 24) / 8
+            if abs(dx) + abs(dy) > 1.0 + 1e-9: continue
             u = tx + 0.5 + (dx + dy) / 2; v = ty + 0.5 + (dx - dy) / 2
             px[pxx, py] = shade(u, v)
     return im
