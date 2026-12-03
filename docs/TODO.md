@@ -15,7 +15,11 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
 - **Ground overhaul, everywhere (Cody, Dec 2: "cover everywhere", "go"). Step 1 BUILT, Cody testing:** client branch
   `feat/ground-overhaul` e2925a61 (off `feat/upstream-dec1`): grass, marsh grass, path, marsh mud, murky water, pieces
   40240-40319 (`tools/sprites/ground_pieces.py`, in `Client\GFX`, NOT yet in client-dist), client `GroundKinds` /
-  `GroundBlend` / `GroundPainter` (WorldView floors). Next: Cody's look notes, then step 2 (scatter). Fenwatch looked like "solid
+  `GroundBlend` / `GroundPainter` (WorldView floors). Look approved (soft grain, straighter edges). **Step 2 BUILT, Cody
+  testing:** client 0e404415: `GroundScatter` (plain pieces with no item, chance per ground, a hash of the map position)
+  drawn in the floor layer above the floors; art 40320-40359 (`tools/sprites/ground_scatter.py`, in `Client\GFX`, not
+  published); edges now decided by the nearby tiles' pull (stepped ponds round off). Next: density / size notes, then
+  step 3 (the other natural grounds). Fenwatch looked like "solid
   blotches of color" next to his example from another game. Prototype: `Client\Claude outputs\fenwatch_preview\ground_mock_new2.png`
   (vs `ground_mock_old.png`), scripts in the device shell's `~/s/proto/` (lost with the session; the method is below).
   Done in the Godot client, not in map.dat: (1) every ground drawn as one larger pattern cut into 16 tiles, the client
