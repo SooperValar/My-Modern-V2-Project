@@ -221,7 +221,9 @@ A new HUD drawn on its own canvas (window size ÷ 1.5) and composited over the w
 - **Low hitpoints glow**: `/lowhp <hp>` turns on a soft red glow that pulses on the ground under your character while your hitpoints are below that number, a little stronger the lower you go. `/lowhp` alone explains it and shows the current setting; `/lowhp 0` turns it off (the default). The client handles the command itself and remembers it in `client.ini` (`[display] lowhp_hp`).
 - **Hide mode in the Godot client** (F6; client 3.2.0, Nov 27): walls drop to their low block, the new walls
   36000-36079 to their material's low blocks (first+8 plain, first+9 grain), the wider arches stay, the original trees
-  to their stumps (18190+) and the new trees 38100-38163 to 38164+ (`MapSpriteRules.LowSprite`).
+  to their stumps (18190+) and each new tree 38100-38163 to its own stump, cut from its trunk, at sprite + 500
+  (38600-38663, `tools/sprites/tree_stumps.py`; on client branch `feat/upstream-dec1`, Dec 2; before: four shared
+  stumps / logs 38164-38167, Cody: "jarring"). Stumps and logs placed as scenery stay as they are (`MapSpriteRules.LowSprite`).
 - **Trees in Hide mode** (F6): trees now drop to a short stump like walls drop to a low block, so you can see past forests (stumps 18190-18202, `tools/sprites/art/stumps/`; client `hide_sprite`). Before, a tree's "low" sprite was the same tree.
 - **Tiered items and graves glow** on the ground and in item windows (see [Tiered armor](#tiered-armor)): the client draws a one-pixel outline in the tier colour (`dd_glow_screen`, `dd_glow_world` in `dd.c`).
 - **Lit tiles** in build mode show a small warm white dot (sprite 18233, `engine.c`).
@@ -595,6 +597,9 @@ attributes are the totals, items and spells included, on purpose;
   of whatever each character is doing.
 - **Ghost Companions walk at their master's move speed** while they aren't fighting (no attack target); in a fight
   they go back to their own speed and speed mode (`ch_move_step`, Cody Nov 27). Live Nov 27, 01:56.
+- **Ghost Companions open locked doors you have the key to** (`use_door` in use_driver.c): a follower whose master
+  carries the door's key (backpack or hand) opens it. Not doors whose key is used up: you open those yourself, so a
+  follower never spends a key. Live Dec 2, 19:09.
 - **Monsters**: attack speed is unchanged (same formula; monsters carry no speed bonuses). Cast speed now follows
   Intuition instead of Strength: of the 1,357 templates that know a spell or Warcry, 1,145 cast as before, 69 one step
   faster and 6 two steps faster (Archmage, Garrett, Magnus, Shiva, Sigurd, Tower Arch-Harakim), and 137 one or two
@@ -613,6 +618,11 @@ attributes are the totals, items and spells included, on purpose;
 - A huge sapphire on a silver ring now gives the correct "too powerful" message (a 499 → 489 typo).
 - Spell slots are bounds-checked against `MAXITEM`.
 - `#recall` (gods) also gives the old temple back to a player taken out of a lab.
+- **Monsters built passive now attack** (Dec 2, 19:09): 79 monster templates of the new areas never attacked first, because
+  the area tool copied them from a passive NPC (data[43] = 0): Deep Grolms (Deep Quarry), the Flooded Chapel's Sea Golems,
+  Lizard Knights and the Lizard Hatchling, the Ashen Fields' Flames with Ashra and the Flame Lord, the Fallen Mystics and
+  the Fallen Abbot. They now attack players and other groups and spare their own kind (`tools/world/fixes_dec2/fix_dec2.py`;
+  `arealib.monster()` makes attacking monsters from now on, `passive=True` for one that shouldn't).
 - **Gold is looted automatically**: the gold a monster carried goes straight to the player who killed it (or whose Ghost Companion or other follower did), with "You take 1G 20S from the Thief.", instead of lying in its grave. Not for players killed, merchants or arena fights.
 - **Damage to attackers** (items, and the Epic effect Thorns) now hurts the attacker on every melee blow that lands, also when your armor stops all of its damage (before: only blows that hurt you). It still adds up over the worn pieces (a full Fire set does 1-18).
 - **NPCs judge items by their real bonuses**: an NPC that picks up an item compares it with what it wears
@@ -1367,7 +1377,7 @@ The small room in Underground I (886-891, 24-30), where the hole in the quest gi
 The hub town of band C (Sergeant Major to Captain), east of the Wolfwood. So far the place itself; its people, merchants, waypoint and quests come next.
 - **The Fen Road**: from the east end of the Wolfwood's road (449,728) through the marsh to the town's west gate.
 - **The marsh** (zone "Fenwatch Marsh", x 406-494, y 732-852): marsh grass with pools of murky water and patches of mud, reeds along the water, willows, dead trees and stumps, a thick rim of trees outside. Nothing lives there yet.
-- **The town** (zone "Fenwatch", x 424-476, y 770-834): a log palisade with four gates (west: the Wolfwood; east, north and south: roads that end at the tree rim until the Drowned Village, the Barrow Hills and the Lizard Hatcheries are built), two torches at each. Two streets cross at a market square of stone setts (its centre, 449,801, is kept free for a waypoint). No monsters in town; the pools and the pond can't be walked on.
+- **The town** (zone "Fenwatch", x 424-476, y 770-834): a log palisade (blocks walking, not sight: since Dec 2, before the game drew black behind it) with four gates (west: the Wolfwood; east, north and south: roads that end at the tree rim until the Drowned Village, the Barrow Hills and the Lizard Hatcheries are built), two torches at each. Two streets cross at a market square of stone setts (its centre, 449,801, is kept free for a waypoint). No monsters in town; the pools and the pond can't be walked on.
 - **Buildings**: the inn (429,774 - 441,787; tavern, so players can log out), the Bounty Office (432,790 - 440,797), the chapel (fieldstone, 428,806 - 440,817, graves beside it), the reeve's hall (fieldstone, 428,821 - 439,831), a store (454,775 - 462,783), a smithy (454,787 - 462,795), the alchemist's hut (mossy stone, 466,774 - 473,781, a herb plot beside it), a spare house (466,788 - 473,796), the fisherman's shack (454,806 - 460,812) by a pond with a jetty.
 - **New ground and plants** (`tools/sprites/world_marsh.py`; sprites published): **marsh grass** (35700-35703), **marsh mud** (35750-35753) and **murky water** (35800-35803), each with 4 variants and soft edges into grass (the 46 tiles after each); soft edges **on marsh grass** for murky water (35850-35895), marsh mud (35900-35945) and the path (35950-35995); **reeds** (38200, 38202, 38204, 38206: cattail clumps you can walk through; each N+1 its cut-down form for "hide walls").
 - **Editor**: Floors tab, the three marsh grounds beside the other new grounds; painted on grass they get grass edges as before, and marsh grass gets its own soft edges where murky water, path or marsh mud touches it (after the save; the page's live preview shows only the grass edges). Objects tab, Plants: Reeds I-IV.

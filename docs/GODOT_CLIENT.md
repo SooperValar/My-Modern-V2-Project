@@ -368,6 +368,9 @@ and reports new ones sorted into take / Cody's call / skip / later. Reviewed so 
   style; money box only as tall as its shown rows; near-magenta pictures see-through (16-bit magenta, like the old
   client); MyV2's own 24 ranks, thresholds and badges (the client had TLG's); `Start MyV2.bat` in the repo (imports
   before running). Branch state and testing: HANDOFF "Where we left off (Dec 1, evening)".
+- **Also on the branch (Dec 2, ours):** 0425e9eb each new tree's own hide-mode stump (sprite + 500, art in client-dist
+  4781fcc). Building and testing in the cloud: apt dotnet-sdk-8.0 + 10.0 (the GodotTests need 10's compiler), Godot
+  4.7.2 mono from godot-builds, `GODOT_BIN=... xvfb-run -a dotnet test tests/TheLastGate.GodotTests --filter ...`.
 - **Later (Step 6):** 72b2e7d2, c6c19315 (packaging speed-ups), 354f9327 + ef36d356 (sprite sheets; clash with
   loading our art from MyV2\Client).
 

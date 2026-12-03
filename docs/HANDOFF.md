@@ -229,7 +229,25 @@ New sprites above 34,767 need client 2.15.06 or later: raise `MINVERSION` when t
 
 ## Open items (details in docs/TODO.md and docs/HOSTING.md)
 
-**Where we left off (Dec 1, evening) - read this first.** The Godot client has a big NOT-YET-MERGED branch that Cody
+**Where we left off (Dec 2, evening) - read this first.** Cody's Dec 2 list (issues + ideas) and what came of it:
+- **LIVE Dec 2, 19:09** (stop-send, `tools/world/fixes_dec2/fix_dec2.py --write` on Server/.dat, get-world, get, start;
+  backups /home/cody/claude-backups/20261202-190932 (world) and 20261202-190934 (source)): 79 passive monster templates
+  (+78 world copies) now attack (CHANGES "Monsters built passive now attack"); Fenwatch's 220 palisade tiles no longer
+  block sight (the game drew black behind the fence); Ghost Companion opens locked doors its master has the key to.
+  Cody checks in game. Not tried on a test server first (the door change compiled; the world fix was dry-run).
+- **Hide-mode stumps (Cody: "look great")**: 36 stumps 38600-38663 in `Client\GFX`, published (client-dist 4781fcc,
+  pushed); client code on `feat/upstream-dec1` 0425e9eb (MapSpriteRules tests pass). Ships with that branch's release.
+- **Dire Wolves Den clear (OPEN):** Cody killed every Dire Wolf he found and remembers the counter stopping near 17/20.
+  But the live clears.dat (read at the 19:08 stop) has NO progress on clear 12 for any character and was last written
+  Dec 2 02:54 (Iluvatar, slot 2265, only has 16/17/19). The list (20 templates, all alive, all spawning inside the Den's
+  three boxes) is fine. A kill counts only while the player stands in the zone; 11 more Dire Wolves live outside the
+  Den (Deep Forest) and never count. Next: Cody kills one listed wolf inside the Den and checks `#areas` / the chat line
+  "N of 20 Dire Wolfs in this area"; possible fix (offered, not approved): always credit the killer.
+- **On hold (Cody):** empty graves decaying faster (plan: jump to the last crumbling stage once looted; side effect:
+  faster respawns). Sea Golems "in Fenwatch" turned out to be the passive-monster issue (Cody: covered by 1).
+- The Labyrinth's Grolm Gorge grolms (templates 112-149) are passive in the original game data: left alone.
+
+**Earlier: where we left off (Dec 1, evening).** The Godot client has a big NOT-YET-MERGED branch that Cody
 is testing, and one server fix waits to go live.
 - **Godot client branch `feat/upstream-dec1`** (github.com/SooperValar/myv2-godot-client, pushed, 30 commits on top
   of `myv2` 3.4.0; NOT merged, NOT released). What's in it (details: GODOT_CLIENT.md "Upstream", Dec 1 entries):
