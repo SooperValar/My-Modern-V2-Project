@@ -235,6 +235,13 @@ New sprites above 34,767 need client 2.15.06 or later: raise `MINVERSION` when t
   (+78 world copies) now attack (CHANGES "Monsters built passive now attack"); Fenwatch's 220 palisade tiles no longer
   block sight (the game drew black behind the fence); Ghost Companion opens locked doors its master has the key to.
   Cody checks in game. Not tried on a test server first (the door change compiled; the world fix was dry-run).
+- **Fenwatch palisade drawn one tile off (Dec 2, 20:10, fixed in the art):** clients place a sprite by whole 32-px steps
+  (`ys/32`; Godot `SpriteOffset`), so the 32x48 palisade pieces were drawn 16 px low = one tile diagonally from the tiles
+  that block (the editor aligns by the bottom and looked right). 40180-40191 padded to 32x64, corner pictures swapped
+  (40184<->40186, 40188<->40190 and their +1 copies); backups in the device shell ~/s/fencebak (session only). Only
+  sprites 40000-40007 (128x80, not on the map) are still not multiples of 32. **New art must be multiples of 32 high.**
+  In `Client\GFX` (Cody's local client sees it); published to the PC's client-dist a2f6739 (with the 80 ground pieces)
+  but NOT pushed: the cloud push was refused by the permission check; push it once Cody approves the ground pieces.
 - **Hide-mode stumps (Cody: "look great")**: 36 stumps 38600-38663 in `Client\GFX`, published (client-dist 4781fcc,
   pushed); client code on `feat/upstream-dec1` 0425e9eb (MapSpriteRules tests pass). Ships with that branch's release.
 - **Dire Wolves Den clear: works.** Tulkas (slot 2825) is at 16/20 (read at the 19:08 stop); not yet killed inside the
