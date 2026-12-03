@@ -368,6 +368,14 @@ and reports new ones sorted into take / Cody's call / skip / later. Reviewed so 
   style; money box only as tall as its shown rows; near-magenta pictures see-through (16-bit magenta, like the old
   client); MyV2's own 24 ranks, thresholds and badges (the client had TLG's); `Start MyV2.bat` in the repo (imports
   before running). Branch state and testing: HANDOFF "Where we left off (Dec 1, evening)".
+- **Ground overhaul (Dec 2, ours, branch `feat/ground-overhaul` off `feat/upstream-dec1`):** e2925a61. `GroundKinds` maps
+  floor sprites to grounds (old soft-edge sets between two known grounds count as their base ground); a ground shows piece
+  first + (x%4)*4 + y%4; where another known ground is in the 3x3 neighbourhood `GroundPainter` paints the tile from
+  `GroundBlend` (pixel -> map u,v like ground_pieces.py: across=(px+0.5-16)/16, down=(py-24)/8; warped by sine waves
+  over 8 / 16 tiles; lip = darker lower ground) and shows it under a key <= -1000 in the floor layer (cache 6000 tiles).
+  Screenshot without the game: a throwaway scene `game/zz_shots/ground.tscn` + `game/ZzShots/GroundShot.cs` (both in
+  .git/info/exclude) drawing a region from a floors json; MYV2_CLIENT = a folder with gx00.*, pnglib.*, GFX/ PNGs.
+  Godot's binary sits one folder deeper in the zip: /tmp/godot/Godot_v4.7.2-stable_mono_linux_x86_64/.
 - **Also on the branch (Dec 2, ours):** 0425e9eb each new tree's own hide-mode stump (sprite + 500, art in client-dist
   4781fcc). Building and testing in the cloud: apt dotnet-sdk-8.0 + 10.0 (the GodotTests need 10's compiler), Godot
   4.7.2 mono from godot-builds, `GODOT_BIN=... xvfb-run -a dotnet test tests/TheLastGate.GodotTests --filter ...`.
