@@ -237,12 +237,10 @@ New sprites above 34,767 need client 2.15.06 or later: raise `MINVERSION` when t
   Cody checks in game. Not tried on a test server first (the door change compiled; the world fix was dry-run).
 - **Hide-mode stumps (Cody: "look great")**: 36 stumps 38600-38663 in `Client\GFX`, published (client-dist 4781fcc,
   pushed); client code on `feat/upstream-dec1` 0425e9eb (MapSpriteRules tests pass). Ships with that branch's release.
-- **Dire Wolves Den clear (OPEN):** Cody killed every Dire Wolf he found and remembers the counter stopping near 17/20.
-  But the live clears.dat (read at the 19:08 stop) has NO progress on clear 12 for any character and was last written
-  Dec 2 02:54 (Iluvatar, slot 2265, only has 16/17/19). The list (20 templates, all alive, all spawning inside the Den's
-  three boxes) is fine. A kill counts only while the player stands in the zone; 11 more Dire Wolves live outside the
-  Den (Deep Forest) and never count. Next: Cody kills one listed wolf inside the Den and checks `#areas` / the chat line
-  "N of 20 Dire Wolfs in this area"; possible fix (offered, not approved): always credit the killer.
+- **Dire Wolves Den clear: works.** Tulkas (slot 2825) is at 16/20 (read at the 19:08 stop); not yet killed inside the
+  Den: 2086 (424,553), 2088 (429,554), 2090 (428,550), 2130 (424,559), all alive on open ground in the Den's middle.
+  Reading clears.dat by hand: rows start after a **16-byte** header (QHDR 16, npctalk.c), 728 bytes a row (stamp at 0,
+  mask[65] at 8, fl[65] at 528, hash[65] at 594); a first reading with a 32-byte header found "no progress" (wrong).
 - **On hold (Cody):** empty graves decaying faster (plan: jump to the last crumbling stage once looted; side effect:
   faster respawns). Sea Golems "in Fenwatch" turned out to be the passive-monster issue (Cody: covered by 1).
 - The Labyrinth's Grolm Gorge grolms (templates 112-149) are passive in the original game data: left alone.

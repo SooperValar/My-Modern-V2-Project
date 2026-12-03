@@ -12,8 +12,6 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
 
 ## Up next (in order)
 
-- **Dire Wolves Den area clear (Dec 2, open):** Cody's counter stopped near 17/20, but no progress is saved; see HANDOFF
-  "Where we left off (Dec 2, evening)". Waiting for Cody's one-wolf test.
 - **On hold (Cody, Dec 2):** empty graves decay faster once looted.
 
 - ● **HIGH - 32-bit sprite numbers (Cody, Nov 19: "high on the to-do list... but we have to wait for the right time").**
