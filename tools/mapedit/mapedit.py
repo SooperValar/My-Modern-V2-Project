@@ -4972,8 +4972,8 @@ let brush = { kind: 'floor', s: 142, set: true };
 let recent = [];
 try { recent = JSON.parse(localStorage.getItem('myv2.recent') || '[]').filter(b => b && b.kind); } catch (e) {}
 let size = 1;
-const show = { floors: true, walls: true, items: true, chars: true, see: false, light: false, grid: false, names: true, npcnames: false };
-try { show.npcnames = localStorage.getItem('myv2.npcnames') === '1'; } catch (e) {}
+const show = { ground: true, floors: true, walls: true, items: true, chars: true, see: false, light: false, grid: false, names: true, npcnames: false };
+try { show.npcnames = localStorage.getItem('myv2.npcnames') === '1'; show.ground = localStorage.getItem('myv2.ground') !== '0'; } catch (e) {}
 const flagOn = new Set();
 let flagRemove = false;     // Flags tab: painting removes the flag (Alt does the other one)
 let selTile = null;
@@ -5091,6 +5091,256 @@ function T(x, y) {
   return d ? { d, i: (y - d.y0) * d.w + (x - d.x0) } : null;
 }
 
+// ---------------------------------------------------------------- the game client's ground
+// The Godot client draws natural ground itself (soft wavy edges where grounds meet, banks below water, curbs below
+// paving, the dark at the foot of walls) from one atlas, sprite 40400. This is the same drawing, on the graphics card,
+// so the editor shows the map as players see it. The tables and the shader are copies of the client's GroundKinds.cs,
+// GroundWarp.cs, WallShade.cs and ground_bake.gdshader (branch feat/ground-overhaul): change them together.
+const GROUND_ATLAS = 40400;
+const GROUND_KINDS = [      // [name, priority, lifts, sunken, [first, last] ...]; the place in this list is the id - 1
+  ['grass', 27, 1, 0, [551, 554], [35004, 35049], [35104, 35149], [35204, 35249], [35254, 35299], [35304, 35349], [35354, 35399],
+    [35404, 35449], [35454, 35499], [35504, 35549], [35604, 35649], [35704, 35749], [35754, 35799], [35804, 35849], [36104, 36149]],
+  ['marsh grass', 22, 1, 0, [35700, 35703], [35650, 35695], [35850, 35995]],
+  ['path', 3, 0, 0, [35000, 35003]], ['marsh mud', 2, 0, 0, [35750, 35753]], ['murky water', 0, 0, 1, [35800, 35803]],
+  ['dusty path', 11, 0, 0, [35100, 35103]], ['pale sand', 17, 0, 0, [35200, 35203]], ['golden sand', 16, 0, 0, [35250, 35253]],
+  ['dune sand', 15, 0, 0, [35300, 35303]], ['red desert', 12, 0, 0, [35350, 35353]], ['soft snow', 21, 0, 0, [35400, 35403]],
+  ['bluish snow', 20, 0, 0, [35450, 35453]], ['bright snow', 19, 0, 0, [35600, 35603]], ['clear water', 1, 0, 1, [35500, 35503]],
+  ['snowy grass', 23, 1, 0, [36100, 36103], [36150, 36287]], ['ash', 10, 0, 0, [37100, 37103], [37108, 37245]],
+  ['cinders', 4, 0, 0, [37104, 37107]], ['forest floor', 28, 1, 0, [1118, 1118]], ['swamp', 24, 1, 0, [1003, 1003], [1005, 1007]],
+  ['dark forest', 26, 1, 0, [16728, 16728]], ['flower meadow', 25, 1, 0, [989, 989]], ['dark stone', 7, 0, 0, [402, 402]],
+  ['stone ground', 8, 0, 0, [500, 500]], ['rocky ground', 9, 0, 0, [950, 958]], ['red rock', 5, 0, 0, [558, 558]],
+  ['cave', 6, 0, 0, [1014, 1014]], ['desert sand', 14, 0, 0, [1002, 1002]], ['dunes', 13, 0, 0, [116, 116]],
+  ['frost', 18, 0, 0, [16670, 16673]],
+];
+const GROUND_OTHER = 254, GROUND_PAVED = 255;
+const GROUND_ID = new Uint8Array(65536).fill(GROUND_OTHER);
+GROUND_ID[0] = 0;
+for (const [first, last] of [[542, 550], [171, 175], [808, 811], [1052, 1052], [1100, 1100], [1158, 1158], [37020, 37023], [37060, 37063]])
+  for (let n = first; n <= last; n++) GROUND_ID[n] = GROUND_PAVED;
+GROUND_KINDS.forEach((k, index) => k.slice(4).forEach(([first, last]) => { for (let n = first; n <= last; n++) GROUND_ID[n] = index + 1; }));
+// WallShade.Casts: a standing object taller than a floor, but not a tree or a plant (items and doors aren't in d.f)
+const SHADELESS_TREES = new Set([320, 356, 358, 360, 362, 880, 882, 884, 1112, 1114, 1116, 1238, 1240]);
+const castsWallShade = n => n && !SHADELESS_TREES.has(n) && !(n >= 38000 && n < 39000) && (sprite(n) || { height: 0 }).height > 32;
+
+function groundWarpTable() {        // GroundWarp.cs: rg = map-space shift of the edge, 32 steps a tile, repeating every 16 tiles
+  const LARGE = [[1, 0, 1], [0, 1, 1], [1, 1, .8], [1, -1, .8], [2, 1, .5], [1, 2, .5], [2, -1, .45], [1, -2, .45], [3, 1, .25], [1, 3, .25]];
+  const SMALL = [[3, 2, 1], [2, 3, 1], [3, -2, .9], [2, -3, .9], [4, 1, .6], [1, 4, .6], [5, 2, .4], [2, 5, .4], [4, -3, .4]];
+  const waveSet = (waves, period, seed) => {
+    const phases = waves.map((w, index) => {
+      let mixed = (Math.imul(seed, 374761393) + Math.imul(index, 668265263)) >>> 0;
+      mixed = Math.imul(mixed ^ (mixed >>> 13), 1274126177) >>> 0;
+      return ((mixed ^ (mixed >>> 16)) >>> 0) % 65536 / 65536 * 2 * Math.PI;
+    });
+    const total = waves.reduce((sum, w) => sum + w[2], 0);
+    return (u, v) => { let sum = 0; waves.forEach((w, index) => { sum += w[2] * Math.sin(2 * Math.PI * (w[0] * u + w[1] * v) / period + phases[index]); }); return .5 + .5 * sum / total; };
+  };
+  const smallU = waveSet(SMALL, 8, 91), largeU = waveSet(LARGE, 16, 93), smallV = waveSet(SMALL, 8, 97), largeV = waveSet(LARGE, 16, 95);
+  const side = 512, table = new Float32Array(side * side * 2);
+  for (let row = 0; row < side; row++) for (let column = 0; column < side; column++) {
+    const u = (column + .5) / 32, v = (row + .5) / 32, at = (row * side + column) * 2;
+    table[at] = .18 * (smallU(u, v) - .5) + .08 * (largeU(u, v) - .5);
+    table[at + 1] = .18 * (smallV(u, v) - .5) + .08 * (largeV(u, v) - .5);
+  }
+  return table;
+}
+
+const GROUND_SHADER = `#version 300 es
+precision highp float; precision highp int; precision highp usampler2D;
+uniform usampler2D tiles;       // per tile in view: r = ground id (0 none, natural 1.., 254 other floor, 255 paving), g = a wall stands there
+uniform sampler2D atlas, warp;
+uniform ivec2 tile_base, tile_count;
+uniform vec2 cam, screen; uniform float zoom;
+uniform int ground_count; uniform int ground_priority[64]; uniform int ground_traits[64];
+out vec4 outColour;
+const int NONE = 0, DECK = 254, PAVED = 255, LIFTS = 1, SUNKEN = 2;
+const float TEXELS_PER_TILE = 32.0, PATTERN_TILES = 4.0, WARP_PERIOD = 16.0, PULL_RADIUS = 1.0, OWN_GROUND_REACH = 0.3;
+const int BANK_HEIGHT = 4, BANK_SHADOW = 3, RAISED_FACE = 3, RAISED_SHADOW = 2;
+const float SHADOW_DARKENING = 0.72, WALL_SHADE_REACH = 1.25, WALL_SHADE_DEPTH = 0.45;
+const vec3 LIFTED_TINT = vec3(1.12, 1.15, 1.05);
+const vec3 BANK[4] = vec3[](vec3(124.0, 100.0, 68.0), vec3(98.0, 78.0, 54.0), vec3(80.0, 63.0, 44.0), vec3(64.0, 50.0, 36.0));
+const vec3 CURB[3] = vec3[](vec3(176.0, 172.0, 164.0), vec3(104.0, 100.0, 94.0), vec3(78.0, 74.0, 70.0));
+const vec3 DECK_EDGE[3] = vec3[](vec3(92.0, 60.0, 34.0), vec3(68.0, 44.0, 26.0), vec3(50.0, 32.0, 18.0));
+uvec4 tile_data(ivec2 tile) {
+  ivec2 at = tile - tile_base;
+  if (at.x < 0 || at.y < 0 || at.x >= tile_count.x || at.y >= tile_count.y) return uvec4(0u);
+  return texelFetch(tiles, at, 0);
+}
+int ground_at_tile(ivec2 tile) { return int(tile_data(tile).r); }
+bool is_ground(int id) { return id >= 1 && id <= ground_count; }
+int priority(int id) { return ground_priority[id]; }
+bool lifts(int id) { return (ground_traits[id] & LIFTS) != 0; }
+bool sunken(int id) { return (ground_traits[id] & SUNKEN) != 0; }
+void locate(ivec2 pixel, out ivec2 tile, out vec2 position) {     // tile (x, y)'s diamond is centred on (16 (x + y) + 32, 8 (x - y) + 56)
+  float across = (float(pixel.x) + 0.5 - 32.0) / 16.0;
+  float down = (float(pixel.y) - 56.0) / 8.0;
+  position = vec2((across + down) / 2.0 + 0.5, (across - down) / 2.0 + 0.5);
+  if (fract(down) == 0.0) {
+    float sum = 2.0 * round((across - down) / 2.0) + down;
+    tile = ivec2(int(floor((sum + down) / 2.0 + 0.5)), int(floor((sum - down) / 2.0 + 0.5)));
+  } else tile = ivec2(floor(position));
+}
+vec2 warped(vec2 position) {
+  ivec2 cell = ivec2(mod(floor(position * TEXELS_PER_TILE), WARP_PERIOD * TEXELS_PER_TILE));
+  return position + texelFetch(warp, cell, 0).rg;
+}
+int pulled(int id, int centre) { return is_ground(id) ? id : centre; }
+int ground_at(ivec2 pixel) {
+  ivec2 tile; vec2 position; locate(pixel, tile, position);
+  int centre = ground_at_tile(tile);
+  if (!is_ground(centre)) return centre;
+  vec2 point = warped(position), own = vec2(tile) + 0.5;
+  if (abs(point.x - own.x) <= OWN_GROUND_REACH && abs(point.y - own.y) <= OWN_GROUND_REACH) return centre;
+  int ids[9]; float pulls[9]; int count = 0;
+  for (int sy = -1; sy <= 1; sy++) for (int sx = -1; sx <= 1; sx++) {
+    ivec2 near = tile + ivec2(sx, sy);
+    vec2 offset = point - (vec2(near) + 0.5), square = offset * offset;
+    float reach = max(0.0, 1.0 - sqrt(dot(square, square)) / (PULL_RADIUS * PULL_RADIUS));
+    int id = pulled(ground_at_tile(near), centre), slot = count;
+    for (int known = 0; known < count; known++) if (ids[known] == id) slot = known;
+    if (slot == count) { ids[count] = id; pulls[count] = 0.0; count++; }
+    pulls[slot] += reach * reach;
+  }
+  int strongest = centre; float strongest_pull = 0.0;
+  for (int known = 0; known < count; known++) if (ids[known] == centre) strongest_pull = pulls[known];
+  for (int known = 0; known < count; known++) {
+    bool stronger = pulls[known] > strongest_pull;
+    bool tie_to_lower = pulls[known] == strongest_pull && strongest != centre && ids[known] < strongest;
+    if (stronger || tie_to_lower) { strongest = ids[known]; strongest_pull = pulls[known]; }
+  }
+  return strongest;
+}
+float wall_shade(ivec2 tile, vec2 position) {
+  float covered = 0.0;
+  for (int sy = -1; sy <= 1; sy++) for (int sx = -1; sx <= 1; sx++) {
+    ivec2 near = tile + ivec2(sx, sy);
+    if (tile_data(near).g > 0u) {
+      vec2 offset = position - (vec2(near) + 0.5);
+      float closeness = max(0.0, 1.0 - dot(offset, offset) / (WALL_SHADE_REACH * WALL_SHADE_REACH));
+      covered += closeness * closeness;
+    }
+  }
+  return 1.0 - WALL_SHADE_DEPTH * smoothstep(0.0, 1.0, min(covered, 1.0));
+}
+int raised_at(ivec2 pixel) { ivec2 tile; vec2 position; locate(pixel, tile, position); return ground_at_tile(tile); }
+vec3 pattern(int id, vec2 position) {
+  ivec2 texel = ivec2(floor(mod(position, PATTERN_TILES) * TEXELS_PER_TILE)) + ivec2(0, (id - 1) * int(PATTERN_TILES * TEXELS_PER_TILE));
+  return texelFetch(atlas, texel, 0).rgb;
+}
+bool plain_tile(ivec2 tile, int centre) {
+  for (int sy = -1; sy <= 1; sy++) for (int sx = -1; sx <= 1; sx++) {
+    int near = ground_at_tile(tile + ivec2(sx, sy));
+    if (near != centre && near != NONE) return false;
+  }
+  return true;
+}
+void main() {
+  vec2 onScreen = vec2(gl_FragCoord.x, screen.y - gl_FragCoord.y);
+  ivec2 pixel = ivec2(floor((onScreen - screen / 2.0) / zoom + cam));
+  ivec2 tile; vec2 position; locate(pixel, tile, position);
+  int centre = ground_at_tile(tile);
+  vec4 colour;
+  if (!is_ground(centre)) {
+    float shade = centre == NONE ? 1.0 : wall_shade(tile, position);
+    colour = vec4(0.0, 0.0, 0.0, 1.0 - shade);
+  } else if (plain_tile(tile, centre)) {
+    colour = vec4(pattern(centre, position) * wall_shade(tile, position), 1.0);
+  } else {
+    int id = ground_at(pixel);
+    vec3 c = pattern(id, position);
+    bool edged = false;
+    int reach = sunken(id) ? BANK_HEIGHT + BANK_SHADOW : RAISED_FACE + RAISED_SHADOW;
+    for (int up = 1; up <= reach && !edged; up++) {
+      int above_tile = raised_at(pixel - ivec2(0, up));
+      if (above_tile == PAVED || (above_tile == DECK && sunken(id))) {
+        edged = true;
+        if (up <= RAISED_FACE) c = (above_tile == PAVED ? CURB[up - 1] : DECK_EDGE[up - 1]) / 255.0;
+        else if (up <= RAISED_FACE + RAISED_SHADOW) c *= SHADOW_DARKENING;
+      } else if (sunken(id)) {
+        int above = ground_at(pixel - ivec2(0, up));
+        if (is_ground(above) && !sunken(above)) { edged = true; c = up <= BANK_HEIGHT ? BANK[up - 1] / 255.0 : c * SHADOW_DARKENING; }
+      }
+    }
+    if (!edged) {
+      bool lower_nearby = false;
+      ivec2 steps[4] = ivec2[](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1));
+      for (int index = 0; index < 4 && !lower_nearby; index++) {
+        int near = ground_at(pixel + steps[index]);
+        lower_nearby = is_ground(near) && priority(near) < priority(id);
+      }
+      if (lower_nearby && lifts(id)) c = min(c * LIFTED_TINT, vec3(1.0));
+    }
+    colour = vec4(c * wall_shade(tile, position), 1.0);
+  }
+  outColour = vec4(colour.rgb * colour.a, colour.a);
+}`;
+
+const groundGL = { canvas: null, gl: null, program: null, failed: false, atlasReady: false, tiles: null, atlas: null, warp: null, loc: {} };
+function groundSetUp() {
+  if (groundGL.gl || groundGL.failed) return groundGL.gl;
+  const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl2', { premultipliedAlpha: true });
+  if (!gl) { groundGL.failed = true; return null; }
+  const shader = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  try {
+    const program = gl.createProgram();
+    gl.attachShader(program, shader(gl.VERTEX_SHADER, '#version 300 es\nin vec2 corner; void main() { gl_Position = vec4(corner, 0.0, 1.0); }'));
+    gl.attachShader(program, shader(gl.FRAGMENT_SHADER, GROUND_SHADER));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    groundGL.program = program;
+  } catch (e) { console.error('ground shader:', e); groundGL.failed = true; return null; }
+  gl.useProgram(groundGL.program);
+  const corners = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const at = gl.getAttribLocation(groundGL.program, 'corner'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+  const texture = (unit) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
+    for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE); return t; };
+  groundGL.tiles = texture(0); groundGL.atlas = texture(1); groundGL.warp = texture(2);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, 512, 512, 0, gl.RG, gl.FLOAT, groundWarpTable());
+  const uniform = name => gl.getUniformLocation(groundGL.program, name);
+  gl.uniform1i(uniform('tiles'), 0); gl.uniform1i(uniform('atlas'), 1); gl.uniform1i(uniform('warp'), 2);
+  gl.uniform1i(uniform('ground_count'), GROUND_KINDS.length);
+  const priorities = new Int32Array(64), traits = new Int32Array(64);
+  GROUND_KINDS.forEach((k, index) => { priorities[index + 1] = k[1]; traits[index + 1] = (k[2] ? 1 : 0) | (k[3] ? 2 : 0); });
+  gl.uniform1iv(uniform('ground_priority'), priorities); gl.uniform1iv(uniform('ground_traits'), traits);
+  for (const name of ['tile_base', 'tile_count', 'cam', 'screen', 'zoom']) groundGL.loc[name] = uniform(name);
+  groundGL.canvas = canvas; groundGL.gl = gl;
+  return gl;
+}
+// Draws the game's ground over the floors just drawn into g2 (the base picture, in screen pixels); false when it can't
+// (no WebGL 2, or the atlas isn't loaded yet), so the plain floors stay.
+function drawGround(v) {
+  const gl = groundSetUp();
+  if (!gl) return false;
+  if (!groundGL.atlasReady) {
+    const atlas = sprite(GROUND_ATLAS);
+    if (!atlas) return false;
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, groundGL.atlas);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+    groundGL.atlasReady = true;
+  }
+  const x0 = v.x0 - 1, y0 = v.y0 - 1, w = v.x1 - v.x0 + 3, h = v.y1 - v.y0 + 3, data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const t = T(x0 + x, y0 + y);
+    if (!t) continue;
+    const at = (y * w + x) * 4, g = t.d.g[t.i];
+    data[at] = g === 1008 ? 0 : GROUND_ID[g];
+    data[at + 1] = castsWallShade(t.d.f[t.i]) ? 1 : 0;
+  }
+  if (groundGL.canvas.width !== W || groundGL.canvas.height !== H) { groundGL.canvas.width = W; groundGL.canvas.height = H; }
+  gl.viewport(0, 0, W, H);
+  gl.useProgram(groundGL.program);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, groundGL.tiles);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8UI, w, h, 0, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, data);
+  gl.uniform2i(groundGL.loc.tile_base, x0, y0); gl.uniform2i(groundGL.loc.tile_count, w, h);
+  gl.uniform2f(groundGL.loc.cam, cam.x, cam.y); gl.uniform2f(groundGL.loc.screen, W, H); gl.uniform1f(groundGL.loc.zoom, zoom);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  g2.save(); g2.setTransform(1, 0, 0, 1, 0, 0); g2.drawImage(groundGL.canvas, 0, 0); g2.restore();
+  return true;
+}
+
 // ---------------------------------------------------------------- drawing
 function visible() {
   const pts = [[0, 0], [W, 0], [0, H], [W, H]].map(([sx, sy]) => {
@@ -5132,6 +5382,7 @@ function draw() {
       const g = t.d.g[t.i];
       if (g && g !== 1008) put(g, x, y);
     }
+    if (show.floors && show.ground) drawGround(v);
     const fl = [...flagOn];
     if (fl.length || show.grid || show.light) {
       g2.lineWidth = 1 / zoom;
@@ -6064,9 +6315,9 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
 
 // ---------------------------------------------------------------- right panel
 function layersUI() {
-  const L = [['floors', 'Floors'], ['walls', 'Walls and objects'], ['items', 'Items'], ['chars', 'Characters'], ['npcnames', 'NPC and player names (N)'], ['see', 'See through walls (W)'], ['light', 'Light from lamps (L)'], ['grid', 'Grid (G)'], ['names', 'Area names']];
+  const L = [['floors', 'Floors'], ['ground', 'Ground as in the game (soft edges, shade by walls)'], ['walls', 'Walls and objects'], ['items', 'Items'], ['chars', 'Characters'], ['npcnames', 'NPC and player names (N)'], ['see', 'See through walls (W)'], ['light', 'Light from lamps (L)'], ['grid', 'Grid (G)'], ['names', 'Area names']];
   $('#layers').innerHTML = L.map(([k, v]) => `<label class="chk"><input type="checkbox" data-l="${k}" ${show[k] ? 'checked' : ''}><span>${v}</span></label>`).join('');
-  $('#layers').querySelectorAll('input').forEach(i => i.onchange = () => { show[i.dataset.l] = i.checked; toggles(); redraw(); try { localStorage.setItem('myv2.npcnames', show.npcnames ? '1' : '0'); } catch (e) {} });
+  $('#layers').querySelectorAll('input').forEach(i => i.onchange = () => { show[i.dataset.l] = i.checked; toggles(); redraw(); try { localStorage.setItem('myv2.npcnames', show.npcnames ? '1' : '0'); localStorage.setItem('myv2.ground', show.ground ? '1' : '0'); } catch (e) {} });
   $('#flagshow').innerHTML = FLAGS.map((f, i) => `<label class="chk"><input type="checkbox" data-f="${i}" ${flagOn.has(i) ? 'checked' : ''}><span class="dot" style="background:${FCOL[i]}"></span><span>${f}</span></label>`).join('');
   $('#flagshow').querySelectorAll('input').forEach(i => i.onchange = () => { const b = +i.dataset.f; i.checked ? flagOn.add(b) : flagOn.delete(b); redraw(); });
   toggles();

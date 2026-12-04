@@ -84,7 +84,7 @@ IT_FIELDS = {
     'hp': (337, '<3h'), 'end': (343, '<3h'), 'mana': (349, '<3h'), 'skill': (355, '150b'), 'armor': (505, '2b'),
     'weapon': (507, '2b'), 'light': (509, '<2h'), 'duration': (513, '<I'), 'cost': (517, '<I'), 'power': (521, '<I'),
     'sprite_override': (535, '<H'), 'sprite': (537, '<2H'), 'status': (541, '2B'), 'gethit_dam': (543, '2b'),
-    'min_rank': (545, 'b'), 'driver': (593, 'B'), 'data': (594, '<10i'),
+    'min_rank': (545, 'b'), 'speedb': (546, '3B'), 'driver': (593, 'B'), 'data': (594, '<10i'),
 }
 
 
