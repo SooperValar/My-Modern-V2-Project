@@ -6,6 +6,7 @@ seamlessly; the big patches are sums of sine waves with whole-number frequencies
 them from lining up with the tile grid.
 
     ground_pieces.py <output folder, e.g. Client/GFX> [ground ...]      (default: every ground below)
+    ground_pieces.py <output folder> --atlas                           (the ground shader's atlas, sprite 40400)
 
 Sprites (40240-40319): grass 40240-40255, marsh grass 40256-40271, path 40272-40287, marsh mud 40288-40303,
 murky water 40304-40319. Each piece is 32 x 32 with the floor diamond in the bottom rows, magenta elsewhere,
@@ -128,6 +129,28 @@ def piece(tx, ty, shade):
             px[pxx, py] = shade(u, v)
     return im
 
+
+ATLAS = 40400
+TEXELS_PER_TILE = 32
+ATLAS_ORDER = ['grass', 'marsh', 'path', 'mud', 'murky']     # rows of the atlas, as the client's ground ids 1-5
+
+
+def atlas():
+    """the ground shader's art (Dec 3): each ground as one 128 x 128 texture over its 4 x 4-tile pattern in map space
+    (32 texels a tile edge: texel (x, y) is map u = (x + 0.5) / 32, v = (y + 0.5) / 32 within the pattern), stacked
+    in ATLAS_ORDER into one 128 x 640 picture, sprite ATLAS. The client's ground shader samples it by map position."""
+    side = PERIOD * TEXELS_PER_TILE
+    im = Image.new('RGBA', (side, side * len(ATLAS_ORDER)), (0, 0, 0, 255)); px = im.load()
+    for row, name in enumerate(ATLAS_ORDER):
+        shade = GROUNDS[name][1]
+        for ty in range(side):
+            for tx in range(side):
+                px[tx, row * side + ty] = shade((tx + 0.5) / TEXELS_PER_TILE, (ty + 0.5) / TEXELS_PER_TILE)
+    return im
+
+
+if __name__ == '__main__' and len(sys.argv) > 2 and sys.argv[2] == '--atlas':
+    atlas().save(os.path.join(sys.argv[1], '%d.png' % ATLAS)); print('atlas', ATLAS); sys.exit()
 
 if __name__ == '__main__':
     out = sys.argv[1]; names = sys.argv[2:] or list(GROUNDS)
