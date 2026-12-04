@@ -65,6 +65,8 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
   Not natural on purpose: 1008 (the map's filler, a different colour), black space 659/660/688/704, chasm 37400s, red
   underworld 1014 / 1099 / 1109, every edge set of the new grounds (37108-37199 etc. keep their sprites). Atlas
   regenerated on the PC from `MyV2\Client` (`ground_pieces.py <GFX> --atlas <client folder>`), in `Client\GFX`.
+  ae59b6c1 (Cody, 22:28: "the black outline on paths messes things up... a bunch of black circles"): the dark lip on
+  the lower ground is gone; grass / marsh keep the slight brightening along a lower ground, water keeps its bank.
   Still to do: built floors and the editor view; then publish (client-dist) and merge. Fenwatch looked like "solid
   blotches of color" next to his example from another game. Prototype: `Client\Claude outputs\fenwatch_preview\ground_mock_new2.png`
   (vs `ground_mock_old.png`), scripts in the device shell's `~/s/proto/` (lost with the session; the method is below).
