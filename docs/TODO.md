@@ -51,7 +51,21 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
   (`ground_pieces.py <GFX> --atlas`, 32 texels per tile edge in map space); the 80 per-tile pieces 40240-40319 are
   unused and deleted from `Client\GFX` (but still in the PC's unpushed client-dist a2f6739: publish again). The CPU
   painter, budgets and per-frame catch-up are gone. `WorldView.GroundDetail` (default on) is ready for the Options
-  switch. Shader screenshot scene: `game/zz_shots/shader.tscn` + `ZzShots/ShaderShot.cs` (excluded from git). Fenwatch looked like "solid
+  switch. Shader screenshot scene: `game/zz_shots/shader.tscn` + `ZzShots/ShaderShot.cs` (excluded from git).
+  **Dec 3, 22:00-ish (Cody: "move along to next step and keep going, publish when its all done"):** ece1bfe2 double-image
+  fix (Cody: gone). f7d61c47 Options > Miscellaneous "Detailed ground" switch (`settings.cfg` [world] detailed_ground,
+  default on). 4bbeb70a wall shade: tiles whose object sprite is taller than 32 px and not an item / usable / tree /
+  plant (38000-38999) set the tile texture's alpha; the bake darkens ground within ~0.75 tile of them (soft round blobs,
+  so walls across the screen cast an even band; `WallShade.Casts`). d7e75207 sixteen more natural grounds (ids 6-21,
+  `GroundKinds.All` order = atlas rows = `ATLAS_ORDER` in ground_pieces.py): sand 35100-03, pale sand 35200-03 /
+  35300-03, snow 35400-03, gravel 37100-03, ash 37104-07, forest floor 1003 / 1005-1007, meadow 1118, dark grass 16728,
+  flower meadow 989, cave floor 402, stone ground 500, rocky ground 950-958, red rock 558, desert sand 1002, dunes 116,
+  frost 16670-73. Their atlas rows are the game's own floor diamonds read back into map space (looks as before, plus
+  blended edges); ids 30 other floor, 31 paving; priorities / lifts / sunken now from `GroundKind` (shader uniforms).
+  Not natural on purpose: 1008 (the map's filler, a different colour), black space 659/660/688/704, chasm 37400s, red
+  underworld 1014 / 1099 / 1109, every edge set of the new grounds (37108-37199 etc. keep their sprites). Atlas
+  regenerated on the PC from `MyV2\Client` (`ground_pieces.py <GFX> --atlas <client folder>`), in `Client\GFX`.
+  Still to do: built floors and the editor view; then publish (client-dist) and merge. Fenwatch looked like "solid
   blotches of color" next to his example from another game. Prototype: `Client\Claude outputs\fenwatch_preview\ground_mock_new2.png`
   (vs `ground_mock_old.png`), scripts in the device shell's `~/s/proto/` (lost with the session; the method is below).
   Done in the Godot client, not in map.dat: (1) every ground drawn as one larger pattern cut into 16 tiles, the client

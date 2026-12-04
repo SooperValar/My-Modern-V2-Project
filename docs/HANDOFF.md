@@ -254,6 +254,10 @@ New sprites above 34,767 need client 2.15.06 or later: raise `MINVERSION` when t
   Cody (Dec 2, 20:59): "completely fixed". Ground look approved so far: soft grain, half-curvy edges.
 - **feat/upstream-dec1 997ac65f:** hud_view.tscn still listed the skipped depot character list (error at every start);
   removed, merged into feat/ground-overhaul (91aad101).
+- **Ground overhaul, Dec 3 night (Cody: "move along to next step and keep going, publish when its all done"):**
+  Options switch (f7d61c47), wall shade (4bbeb70a), sixteen more natural grounds (d7e75207), all on
+  feat/ground-overhaul, pushed, PC synced, atlas 40400 regenerated in `Client\GFX`. Details: TODO "Ground overhaul".
+  Nothing published or merged yet (Cody: publish when it's all done).
 - **GPU ground double-image flicker (Dec 3): fixed** in client ece1bfe2 (feat/ground-overhaul, pushed, PC synced).
   The bake SubViewport was a sibling of the world canvas, so Godot drew it after the canvas that shows it: every step
   showed the old ground for one frame. Now a child of the canvas (drawn first). Proved in a headless test: sibling 29/29
