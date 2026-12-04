@@ -29,7 +29,8 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
   to paint) and walkways over water looked off -> client 9252f6e9: pixel-kind grid (lip / bank read neighbours from it),
   no Math.Pow, tile middles skip the pull, max 6 new paints per refresh (~0.7 ms a water edge tile); any other floor
   beside sunken water = `GroundKinds.Deck` (raised: 2 px plank edge + shadow on the water below it, never pulls).
-  Screenshot scene must call `painter.StartRefresh()` per tile (else only 6 get painted). Fenwatch looked like "solid
+  Screenshot scene must call `painter.StartRefresh()` per tile (else only 6 get painted). Cody (Dec 3, 20:24): "looks great and feels
+  good" - no stutter, walkway OK. Fenwatch looked like "solid
   blotches of color" next to his example from another game. Prototype: `Client\Claude outputs\fenwatch_preview\ground_mock_new2.png`
   (vs `ground_mock_old.png`), scripts in the device shell's `~/s/proto/` (lost with the session; the method is below).
   Done in the Godot client, not in map.dat: (1) every ground drawn as one larger pattern cut into 16 tiles, the client
