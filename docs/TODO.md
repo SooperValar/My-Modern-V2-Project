@@ -24,7 +24,12 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
   from a TLG screenshot: sunken pond with a bank, raised cobble road with a curb, darker grass around things, shadows
   under trees):** sunken water BUILT (client 8d861a05: `GroundKind.Sunken`, bank wall 4 px on the far side + 3 px
   shadow). Proposed next: shadows under trees and bushes, a curb where paved floors meet natural ground, darker grass
-  around ponds and walls; then step 3. Fenwatch looked like "solid
+  around ponds and walls; then step 3.
+  Dec 3: Cody: "looking good", but a big stutter walking into Fenwatch the first time (a water edge tile took ~6 ms
+  to paint) and walkways over water looked off -> client 9252f6e9: pixel-kind grid (lip / bank read neighbours from it),
+  no Math.Pow, tile middles skip the pull, max 6 new paints per refresh (~0.7 ms a water edge tile); any other floor
+  beside sunken water = `GroundKinds.Deck` (raised: 2 px plank edge + shadow on the water below it, never pulls).
+  Screenshot scene must call `painter.StartRefresh()` per tile (else only 6 get painted). Fenwatch looked like "solid
   blotches of color" next to his example from another game. Prototype: `Client\Claude outputs\fenwatch_preview\ground_mock_new2.png`
   (vs `ground_mock_old.png`), scripts in the device shell's `~/s/proto/` (lost with the session; the method is below).
   Done in the Godot client, not in map.dat: (1) every ground drawn as one larger pattern cut into 16 tiles, the client
