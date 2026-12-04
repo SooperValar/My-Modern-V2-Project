@@ -40,7 +40,18 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
   for the classic ground (for weak PCs).
   Dec 3, 20:48: edges appeared piecemeal / a whole pond unpainted: the 2 ms limit counted the WHOLE refresh's time,
   so tiles late in the loop never painted. Now only painting time counts (c7dca3d7), and tiles put off are painted
-  in the following frames, up to 1.5 ms a frame (`WorldView.PaintPutOffGround`, 6c0d39d2). Fenwatch looked like "solid
+  in the following frames, up to 1.5 ms a frame (`WorldView.PaintPutOffGround`, 6c0d39d2).
+  **Dec 3, 21:00, Cody: "this method is doomed to fail, is there a better way?" -> ground moved to the GPU (client
+  9b51f6a3):** `GroundPicture` keeps a 54x54 tile texture (r brightness, g look bits: grey 1 / infrared 2 / underwater 4 /
+  highlight 8 / selected 16, b ground id: 0 none, 1-5 grass / marsh / path / mud / murky, 6 other floor, 7 paving) and
+  re-bakes the whole view's ground into a 1728x864 SubViewport picture (`ground_bake.gdshader`: same rules as the old
+  CPU painter: warp table from `GroundWarp`, pulls, lip, bank, curb, deck; plain tiles skip straight to the texture)
+  only when the ids or the map origin change; `ground_show.gdshader` shows it in the floor layer (after the floor
+  sprites, before tufts / shadows) with each tile's light, tints and highlight. Art: one atlas, sprite 40400
+  (`ground_pieces.py <GFX> --atlas`, 32 texels per tile edge in map space); the 80 per-tile pieces 40240-40319 are
+  unused and deleted from `Client\GFX` (but still in the PC's unpushed client-dist a2f6739: publish again). The CPU
+  painter, budgets and per-frame catch-up are gone. `WorldView.GroundDetail` (default on) is ready for the Options
+  switch. Shader screenshot scene: `game/zz_shots/shader.tscn` + `ZzShots/ShaderShot.cs` (excluded from git). Fenwatch looked like "solid
   blotches of color" next to his example from another game. Prototype: `Client\Claude outputs\fenwatch_preview\ground_mock_new2.png`
   (vs `ground_mock_old.png`), scripts in the device shell's `~/s/proto/` (lost with the session; the method is below).
   Done in the Godot client, not in map.dat: (1) every ground drawn as one larger pattern cut into 16 tiles, the client
