@@ -254,6 +254,10 @@ New sprites above 34,767 need client 2.15.06 or later: raise `MINVERSION` when t
   Cody (Dec 2, 20:59): "completely fixed". Ground look approved so far: soft grain, half-curvy edges.
 - **feat/upstream-dec1 997ac65f:** hud_view.tscn still listed the skipped depot character list (error at every start);
   removed, merged into feat/ground-overhaul (91aad101).
+- **GPU ground double-image flicker (Dec 3): fixed** in client ece1bfe2 (feat/ground-overhaul, pushed, PC synced).
+  The bake SubViewport was a sibling of the world canvas, so Godot drew it after the canvas that shows it: every step
+  showed the old ground for one frame. Now a child of the canvas (drawn first). Proved in a headless test: sibling 29/29
+  frames late, child 0/29. Waiting on Cody to confirm in game.
 - **Hide-mode stumps (Cody: "look great")**: 36 stumps 38600-38663 in `Client\GFX`, published (client-dist 4781fcc,
   pushed); client code on `feat/upstream-dec1` 0425e9eb (MapSpriteRules tests pass). Ships with that branch's release.
 - **Dire Wolves Den clear: works.** Tulkas (slot 2825) is at 16/20 (read at the 19:08 stop); not yet killed inside the
