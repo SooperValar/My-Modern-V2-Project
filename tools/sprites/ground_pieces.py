@@ -6,12 +6,12 @@ seamlessly; the big patches are sums of sine waves with whole-number frequencies
 them from lining up with the tile grid.
 
     ground_pieces.py <output folder, e.g. Client/GFX> [ground ...]      (default: every ground below)
-    ground_pieces.py <output folder> --atlas                           (the ground shader's atlas, sprite 40400)
+    ground_pieces.py <output folder> --atlas <client folder>           (the ground shader's atlas, sprite 40400)
 
 Sprites (40240-40319): grass 40240-40255, marsh grass 40256-40271, path 40272-40287, marsh mud 40288-40303,
 murky water 40304-40319. Each piece is 32 x 32 with the floor diamond in the bottom rows, magenta elsewhere,
 like the game's own floors. Colours follow the grounds they replace (551, 35700, 35000, 35750, 35800)."""
-import math, os, random, sys
+import io, math, os, random, struct, sys
 from PIL import Image
 
 PERIOD = 4
@@ -132,17 +132,97 @@ def piece(tx, ty, shade):
 
 ATLAS = 40400
 TEXELS_PER_TILE = 32
-ATLAS_ORDER = ['grass', 'marsh', 'path', 'mud', 'murky']     # rows of the atlas, as the client's ground ids 1-5
+# Rows of the atlas, as the client's ground ids 1, 2, 3... (GroundKinds.All in the client: keep the two in the same
+# order). The first five are drawn here; the rest are the game's own floors (Dec 3), turned from screen diamonds into
+# map-space squares, their variants spread over the 4 x 4 tiles, so they look as they always did.
+ATLAS_ORDER = ['grass', 'marsh', 'path', 'mud', 'murky', 'sand', 'pale sand', 'snow', 'gravel', 'ash', 'forest floor',
+               'meadow', 'dark grass', 'flower meadow', 'cave floor', 'stone ground', 'rocky ground', 'red rock',
+               'desert sand', 'dunes', 'frost']
+GAME_FLOORS = {
+    'sand': [35100, 35101, 35102, 35103],
+    'pale sand': [35200, 35201, 35202, 35203],
+    'snow': [35400, 35401, 35402, 35403],
+    'gravel': [37100, 37101, 37102, 37103],
+    'ash': [37104, 37105, 37106, 37107],
+    'forest floor': [1003, 1005, 1006, 1007],
+    'meadow': [1118],
+    'dark grass': [16728],
+    'flower meadow': [989],
+    'cave floor': [402],
+    'stone ground': [500],
+    'rocky ground': list(range(950, 959)),
+    'red rock': [558],
+    'desert sand': [1002],
+    'dunes': [116],
+    'frost': [16670, 16671, 16672, 16673],
+}
 
 
-def atlas():
+class Sprites:
+    """the client's lookup order: GFX\\NNNNN.png, pnglib, gx00 (RGB565)"""
+    def __init__(self, client):
+        self.client = client
+        self.gfx = os.path.join(client, 'GFX') if os.path.isdir(os.path.join(client, 'GFX')) else os.path.join(client, 'gfx')
+        self.pidx = open(os.path.join(client, 'pnglib.idx'), 'rb').read()
+        self.pdat = open(os.path.join(client, 'pnglib.dat'), 'rb').read()
+        self.gidx = open(os.path.join(client, 'gx00.idx'), 'rb').read()
+        self.gdat = open(os.path.join(client, 'gx00.dat'), 'rb')
+
+    def load(self, nr):
+        loose = os.path.join(self.gfx, '%05d.png' % nr)
+        if os.path.exists(loose):
+            return Image.open(loose).convert('RGBA')
+        if nr * 4 + 4 <= len(self.pidx):
+            offset = struct.unpack_from('<i', self.pidx, nr * 4)[0]
+            if offset:
+                return Image.open(io.BytesIO(self.pdat[offset:])).convert('RGBA')
+        width, height, offset = struct.unpack_from('<3i', self.gidx, nr * 12)
+        self.gdat.seek(offset)
+        raw = struct.unpack('<%dH' % (width * height), self.gdat.read(width * height * 2))
+        im = Image.new('RGBA', (width, height))
+        im.putdata([(((c >> 11) & 31) * 255 // 31, ((c >> 5) & 63) * 255 // 63, (c & 31) * 255 // 31, 255) for c in raw])
+        return im
+
+
+def is_key(colour):
+    return colour[3] < 128 or (colour[0] > 240 and colour[1] < 20 and colour[2] > 240)
+
+
+def nearest_floor_pixel(pixels, px, py):
+    """some floors leave a corner pixel of the diamond as the colour key: take the closest drawn pixel instead"""
+    for reach in range(4):
+        for dy in range(-reach, reach + 1):
+            for dx in range(-reach, reach + 1):
+                x, y = px + dx, py + dy
+                if 0 <= x < 32 and 0 <= y < 32 and not is_key(pixels[x, y]):
+                    return pixels[x, y][:3]
+    return pixels[px, py][:3]
+
+
+def game_floor_shade(sprites, numbers):
+    """a game floor's diamond read back in map space: map (u, v) within a tile is the diamond pixel the client draws
+    there (the inverse of piece()), and each tile of the 4 x 4 pattern takes one of the floor's variants"""
+    diamonds = [sprites.load(nr).load() for nr in numbers]
+
+    def shade(u, v):
+        tx, ty = int(u), int(v)
+        fu, fv = u - tx, v - ty
+        px = min(31, max(0, int(16 + 16 * (fu + fv - 1))))
+        py = min(31, max(17, int(round(24 + 8 * (fu - fv)))))
+        variant = diamonds[int(cell_hash(tx, ty, 977) * len(diamonds)) % len(diamonds)]
+        return nearest_floor_pixel(variant, px, py) + (255,)
+    return shade
+
+
+def atlas(client):
     """the ground shader's art (Dec 3): each ground as one 128 x 128 texture over its 4 x 4-tile pattern in map space
     (32 texels a tile edge: texel (x, y) is map u = (x + 0.5) / 32, v = (y + 0.5) / 32 within the pattern), stacked
     in ATLAS_ORDER into one 128 x 640 picture, sprite ATLAS. The client's ground shader samples it by map position."""
     side = PERIOD * TEXELS_PER_TILE
+    sprites = Sprites(client)
     im = Image.new('RGBA', (side, side * len(ATLAS_ORDER)), (0, 0, 0, 255)); px = im.load()
     for row, name in enumerate(ATLAS_ORDER):
-        shade = GROUNDS[name][1]
+        shade = GROUNDS[name][1] if name in GROUNDS else game_floor_shade(sprites, GAME_FLOORS[name])
         for ty in range(side):
             for tx in range(side):
                 px[tx, row * side + ty] = shade((tx + 0.5) / TEXELS_PER_TILE, (ty + 0.5) / TEXELS_PER_TILE)
@@ -150,7 +230,7 @@ def atlas():
 
 
 if __name__ == '__main__' and len(sys.argv) > 2 and sys.argv[2] == '--atlas':
-    atlas().save(os.path.join(sys.argv[1], '%d.png' % ATLAS)); print('atlas', ATLAS); sys.exit()
+    atlas(sys.argv[3]).save(os.path.join(sys.argv[1], '%d.png' % ATLAS)); print('atlas', ATLAS); sys.exit()
 
 if __name__ == '__main__':
     out = sys.argv[1]; names = sys.argv[2:] or list(GROUNDS)
