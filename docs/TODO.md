@@ -78,7 +78,14 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
   37108-245). Other floor is now id 254, paving 255; shader tables 64 long. Built floors (Cody didn't pick; my
   suggestion) keep straight edges and get the wall shade as a see-through dark in the ground picture. Atlas 29 rows
   (128 x 3712), regenerated on the PC, identical to the cloud's.
-  Still to do: the editor's map view (not started: ask Cody whether he wants it); then publish (client-dist) and merge. Fenwatch looked like "solid
+  Editor (Cody, 22:41: "editor too if possible"), project 47673e72: the map view draws the same ground over the floors
+  with a WebGL 2 copy of ground_bake.gdshader (`drawGround` in tools/mapedit/src/mapedit.html, tables GROUND_KINDS /
+  GROUND_ID / castsWallShade and the warp table ported from GroundKinds.cs / GroundWarp.cs / WallShade.cs: CHANGE
+  THEM TOGETHER). Walls for the shade come from fsprites only (the editor has no item flags). Layers > "Ground as in the
+  game" (localStorage myv2.ground) turns it off; without WebGL 2 or before 40400 loads the plain floors show. Tested in
+  headless Chromium on a copy of the world, then copied to `Server\mapedit.py` and reload-editor sent. src/ had fallen
+  behind mapedit.py (speedb, speed rows): brought back in line before packing.
+  Still to do: publish (client-dist: 40400 atlas, tufts, stumps, fence fix; drop 40240-40319) and merge, when Cody says. Fenwatch looked like "solid
   blotches of color" next to his example from another game. Prototype: `Client\Claude outputs\fenwatch_preview\ground_mock_new2.png`
   (vs `ground_mock_old.png`), scripts in the device shell's `~/s/proto/` (lost with the session; the method is below).
   Done in the Godot client, not in map.dat: (1) every ground drawn as one larger pattern cut into 16 tiles, the client

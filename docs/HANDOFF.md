@@ -258,8 +258,9 @@ New sprites above 34,767 need client 2.15.06 or later: raise `MINVERSION` when t
   Options switch (f7d61c47), wall shade (4bbeb70a), sixteen more natural grounds (d7e75207), all on
   feat/ground-overhaul, pushed, PC synced, atlas 40400 regenerated in `Client\GFX`. Details: TODO "Ground overhaul".
   Later the same night: the dark edge outline dropped (ae59b6c1, Cody: "looks great"), then all 29 editor grounds with
-  their edge sets and wall shade on built floors (0a319bd3). Nothing published or merged yet (Cody: publish when it's
-  all done).
+  their edge sets and wall shade on built floors (0a319bd3), and the editor's map draws the same ground (project
+  47673e72, deployed to `Server\mapedit.py`, editor reloaded). Nothing published or merged yet (Cody: publish when
+  it's all done).
 - **GPU ground double-image flicker (Dec 3): fixed** in client ece1bfe2 (feat/ground-overhaul, pushed, PC synced).
   The bake SubViewport was a sibling of the world canvas, so Godot drew it after the canvas that shows it: every step
   showed the old ground for one frame. Now a child of the canvas (drawn first). Proved in a headless test: sibling 29/29
