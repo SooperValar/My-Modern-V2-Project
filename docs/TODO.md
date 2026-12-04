@@ -67,7 +67,18 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
   regenerated on the PC from `MyV2\Client` (`ground_pieces.py <GFX> --atlas <client folder>`), in `Client\GFX`.
   ae59b6c1 (Cody, 22:28: "the black outline on paths messes things up... a bunch of black circles"): the dark lip on
   the lower ground is gone; grass / marsh keep the slight brightening along a lower ground, water keeps its bank.
-  Still to do: built floors and the editor view; then publish (client-dist) and merge. Fenwatch looked like "solid
+  0a319bd3 (Cody, 22:31: "keep going"): every editor ground (mapedit.py WORLD_GROUND / marsh / snowy / ash tables) is a
+  natural ground, 29 in all, named as in the editor: grass, marsh grass, path, marsh mud, murky water, dusty path
+  (35100, was called "sand"), pale / golden / dune sand, red desert, soft / bluish / bright snow, clear water (sunken),
+  snowy grass, ash (37100, was "gravel"), cinders (37104, was "ash"), forest floor (1118, the Wolfwood; was "meadow"),
+  swamp (1003 / 1005-1007; was "forest floor"), dark forest 16728, flower meadow 989, dark stone 402, stone ground
+  500, rocky ground 950-958, red rock 558, cave 1014, desert sand 1002, dunes 116, frost 16670-73. Every soft-edge set
+  counts as its base ground (grass base: 35004 / 35104 / 35204 / 35254 / 35304 / 35354 / 35404 / 35454 / 35504 / 35604
+  / 35704 / 35754 / 35804 / 36104, 46 each; marsh base 35650-95 and 35850-995; snowy grass base 36150-287; ash base
+  37108-245). Other floor is now id 254, paving 255; shader tables 64 long. Built floors (Cody didn't pick; my
+  suggestion) keep straight edges and get the wall shade as a see-through dark in the ground picture. Atlas 29 rows
+  (128 x 3712), regenerated on the PC, identical to the cloud's.
+  Still to do: the editor's map view (not started: ask Cody whether he wants it); then publish (client-dist) and merge. Fenwatch looked like "solid
   blotches of color" next to his example from another game. Prototype: `Client\Claude outputs\fenwatch_preview\ground_mock_new2.png`
   (vs `ground_mock_old.png`), scripts in the device shell's `~/s/proto/` (lost with the session; the method is below).
   Done in the Godot client, not in map.dat: (1) every ground drawn as one larger pattern cut into 16 tiles, the client
