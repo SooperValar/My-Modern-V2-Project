@@ -37,7 +37,10 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
   width; trees = `MapSpriteRules.IsTree`). Curbs (081df757): `GroundKinds.Paved` floors (542-550, 171-175, 808-811,
   1052, 1100, 1158, 37020-23, 37060-63) and `Deck` are `Raised` neighbours: the ground just below their near edge
   shows a 3 px face (stone / boards) and a 2 px shadow. Still proposed: darker ground near walls; an Options switch
-  for the classic ground (for weak PCs). Fenwatch looked like "solid
+  for the classic ground (for weak PCs).
+  Dec 3, 20:48: edges appeared piecemeal / a whole pond unpainted: the 2 ms limit counted the WHOLE refresh's time,
+  so tiles late in the loop never painted. Now only painting time counts (c7dca3d7), and tiles put off are painted
+  in the following frames, up to 1.5 ms a frame (`WorldView.PaintPutOffGround`, 6c0d39d2). Fenwatch looked like "solid
   blotches of color" next to his example from another game. Prototype: `Client\Claude outputs\fenwatch_preview\ground_mock_new2.png`
   (vs `ground_mock_old.png`), scripts in the device shell's `~/s/proto/` (lost with the session; the method is below).
   Done in the Godot client, not in map.dat: (1) every ground drawn as one larger pattern cut into 16 tiles, the client
