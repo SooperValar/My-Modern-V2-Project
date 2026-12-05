@@ -25,6 +25,7 @@ in the browser that can edit the running game live).
 | Client (what players use, since Nov 26) | The **Godot client**, installed by `MercenariesOfAsgardV2-win-Setup.exe` from github.com/SooperValar/myv2-godot-client releases (updates itself). Source: `C:\Users\Cody\Desktop\MyV2\Godot-Client` (branch `myv2`), see `docs/GODOT_CLIENT.md` |
 | Art the client reads | `C:\Users\Cody\Desktop\MyV2\Client` (`GFX\`, `sfx\`, `gx00.*`, `pnglib.*`; published to this repo's `client-dist` branch, which the release builds use). The old `merc.exe` / `Launcher.exe` there are retired (the server refuses them) but kept |
 | Git project (GitHub, public) | `C:\Users\Cody\Desktop\MyV2\Client\Claude outputs\My-Modern-V2-Project` = github.com/SooperValar/My-Modern-V2-Project |
+| Bot (headless player, Dec 4) | `C:\Users\Cody\Desktop\MyV2\Bot` = github.com/SooperValar/myv2-bot (**private**: it builds on James Black's Core, which has no license file). Uses `Godot-Client\src\TheLastGate.Core` in place. Read its README, CLAUDE.md and docs/TESTING.md |
 | Player download | github.com/SooperValar/myv2-godot-client/releases/latest/download/MercenariesOfAsgardV2-win-Setup.exe (Discord #welcome links it) |
 
 Project layout: `server/` (server source, the same files as the Windows Server folder),
@@ -228,6 +229,14 @@ New sprites above 34,767 need client 2.15.06 or later: raise `MINVERSION` when t
   check its size is 44 + the data.
 
 ## Open items (details in docs/TODO.md and docs/HOSTING.md)
+
+**Bot (Dec 4, late):** Cody wants a bot for testing MyV2 (regression runs, load tests), companions later, and later
+to play The Last Gate (ZarroTsu's server; rules are only "don't be a jerk"/"use common sense") while Cody is at the
+keyboard. Version 1 BUILT and tested on a test server in the device shell (new character, log back in, look, walk,
+say): repo `SooperValar/myv2-bot` main 7196aaa, PC copy `MyV2\Bot`. The PC shell can't fetch the private repo, so
+PC copies are synced from a git bundle (cloud `git bundle create`, device_commit_files, `git pull <bundle> main`).
+Next: version 2 (pathing, combat loop, healing, looting, the jerk-proof rules in its README), then regression runs
+(first: the npc_quaff_potion fix), load tests (test server only), then a Last Gate adapter on James's Core.
 
 **Where we left off (Dec 2, evening) - read this first.** Cody's Dec 2 list (issues + ideas) and what came of it:
 - **LIVE Dec 2, 19:09** (stop-send, `tools/world/fixes_dec2/fix_dec2.py --write` on Server/.dat, get-world, get, start;

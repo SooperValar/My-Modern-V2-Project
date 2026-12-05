@@ -12,6 +12,8 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
 
 ## Up next (in order)
 
+- **Bot** (Dec 4): version 1 done (`MyV2\Bot`, private repo myv2-bot). Next: version 2 (playing on its own), regression
+  runs, load tests on a test server, later companions and a Last Gate adapter. See HANDOFF "Bot".
 - **Ground overhaul, everywhere (Cody, Dec 2: "cover everywhere", "go"). Step 1 BUILT, Cody testing:** client branch
   `feat/ground-overhaul` e2925a61 (off `feat/upstream-dec1`): grass, marsh grass, path, marsh mud, murky water, pieces
   40240-40319 (`tools/sprites/ground_pieces.py`, in `Client\GFX`, NOT yet in client-dist), client `GroundKinds` /
