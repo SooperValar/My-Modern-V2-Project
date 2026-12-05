@@ -248,8 +248,10 @@ ones only when tiered/enchanted/soulstone); gold is auto-looted on a kill (Cody,
 every grave still has to be opened - the search is what loots it - then closed: `LootStyle.OpenOnly` (bot 578e8e5,
 untested until the TLG adapter exists; that adapter must mark every tombstone as IsGrave). Not used in pent mode (Cody: pents don't need it). **Quest mode built** (Dec 5, 3 AM; bot
 docs/QUESTS.md has the plans, Cody's notes - Magic Maze, Sword of Stealth via Damor's Strength Potion, needs-Cody
-items - and the test status). Open: the bot can't see Thief #780 in the dark Thieves House (asked Cody how players
-see thieves: torch?), and it got stuck in the Haunted Castle at 611,542. Then: regression runs (first: the
+items - and the test status). Cody (Dec 5): everyone starts with the Light spell (the bot
+casts it); Thieves House II's door takes a held lock pick; the Haunted Castle has several steps incl. a hidden wall
+and 2 keys (parked until written down). **Jamil's quest works end to end** (Bartering learned). Status and open
+items: bot docs/QUESTS.md. Then: regression runs (first: the
 npc_quaff_potion fix), The Last Gate adapter.
 
 **Where we left off (Dec 2, evening) - read this first.** Cody's Dec 2 list (issues + ideas) and what came of it:
