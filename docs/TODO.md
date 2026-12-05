@@ -85,7 +85,11 @@ world, quests, the editor, the client and Discord. Merged Nov 10 from the old TO
   game" (localStorage myv2.ground) turns it off; without WebGL 2 or before 40400 loads the plain floors show. Tested in
   headless Chromium on a copy of the world, then copied to `Server\mapedit.py` and reload-editor sent. src/ had fallen
   behind mapedit.py (speedb, speed rows): brought back in line before packing.
-  Still to do: publish (client-dist: 40400 atlas, tufts, stumps, fence fix; drop 40240-40319) and merge, when Cody says. Fenwatch looked like "solid
+  Dec 4 (Cody, screenshot by the East Guard House: stepping stones looked like raised slabs): client 8f8ee94c / project
+  248ad297: paving stands on a curb only inside a paved 2 x 2 block (`GroundKinds.Settle`); other paving is id 253
+  "loose paving", drawn flat (no curb, no deck edge). Same rule in the editor (`inPavedBlock`), deployed + reloaded.
+  Still to do: publish (client-dist: 40400 atlas, tufts, stumps, fence fix; drop 40240-40319) and merge, when Cody says
+  (Dec 3, 22:56: "Let's wait to publish"). Fenwatch looked like "solid
   blotches of color" next to his example from another game. Prototype: `Client\Claude outputs\fenwatch_preview\ground_mock_new2.png`
   (vs `ground_mock_old.png`), scripts in the device shell's `~/s/proto/` (lost with the session; the method is below).
   Done in the Godot client, not in map.dat: (1) every ground drawn as one larger pattern cut into 16 tiles, the client
