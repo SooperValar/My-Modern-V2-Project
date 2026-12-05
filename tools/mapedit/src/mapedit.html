@@ -791,7 +791,7 @@ const GROUND_KINDS = [      // [name, priority, lifts, sunken, [first, last] ...
   ['cave', 6, 0, 0, [1014, 1014]], ['desert sand', 14, 0, 0, [1002, 1002]], ['dunes', 13, 0, 0, [116, 116]],
   ['frost', 18, 0, 0, [16670, 16673]],
 ];
-const GROUND_OTHER = 254, GROUND_PAVED = 255;
+const GROUND_LOOSE = 253, GROUND_OTHER = 254, GROUND_PAVED = 255;
 const GROUND_ID = new Uint8Array(65536).fill(GROUND_OTHER);
 GROUND_ID[0] = 0;
 for (const [first, last] of [[542, 550], [171, 175], [808, 811], [1052, 1052], [1100, 1100], [1158, 1158], [37020, 37023], [37060, 37063]])
@@ -825,7 +825,7 @@ function groundWarpTable() {        // GroundWarp.cs: rg = map-space shift of th
 
 const GROUND_SHADER = `#version 300 es
 precision highp float; precision highp int; precision highp usampler2D;
-uniform usampler2D tiles;       // per tile in view: r = ground id (0 none, natural 1.., 254 other floor, 255 paving), g = a wall stands there
+uniform usampler2D tiles;       // per tile in view: r = ground id (0 none, natural 1.., 253 loose paving, 254 other floor, 255 paving), g = a wall stands there
 uniform sampler2D atlas, warp;
 uniform ivec2 tile_base, tile_count;
 uniform vec2 cam, screen; uniform float zoom;
@@ -986,6 +986,11 @@ function groundSetUp() {
   groundGL.canvas = canvas; groundGL.gl = gl;
   return gl;
 }
+// GroundKinds.Settle: paving stands on a curb only inside a paved 2 x 2 block; stepping stones lie flat
+function inPavedBlock(x, y) {
+  const paved = (px, py) => { const t = T(px, py); return !!t && GROUND_ID[t.d.g[t.i]] === GROUND_PAVED; };
+  return [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([sx, sy]) => paved(x + sx, y) && paved(x, y + sy) && paved(x + sx, y + sy));
+}
 // Draws the game's ground over the floors just drawn into g2 (the base picture, in screen pixels); false when it can't
 // (no WebGL 2, or the atlas isn't loaded yet), so the plain floors stay.
 function drawGround(v) {
@@ -1004,6 +1009,7 @@ function drawGround(v) {
     if (!t) continue;
     const at = (y * w + x) * 4, g = t.d.g[t.i];
     data[at] = g === 1008 ? 0 : GROUND_ID[g];
+    if (data[at] === GROUND_PAVED && !inPavedBlock(x0 + x, y0 + y)) data[at] = GROUND_LOOSE;
     data[at + 1] = castsWallShade(t.d.f[t.i]) ? 1 : 0;
   }
   if (groundGL.canvas.width !== W || groundGL.canvas.height !== H) { groundGL.canvas.width = W; groundGL.canvas.height = H; }
