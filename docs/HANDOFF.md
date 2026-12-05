@@ -230,13 +230,17 @@ New sprites above 34,767 need client 2.15.06 or later: raise `MINVERSION` when t
 
 ## Open items (details in docs/TODO.md and docs/HOSTING.md)
 
-**Bot (Dec 4, late):** Cody wants a bot for testing MyV2 (regression runs, load tests), companions later, and later
-to play The Last Gate (ZarroTsu's server; rules are only "don't be a jerk"/"use common sense") while Cody is at the
-keyboard. Version 1 BUILT and tested on a test server in the device shell (new character, log back in, look, walk,
-say): repo `SooperValar/myv2-bot` main 7196aaa, PC copy `MyV2\Bot`. The PC shell can't fetch the private repo, so
-PC copies are synced from a git bundle (cloud `git bundle create`, device_commit_files, `git pull <bundle> main`).
-Next: version 2 (pathing, combat loop, healing, looting, the jerk-proof rules in its README), then regression runs
-(first: the npc_quaff_potion fix), load tests (test server only), then a Last Gate adapter on James's Core.
+**Bot (Dec 4-5, late):** Cody wants a bot for testing MyV2 (regression runs, load tests), pents, scripted quests
+(quests are "get item at x/y, give to NPC at x/y", no talking), companions later, and later The Last Gate (ZarroTsu's
+server; rules only "don't be a jerk"/"use common sense") while Cody is at the keyboard. Repo `SooperValar/myv2-bot`
+(private), PC copy `MyV2\Bot`; the PC shell can't fetch the private repo, so PC copies are synced from a git bundle
+(cloud `git bundle create`, device_commit_files, `git pull --ff-only <bundle> main`). **Pent mode works** (e06adb4,
+tested on a test server, docs/TESTING.md there): plans long routes itself (`data/myv2/walk.bin.gz` from map.dat;
+the server's pathfinding only reaches ~50 tiles), fights the guardians, activates pentagrams it may use (all 257
+in `data/myv2/pents.txt`), danger ladder (potion <40%, Recall <25% - nobody starts with Recall -, else walk to the
+temple). Cody's choices: pents before quests; Recall is the way out. Next: loot, the presence/spoken-to checks in
+real play, waypoint travel (Grolm Pents waypoint 405,468 would skip the 100 s walk), quest mode, then regression
+runs (first: the npc_quaff_potion fix) and The Last Gate adapter.
 
 **Where we left off (Dec 2, evening) - read this first.** Cody's Dec 2 list (issues + ideas) and what came of it:
 - **LIVE Dec 2, 19:09** (stop-send, `tools/world/fixes_dec2/fix_dec2.py --write` on Server/.dat, get-world, get, start;
