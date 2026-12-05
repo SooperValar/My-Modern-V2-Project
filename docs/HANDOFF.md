@@ -244,8 +244,9 @@ unfound ones on the way; pent mode keeps to pentagrams at its rank (`max-level`)
 (#who each minute). Waypoint travel destroying lag / tavern scrolls (is_nolab_item) is intended (Cody, Dec 5).
 **Looting works** (`loot` command, Looter): only graves that glow (tier.c body_has_items: something special),
 uses the grave, takes only the special things via CL_CMD_SHOP on the body's number (carried/held items, and worn
-ones only when tiered/enchanted/soulstone); gold is auto-looted on a kill (Cody, Dec 5). On The Last Gate gold and,
-with its autoloot setting, anything special are automatic: loot by hand only for quests there. Not used in pent mode (Cody: pents don't need it). Next:
+ones only when tiered/enchanted/soulstone); gold is auto-looted on a kill (Cody, Dec 5). On The Last Gate (#autoloot on)
+every grave still has to be opened - the search is what loots it - then closed: `LootStyle.OpenOnly` (bot 578e8e5,
+untested until the TLG adapter exists; that adapter must mark every tombstone as IsGrave). Not used in pent mode (Cody: pents don't need it). Next:
 quest mode (needs loot), regression runs (first: the npc_quaff_potion fix), The Last Gate adapter.
 
 **Where we left off (Dec 2, evening) - read this first.** Cody's Dec 2 list (issues + ideas) and what came of it:
