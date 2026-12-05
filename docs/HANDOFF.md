@@ -250,9 +250,8 @@ untested until the TLG adapter exists; that adapter must mark every tombstone as
 docs/QUESTS.md has the plans, Cody's notes - Magic Maze, Sword of Stealth via Damor's Strength Potion, needs-Cody
 items - and the test status). Cody (Dec 5): everyone starts with the Light spell (the bot
 casts it); Thieves House II's door takes a held lock pick; the Haunted Castle has several steps incl. a hidden wall
-and 2 keys (parked until written down). **9 town quests work end to end** (Dec 5 evening: Jamil, Inga, Sirjan,
-Jefferson, Ingrid, Steven, Nasir, Gunther, Cirrus); Cody's maps in bot docs/maps. Open: Serena (Damor's shop won't
-open - asked Cody), the Magic Maze route (Nasir was handed a carried potion), the needs-Cody drop quests. Status:
+and 2 keys (parked until written down). **10 town quests work end to end** (Dec 5 evening: Jamil, Inga, Sirjan, Serena (Sigurd sells the potion),
+Jefferson, Ingrid, Steven, Nasir, Gunther, Cirrus); Cody's maps in bot docs/maps. Open: the Magic Maze route (Nasir was handed a carried potion), the needs-Cody drop quests. Status:
 bot docs/QUESTS.md. Then: regression runs (first: the
 npc_quaff_potion fix), The Last Gate adapter.
 
