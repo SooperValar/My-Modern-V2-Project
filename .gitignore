@@ -24,3 +24,6 @@ client.ini
 client.log
 *.moa
 __pycache__/
+# Claude's working notes live in the claude.ai project, not in git (Cody, Dec 5)
+docs/HANDOFF.md
+docs/TODO.md

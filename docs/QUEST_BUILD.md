@@ -1,7 +1,7 @@
 # Quest plan: how to build the next areas (hand-off, Nov 17)
 
 For a fresh chat continuing Cody's quest plan (new areas, monsters, NPCs, quests, rewards, hub towns). Read
-`docs/HANDOFF.md` first (tools, rules, server control), then this. `docs/TODO.md` "The quest plan" has the checklist;
+HANDOFF first (tools, rules, server control; Claude's notes in the claude.ai project), then this. TODO "The quest plan" (same place) has the checklist;
 `CHANGES.md` describes what is built ("Fenwatch", "Drowned Village", "Bandit Hollow", "Old Quarry"...).
 The plan itself: Cody's claude.ai artifacts "Quest Map and Plan" (doc) and "Quest Planner" (sheet: Planned Quests
 with exp per quest, Reward Guide, New Areas). Their Status column is not kept up to date: TODO.md is.
