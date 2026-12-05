@@ -241,9 +241,10 @@ in `data/myv2/pents.txt`), danger ladder (potion <40%, Recall <25% - nobody star
 temple). Cody's choices: pents before quests; Recall is the way out. **Waypoint travel works** (ab67bf5): walks to the
 nearest waypoint, travels to the one nearest the goal (Town Market -> Grolm Pents: at the pents in 23 s), finds
 unfound ones on the way; pent mode keeps to pentagrams at its rank (`max-level`). Spoken-to only counts players
-(#who each minute). **Asked Cody:** waypoint travel destroys a lag scroll / tavern scroll in the backpack
-(waypoint.c uses is_nolab_item, like the labyrinth teleport) - intended? Next: loot, quest mode, regression runs
-(first: the npc_quaff_potion fix), The Last Gate adapter.
+(#who each minute). Waypoint travel destroying lag / tavern scrolls (is_nolab_item) is intended (Cody, Dec 5).
+**Looting works** (`loot` command, Looter): uses the grave (tombstone) beside a body, takes everything via
+CL_CMD_SHOP on the body's number (GRAVE_GOLD for gold). Not used in pent mode (Cody: pents don't need it). Next:
+quest mode (needs loot), regression runs (first: the npc_quaff_potion fix), The Last Gate adapter.
 
 **Where we left off (Dec 2, evening) - read this first.** Cody's Dec 2 list (issues + ideas) and what came of it:
 - **LIVE Dec 2, 19:09** (stop-send, `tools/world/fixes_dec2/fix_dec2.py --write` on Server/.dat, get-world, get, start;
