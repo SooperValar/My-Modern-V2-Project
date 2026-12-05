@@ -242,8 +242,10 @@ temple). Cody's choices: pents before quests; Recall is the way out. **Waypoint 
 nearest waypoint, travels to the one nearest the goal (Town Market -> Grolm Pents: at the pents in 23 s), finds
 unfound ones on the way; pent mode keeps to pentagrams at its rank (`max-level`). Spoken-to only counts players
 (#who each minute). Waypoint travel destroying lag / tavern scrolls (is_nolab_item) is intended (Cody, Dec 5).
-**Looting works** (`loot` command, Looter): uses the grave (tombstone) beside a body, takes everything via
-CL_CMD_SHOP on the body's number (GRAVE_GOLD for gold). Not used in pent mode (Cody: pents don't need it). Next:
+**Looting works** (`loot` command, Looter): only graves that glow (tier.c body_has_items: something special),
+uses the grave, takes only the special things via CL_CMD_SHOP on the body's number (carried/held items, and worn
+ones only when tiered/enchanted/soulstone); gold is auto-looted on a kill (Cody, Dec 5). On The Last Gate gold and,
+with its autoloot setting, anything special are automatic: loot by hand only for quests there. Not used in pent mode (Cody: pents don't need it). Next:
 quest mode (needs loot), regression runs (first: the npc_quaff_potion fix), The Last Gate adapter.
 
 **Where we left off (Dec 2, evening) - read this first.** Cody's Dec 2 list (issues + ideas) and what came of it:
