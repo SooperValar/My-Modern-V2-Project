@@ -568,6 +568,7 @@ NPCs can now hold real conversations and run quests made in the editor (see [Que
 - **First-time reward**: the first time each player opens such a chest, they get its special item instead of a draw. New players can each take theirs one after another, even while the chest is open and empty for everyone else. A first opening of a closed chest opens it, so it stays empty for its refill time like a normal opening; after that the player gets the normal draws like everyone else.
 - A full backpack keeps the chest closed so you can come back.
 - **Chests can be turned** between the game's own two looks: lock facing south or west.
+- **Reward lines with no chest are gone** (live Dec 6, 09:40): 15 chest reward blocks in `npctalk.dat` stood on tiles with no chest (8 by the temple at 523-527,497-500, and 558,917/919/921, 560,920, 570,786, 579,812, 588,758) and did nothing; removed with `tools/world/stale_chests.c` (lists them; `--write` drops them). The 7 real chests' rewards are unchanged.
 
 ### Speed, move speed, attack speed and cast speed (live Nov 27, 01:34; client 3.1.0)
 
