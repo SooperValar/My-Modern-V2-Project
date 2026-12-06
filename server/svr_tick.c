@@ -2664,6 +2664,9 @@ void plr_getmap_complete(int nr)
 
         for (n=YSCUT*TILEX+XSCUT,m=xs+ys*MAPX,y=ys; y<ye; y++,m+=MAPX-TILEX+XSCUT+XECUT,n+=XSCUT+XECUT) {
                 for (x=xs; x<xe; x++,n++,m++) {
+			// MyV2 (Dec 6): the 54-tile view reaches 27 tiles from the player, past the edge of the world near its
+			// borders (the Thieves Basement starts at 20,20): map[m] there lies outside the map (a crash). Black.
+			if (x<0 || y<0 || x>=MAPX || y>=MAPY) { bzero(&smap[n],sizeof(smap[n])); continue; }
 
                         if (do_all || map[m].it || map[m].ch || mcmp(&player[nr].xmap[n],&map[m],sizeof(struct map))) {	// any change on map data?
                                 mcpy(&player[nr].xmap[n],&map[m],sizeof(struct map)); 		// remember changed values
@@ -2847,6 +2850,9 @@ void plr_getmap_fast(int nr)
 
         for (n=YSCUTF*TILEX+XSCUTF,m=xs+ys*MAPX,y=ys; y<ye; y++,m+=MAPX-TILEX+XSCUTF+XECUTF,n+=XSCUTF+XECUTF) {
                 for (x=xs; x<xe; x++,n++,m++) {
+			// MyV2 (Dec 6): the 54-tile view reaches 27 tiles from the player, past the edge of the world near its
+			// borders (the Thieves Basement starts at 20,20): map[m] there lies outside the map (a crash). Black.
+			if (x<0 || y<0 || x>=MAPX || y>=MAPY) { bzero(&smap[n],sizeof(smap[n])); continue; }
 
                         if (do_all || map[m].it || map[m].ch || mcmp(&player[nr].xmap[n],&map[m],sizeof(struct map))) {	// any change on map data?
                                 mcpy(&player[nr].xmap[n],&map[m],sizeof(struct map)); 		// remember changed values
