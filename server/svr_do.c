@@ -3266,7 +3266,7 @@ void do_ransack_corpse(int cn, int co, char *msg)
 // note: cn may be zero!!
 void do_char_killed(int cn,int co)
 {
-        int n,in,x,y,temp=0,m,tmp,wimp,cc=0,fn,r1,r2;
+        int n,in,x,y,temp=0,m,tmp,wimp,cc=0,fn,r1,r2,pvp=0,pm;
         unsigned long long mf;
 
         do_notify_char(co,NT_DIED,cn,0,0,0);
@@ -3466,7 +3466,17 @@ void do_char_killed(int cn,int co)
                         }
                 }
 
+                // MyV2 (Dec 8, Cody): killed by a monster (or a trap...), a player keeps what it wears; only a player
+                // (or a player's companion) as the killer takes it into the grave as before.
+                pvp=cn && cn!=co && ((ch[cn].flags&CF_PLAYER) ||
+                    ((pm=ch[cn].data[63])>0 && pm<MAXCHARS && (ch[pm].flags&CF_PLAYER)));
+                if (!pvp && !(mf&MF_ARENA)) {
+                        for (n=0; n<20; n++) ch[cc].worn[n]=0;
+                        do_char_log(co,1,"You keep what you were wearing.\n");
+                }
+
                 for (n=0; n<20; n++) {
+                        if (pvp==0 && !(mf&MF_ARENA)) break;
                         if (!(in=ch[co].worn[n])) continue;
                         if (!do_maygive(cn,0,in)) {
                                 it[in].used=USE_EMPTY;
