@@ -337,7 +337,7 @@ grave is offset 100. Client and server go live together: the new client desyncs 
 
 We forked github.com/jamesblack/thelastgate-godot at 708fe018 (Nov 21). His later commits are reviewed and brought
 over one at a time (cherry-pick, adjusted to MyV2), never merged whole. A scheduled task checks every Tuesday 5:24 PM
-and reports new ones sorted into take / Cody's call / skip / later. Reviewed so far (up to 4d8faeef, Dec 1):
+and reports new ones sorted into take / Cody's call / skip / later. Reviewed so far (up to 5c6563f6, Dec 7; see the Dec 8 entry):
 - **Taken** (client myv2 ec1d1732..eaafed1f): c6acdfb8 buff numbers asked only on a cast (+ Magic Shield's messages,
   which TLG lacks), 451cf019 chat line takes 119 letters, b06e6d3d Ctrl+Shift queues takes too, 2015313b planner focus
   in the background, 62aa6ee3 (only "attacking clears queued uses"; stubborn use isn't in our fork).
@@ -379,6 +379,20 @@ and reports new ones sorted into take / Cody's call / skip / later. Reviewed so 
 - **Also on the branch (Dec 2, ours):** 0425e9eb each new tree's own hide-mode stump (sprite + 500, art in client-dist
   4781fcc). Building and testing in the cloud: apt dotnet-sdk-8.0 + 10.0 (the GodotTests need 10's compiler), Godot
   4.7.2 mono from godot-builds, `GODOT_BIN=... xvfb-run -a dotnet test tests/TheLastGate.GodotTests --filter ...`.
+- **Reviewed Dec 8 (up to 5c6563f6, Dec 7).** **Taken** (Cody, Dec 8) on `feat/upstream-dec1` 5db6c9aa..65d9cabd, merged
+  into `feat/ground-overhaul` 27a31f10: c4f0508c sprite probe shows a hovered item's sprite, f246a31f sliders keep their
+  names and ranges in exported builds (scene checker now rejects edits inside instanced scenes), 5bd1acc3 only letters in
+  a character name (the server's `isalpha` check, svr_tick.c), 4395334a Escape closes only the front window (+ our Help
+  window and the grave/shop; no depot character list). **Not now (Cody):** 8458e033's button/tab/drop-down restyle,
+  47068d8c gem labels (would need labelled art for MyV2's gems). **Items page idea taken, our own way:** Cody wants our
+  item tabs (Armor, Weapons, Rings, Belts, Amulets, Special items) in the style of James's Items page (8458e033): each
+  item's picture, name and a needs/gives breakdown; armor as one card per tier with all 6 pieces' pictures, AV per piece
+  and the full-set total. Every item in the game, seen or not (the server sends them); tiered Magic/Rare/Epic/Legendary
+  drops can't be listed (random bonuses), so a note explains them. Keep the tabs and sub-tabs. Plan: the server adds a
+  picture per row (a new SV_HELP piece kind, which 3.4.0 clients ignore) and the client draws rows as cards. Waiting on
+  Cody's OK of the Dec 8 previews. **Skipped:** b2b86d29, f171feca, ff817b92, 1afd3796 (his seen-items list),
+  fb169eec + 417a8840 (shared catalogue on his TLG web service), fe9c58ae + 484e0648 (his TLG help window: enchants,
+  tarot, corruptors), a59ece7d (Lycanthrope gear swap), releases 5c6563f6, 5bf423bd, 2ccdb2c9, a7bafe95.
 - **Later (Step 6):** 72b2e7d2, c6c19315 (packaging speed-ups), 354f9327 + ef36d356 (sprite sheets; clash with
   loading our art from MyV2\Client).
 
