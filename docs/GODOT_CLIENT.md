@@ -395,7 +395,9 @@ and reports new ones sorted into take / Cody's call / skip / later. Reviewed so 
   "label\tvalue" with column 0 needs / 1 gives, sent before the row's cells; svr_do.c `help_item(t)` from the template,
   `help_armor_set(body)` finds each tier's 6 pieces by metal word + slot + same AV); client branch `feat/help-item-cards`
   (off `feat/ground-overhaul`; `HelpItemCards`, Core `HelpPicture` / `HelpStat`). Not yet tried against real world data:
-  check every item tab on a test server first. Go live = copy the 3 server files to `MyV2\Server`, update-code. **Skipped:** b2b86d29, f171feca, ff817b92, 1afd3796 (his seen-items list),
+  check every item tab on a test server first. Then (Cody: god weapons are clutter) eef698a8: god weapons (a weapon
+  whose name has Skua / Purple One / Kwai / Gorn, not Seyan'Du's 682) left out of the type sub-tabs and the Special items
+  tab, and listed on a Weapons sub-tab "God Weapons" (arg 7); the chat's #specialw is unchanged. Go live = copy the 3 server files to `MyV2\Server`, update-code. **Skipped:** b2b86d29, f171feca, ff817b92, 1afd3796 (his seen-items list),
   fb169eec + 417a8840 (shared catalogue on his TLG web service), fe9c58ae + 484e0648 (his TLG help window: enchants,
   tarot, corruptors), a59ece7d (Lycanthrope gear swap), releases 5c6563f6, 5bf423bd, 2ccdb2c9, a7bafe95.
 - **Later (Step 6):** 72b2e7d2, c6c19315 (packaging speed-ups), 354f9327 + ef36d356 (sprite sheets; clash with
