@@ -1621,6 +1621,59 @@ static void info_num(char *out,int v)	// right aligned 3 wide, '.' for 0
 	else strcpy(out,"  .");
 }
 
+/* MyV2 (Dec 8): the Help window's item cards (help.c kinds 5 and 6): the picture and the needs / gives lines of
+ * template t, sent before its row's cells */
+void help_item(int t)
+{
+	static char *pool[3]={"Hitpoints","Endurance","Mana"};
+	char v[40],lab[80];
+	int k,act=(it_temp[t].flags&IF_USEACTIVATE)!=0;
+	int hem[3][3];
+
+	for (k=0; k<3; k++) { hem[0][k]=it_temp[t].hp[k]; hem[1][k]=it_temp[t].end[k]; hem[2][k]=it_temp[t].mana[k]; }
+	help_picture(0,it_temp[t].sprite[0],"","");
+	for (k=0; k<5; k++) if (it_temp[t].attrib[k][2]>1) { sprintf(v,"%d",it_temp[t].attrib[k][2]); help_stat(0,1,info_attr[k],v); }
+	for (k=0; k<3; k++) if (hem[k][2]>1) { sprintf(v,"%d",hem[k][2]); help_stat(0,1,pool[k],v); }
+	for (k=0; k<MAXSKILL && k<50; k++) if (it_temp[t].skill[k][2]>1 && skilltab[k].name[0]) { sprintf(v,"%d",it_temp[t].skill[k][2]); help_stat(0,1,skilltab[k].name,v); }
+	if (it_temp[t].min_rank>0) help_stat(0,1,"Rank",rank_name[(int)it_temp[t].min_rank]);
+
+	if (it_temp[t].weapon[0]) { sprintf(v,"%d",it_temp[t].weapon[0]); help_stat(1,2,"Weapon value",v); }
+	if (it_temp[t].armor[0]) { sprintf(v,"%d",it_temp[t].armor[0]); help_stat(1,2,"Armor value",v); }
+	for (k=0; k<5; k++) if (it_temp[t].attrib[k][0]) { sprintf(v,"%+d",it_temp[t].attrib[k][0]); help_stat(1,2,info_attr[k],v); }
+	for (k=0; k<3; k++) if (hem[k][0]) { sprintf(v,"%+d",hem[k][0]); help_stat(1,2,pool[k],v); }
+	for (k=0; k<MAXSKILL && k<50; k++) if (it_temp[t].skill[k][0] && skilltab[k].name[0]) { sprintf(v,"%+d",it_temp[t].skill[k][0]); help_stat(1,2,skilltab[k].name,v); }
+	if (it_temp[t].light[0]>0) { sprintf(v,"%d",it_temp[t].light[0]); help_stat(1,2,"Light",v); }
+	if (!act) return;
+	for (k=0; k<5; k++) if (it_temp[t].attrib[k][1]) { snprintf(lab,sizeof(lab),"%s while used",info_attr[k]); sprintf(v,"%+d",it_temp[t].attrib[k][1]); help_stat(1,3,lab,v); }
+	for (k=0; k<MAXSKILL && k<50; k++) if (it_temp[t].skill[k][1] && skilltab[k].name[0]) { snprintf(lab,sizeof(lab),"%s while used",skilltab[k].name); sprintf(v,"%+d",it_temp[t].skill[k][1]); help_stat(1,3,lab,v); }
+}
+
+/* the six pieces of a tier's set (body armor template body): pieces of the same metal (the first word of the name) and
+ * armor value, one a slot, the lowest template number first */
+static void help_armor_set(int body)
+{
+	static int place[6]={PL_HEAD,PL_CLOAK,PL_BODY,PL_ARMS,PL_LEGS,PL_FEET};
+	static char *piece[6]={"Helmet","Cloak","Armor","Sleeves","Leggings","Boots"};
+	char metal[16],v[16];
+	int p,t,len,found,count=0;
+
+	for (len=0; it_temp[body].name[len] && it_temp[body].name[len]!=' ' && len<15; len++) metal[len]=it_temp[body].name[len];
+	metal[len]=0;
+	sprintf(v,"AV %d",it_temp[body].armor[0]);
+	for (p=0; p<6; p++) {
+		found=place[p]==PL_BODY ? body : 0;
+		for (t=1; !found && t<MAXTITEM; t++)
+			if (it_temp[t].used!=USE_EMPTY && (it_temp[t].placement&place[p]) && !strncmp(it_temp[t].name,metal,len) &&
+			    it_temp[t].name[len]==' ' && it_temp[t].armor[0]==it_temp[body].armor[0]) found=t;
+		if (found) { help_picture(p,it_temp[found].sprite[0],piece[p],v); count++; }
+	}
+	if (it_temp[body].attrib[AT_AGIL][2]>1) { sprintf(v,"%d",it_temp[body].attrib[AT_AGIL][2]); help_stat(0,1,"Agility",v); }
+	if (it_temp[body].attrib[AT_STREN][2]>1) { sprintf(v,"%d",it_temp[body].attrib[AT_STREN][2]); help_stat(0,1,"Strength",v); }
+	sprintf(v,"AV %d",it_temp[body].armor[0]*count);
+	sprintf(metal,"Full set, all %d pieces",count);
+	help_stat(1,2,metal,v);
+}
+
 void do_info_armor(int cn)
 {
 	static int tiers[]={42,53,59,65,71,982,76,95};	// body armor of each tier
@@ -1642,6 +1695,7 @@ void do_info_armor(int cn)
 			char ag[8],st[8],av[8],set[8]; const char *c[5]={tier,ag,st,av,set};
 			info_n(ag,it_temp[t].attrib[AT_AGIL][2]); info_n(st,it_temp[t].attrib[AT_STREN][2]);
 			sprintf(av,"%d",it_temp[t].armor[0]); sprintf(set,"%d",it_temp[t].armor[0]*6);
+			help_armor_set(t);
 			help_cells(1,5,c);
 			continue;
 		}
@@ -1827,6 +1881,8 @@ void do_info_specialw(int cn)
 			char needs[300],gives[200]; const char *c[5]={it_temp[tn].name,typ,needs,wv,gives};
 			info_needs(tn,needs); info_gives(tn,gives);
 			if (tn==682) sprintf(gives,"Seyan'Du only. +4 WV for each of the %d shrines of Kwai visited",SEYAN_SHRINES);
+			help_item(tn);
+			if (tn==682) help_stat(1,3,"Seyan'Du only: +4 WV a shrine of Kwai, up to",wv);
 			help_cells(1,5,c);
 			continue;
 		}
@@ -1868,6 +1924,7 @@ void help_weapons(int cn,int type)
 		cells[0]=it_temp[tn].name;
 		info_n(ag,it_temp[tn].attrib[AT_AGIL][2]); info_n(st,it_temp[tn].attrib[AT_STREN][2]);
 		info_n(sv,it_temp[tn].skill[sks[type]][2]); sprintf(wv,"%d",it_temp[tn].weapon[0]); extra[0]=0;
+		help_item(tn);
 		help_cells(1,6,cells);
 	}
 	for (n=0; n<(int)(sizeof(info_specials)/sizeof(int)); n++) {
@@ -1879,6 +1936,8 @@ void help_weapons(int cn,int type)
 		if (tn==682) sprintf(wv,"%d-%d",it_temp[tn].weapon[0],it_temp[tn].weapon[0]+SEYAN_SHRINES*4);
 		else sprintf(wv,"%d",it_temp[tn].weapon[0]);
 		info_special_extra(tn,sks[type],extra);
+		help_item(tn);
+		if (tn==682) { sprintf(wv,"%d-%d",it_temp[tn].weapon[0],it_temp[tn].weapon[0]+SEYAN_SHRINES*4); help_stat(1,3,"Seyan'Du only: +4 WV a shrine of Kwai, up to",wv); }
 		help_cells(2,6,cells);
 	}
 	do_char_log(cn,2,"* Weapon value (WV) only counts if your skill for that weapon type is high enough.\n");
@@ -1955,6 +2014,7 @@ void do_info_belt(int cn)
 			for (k=0; k<5; k++) c[2+k]=strcmp(a[k],"  .") ? a[k]+strspn(a[k]," ") : "";
 			for (k=0; k<3; k++) c[7+k]=strcmp(h[k],"  .") ? h[k]+strspn(h[k]," ") : "";
 			c[10]=sks;
+			help_item(t[n]);
 			help_cells(1,11,c);
 			continue;
 		}
@@ -2007,6 +2067,7 @@ static void info_item_row(int t,const char *name,const char *gives)
 		info_gives_all(t,all);
 		if (it_temp[t].armor[0]) sprintf(all+strlen(all),"%sArmor %+d",all[0] ? ", " : "",it_temp[t].armor[0]);
 	}
+	help_item(t);
 	help_cells(1,3,cells);
 }
 
@@ -2035,6 +2096,7 @@ static void info_card(int t)
 		labels[1]=first ? "Needs" : ""; values[1]=first ? needs : "";
 		for (k=0; k<INFO_CARD_STATS; k++,at++) { labels[2+k]=at<n ? lab[at] : ""; values[2+k]=at<n ? val[at] : ""; }
 		help_cells(HELP_LABEL,INFO_CARD_STATS+2,labels);
+		if (first) help_item(t);
 		help_cells(1,INFO_CARD_STATS+2,values);
 	}
 }
@@ -2170,6 +2232,7 @@ void do_info_specialarmor(int cn)
 		if (help_rows) {
 			char av[8]; const char *c[5]={strstr(a[n].name," set ") ? a[n].name : it_temp[a[n].t].name,a[n].slot,needs,av,gives};
 			sprintf(av,"%d",it_temp[a[n].t].armor[0]);
+			help_item(a[n].t);
 			help_cells(1,5,c);
 			continue;
 		}
@@ -2378,6 +2441,7 @@ void help_rings(int cn,int type)
 		else if (cnt) { for (k=0; !it_temp[tn].skill[k][0]; k++) ; sprintf(gives,"%s %+d",skilltab[k].name,v); }
 		else info_gives_all(tn,gives);
 		if ((it_temp[tn].flags&IF_USEACTIVATE) && act) sprintf(used,"%+d",act); else strcpy(used,"-");
+		help_item(tn);
 		help_cells(1,4,cells);
 	}
 	help_rows=0;
