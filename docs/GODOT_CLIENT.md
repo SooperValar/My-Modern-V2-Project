@@ -407,7 +407,13 @@ and reports new ones sorted into take / Cody's call / skip / later. Reviewed so 
   item picture is its template's sprite. Attribute Rings stays a table (stones x sizes, no item rows). How it was
   checked: a headless Core client (scratch, not in git) asks for each page and dumps it; screenshots from a throwaway
   scene in `game/zz_shots/` that loads `help_window.tscn` and talks to the test server (MYV2_CLIENT = gx00, pnglib and
-  the needed GFX PNGs). Go live = copy the 3 server files to `MyV2\Server`, md5 check, update-code with nobody online. **Skipped:** b2b86d29, f171feca, ff817b92, 1afd3796 (his seen-items list),
+  the needed GFX PNGs). Then (Cody) b4823ef3: God Weapons grouped by god (Skua's, Purple One's, Kwai's, Gorn's; a line
+  each saying what that god's weapons do), then by type and metal; and the Purple One's weapons +5 WV like Skua's, with
+  the four "Purple's ... Two-Handed Sword" renamed (world tool `tools/world/purple_one_wv.c`), so God Weapons lists 60.
+  **Server side LIVE Dec 8, 22:31** (nobody online; stop-send, the tool on `Server\.dat`, the 3 files copied to
+  `MyV2\Server` (md5 match), get, update-world; world backup /home/cody/claude-backups/20261208-223115); merged into the
+  project's main. **The client branch `feat/help-item-cards` is NOT merged or released**: 3.4.0 players see the same
+  pages as tables, without pictures. **Skipped:** b2b86d29, f171feca, ff817b92, 1afd3796 (his seen-items list),
   fb169eec + 417a8840 (shared catalogue on his TLG web service), fe9c58ae + 484e0648 (his TLG help window: enchants,
   tarot, corruptors), a59ece7d (Lycanthrope gear swap), releases 5c6563f6, 5bf423bd, 2ccdb2c9, a7bafe95.
 - **Later (Step 6):** 72b2e7d2, c6c19315 (packaging speed-ups), 354f9327 + ef36d356 (sprite sheets; clash with
