@@ -1843,6 +1843,8 @@ static void info_special_extra(int tn,int sk,char *buf)
 	if (tn==682) sprintf(buf,"Seyan'Du only. +4 WV for each of the %d shrines of Kwai visited",SEYAN_SHRINES);
 }
 
+static int info_god_weapon(int t);
+
 void do_info_specialw(int cn)
 {
 	static int *t=info_specials;
@@ -1859,7 +1861,7 @@ void do_info_specialw(int cn)
 	}
 	for (n=0; n<(int)(sizeof(info_specials)/sizeof(int)); n++) {
 		tn=t[n];
-		if (it_temp[tn].used==USE_EMPTY) continue;
+		if (it_temp[tn].used==USE_EMPTY || (help_rows && info_god_weapon(tn))) continue;
 
 		// short name
 		strcpy(name,it_temp[tn].name);
@@ -1897,8 +1899,39 @@ void do_info_specialw(int cn)
 	for (n=0; n<note; n++) do_char_log(cn,2,"%s\n",notes[n]);
 }
 
+/* a god's version of a weapon (Skua's, the Purple One's, Kwai's, Gorn's): the Weapons page lists them on their own
+ * sub-tab (Cody, Dec 8: in among the others they are clutter) */
+static int info_god_weapon(int t)
+{
+	static char *gods[4]={"Skua","Purple One","Kwai","Gorn"};
+	int k;
+
+	if (t==682 || it_temp[t].used==USE_EMPTY || !(it_temp[t].placement&(PL_WEAPON|PL_TWOHAND)) || it_temp[t].weapon[0]<1) return 0;
+	for (k=0; k<4; k++) if (strstr(it_temp[t].name,gods[k])) return 1;
+	return 0;
+}
+
+#define HELP_GOD_WEAPONS	7	// the Weapons page's sub-tab of god weapons
+
+static void help_god_weapons(void)
+{
+	char typ[8],ag[8],st[8],sv[8],wv[12];
+	const char *cells[6]={NULL,typ,ag,st,sv,wv};
+	int t,sk;
+
+	for (t=1; t<MAXTITEM; t++) {
+		if (!info_god_weapon(t)) continue;
+		sk=info_wtype(t,typ);
+		cells[0]=it_temp[t].name;
+		info_n(ag,it_temp[t].attrib[AT_AGIL][2]); info_n(st,it_temp[t].attrib[AT_STREN][2]); info_n(sv,it_temp[t].skill[sk][2]);
+		sprintf(wv,"%d",it_temp[t].weapon[0]);
+		help_item(t);
+		help_cells(2,6,cells);
+	}
+}
+
 /* MyV2: the Help window's Weapons page (help.c), one weapon type a page (its sub-tab): the tiers, then that type's
- * special weapons, then the notes */
+ * special weapons, then the notes; god weapons have a sub-tab of their own */
 void help_weapons(int cn,int type)
 {
 	static int sks[7]={SK_DAGGER,SK_SWORD,SK_TWOHAND,SK_AXE,SK_AXE2H,SK_STAFF,SK_HAND};
@@ -1911,16 +1944,25 @@ void help_weapons(int cn,int type)
 	static char *names[7]={"Daggers","Swords","Two-Handed Swords","Axes","Greataxes","Staffs","Hand to Hand"};
 	int t;
 
-	if (type<0 || type>6) type=0;
+	if (type<0 || type>HELP_GOD_WEAPONS) type=0;
 	for (t=0; t<7; t++) {
 		for (shown=cnts[t],n=0; !shown && n<(int)(sizeof(info_specials)/sizeof(int)); n++)
-			if (it_temp[info_specials[n]].used!=USE_EMPTY && info_wtype(info_specials[n],typ)==sks[t]) shown=1;
+			if (it_temp[info_specials[n]].used!=USE_EMPTY && !info_god_weapon(info_specials[n]) && info_wtype(info_specials[n],typ)==sks[t]) shown=1;
 		if (shown) help_subtab(t,names[t]);
+	}
+	for (shown=0,tn=1; !shown && tn<MAXTITEM; tn++) shown=info_god_weapon(tn);
+	if (shown) help_subtab(HELP_GOD_WEAPONS,"God Weapons");
+	if (type==HELP_GOD_WEAPONS) {
+		help_heading(0,0,20,"Weapon"); help_heading(1,0,7,"Type"); help_heading(2,1,7,"Needs AGL"); help_heading(3,1,7,"Needs STR");
+		help_heading(4,1,7,"Needs skill"); help_heading(5,1,6,"WV");
+		help_god_weapons();
+		info_blessed(cn);
+		return;
 	}
 	shown=0;
 	for (n=0; n<cnts[type]; n++) {
 		tn=lists[type][n];
-		if (it_temp[tn].used==USE_EMPTY) continue;
+		if (it_temp[tn].used==USE_EMPTY || info_god_weapon(tn)) continue;
 		cells[0]=it_temp[tn].name;
 		info_n(ag,it_temp[tn].attrib[AT_AGIL][2]); info_n(st,it_temp[tn].attrib[AT_STREN][2]);
 		info_n(sv,it_temp[tn].skill[sks[type]][2]); sprintf(wv,"%d",it_temp[tn].weapon[0]); extra[0]=0;
@@ -1929,7 +1971,7 @@ void help_weapons(int cn,int type)
 	}
 	for (n=0; n<(int)(sizeof(info_specials)/sizeof(int)); n++) {
 		tn=info_specials[n];
-		if (it_temp[tn].used==USE_EMPTY || info_wtype(tn,typ)!=sks[type]) continue;
+		if (it_temp[tn].used==USE_EMPTY || info_god_weapon(tn) || info_wtype(tn,typ)!=sks[type]) continue;
 		if (!shown++ && cnts[type]) do_char_log(cn,1,"Special:\n");
 		cells[0]=it_temp[tn].name;
 		info_n(ag,it_temp[tn].attrib[AT_AGIL][2]); info_n(st,it_temp[tn].attrib[AT_STREN][2]); info_n(sv,it_temp[tn].skill[sks[type]][2]);
