@@ -1925,33 +1925,64 @@ void do_info_specialw(int cn)
 }
 
 /* a god's version of a weapon (Skua's, the Purple One's, Kwai's, Gorn's): the Weapons page lists them on their own
- * sub-tab (Cody, Dec 8: in among the others they are clutter) */
-static int info_god_weapon(int t)
+ * sub-tab (Cody, Dec 8: in among the others they are clutter). Returns the god (0-3), or -1. */
+static char *info_gods[4]={"Skua","Purple One","Kwai","Gorn"};
+
+static int info_god_of(int t)
 {
-	static char *gods[4]={"Skua","Purple One","Kwai","Gorn"};
 	int k;
 
-	if (t==682 || it_temp[t].used==USE_EMPTY || !(it_temp[t].placement&(PL_WEAPON|PL_TWOHAND)) || it_temp[t].weapon[0]<1) return 0;
-	for (k=0; k<4; k++) if (strstr(it_temp[t].name,gods[k])) return 1;
-	return 0;
+	if (t==682 || it_temp[t].used==USE_EMPTY || !(it_temp[t].placement&(PL_WEAPON|PL_TWOHAND)) || it_temp[t].weapon[0]<1) return -1;
+	for (k=0; k<4; k++) if (strstr(it_temp[t].name,info_gods[k])) return k;
+	return -1;
+}
+
+static int info_god_weapon(int t)
+{
+	return info_god_of(t)>=0;
 }
 
 #define HELP_GOD_WEAPONS	7	// the Weapons page's sub-tab of god weapons
 
+/* Bronze, Steel, Golden, Crystal, Titanium, then anything else */
+static int info_metal_rank(int t)
+{
+	static char *metals[5]={"Bronze","Steel","Golden","Crystal","Titanium"};
+	int k;
+
+	for (k=0; k<5; k++) if (strstr(it_temp[t].name,metals[k])) return k;
+	return 5;
+}
+
+/* the God Weapons sub-tab (Cody, Dec 8: grouped by god): each god's heading saying what its weapons do, then its
+ * weapons by type (as the sub-tabs) and metal */
 static void help_god_weapons(void)
 {
+	static char *heads[4]={
+		"Skua's weapons: +5 WV. Use one once for Skua's protection (more armor and resistance).",
+		"Purple One's weapons: +5 WV. Use one once for the Purple One's protection (more armor and resistance).",
+		"Kwai's weapons: +4 WV.",
+		"Gorn's weapons: +4 WV."};
+	static int sks[7]={SK_DAGGER,SK_SWORD,SK_TWOHAND,SK_AXE,SK_AXE2H,SK_STAFF,SK_HAND};
 	char typ[8],ag[8],st[8],sv[8],wv[12];
-	const char *cells[6]={NULL,typ,ag,st,sv,wv};
-	int t,sk;
+	const char *cells[6]={NULL,typ,ag,st,sv,wv},*section[2]={NULL,""};
+	int g,ty,metal,t,sk,any;
 
-	for (t=1; t<MAXTITEM; t++) {
-		if (!info_god_weapon(t)) continue;
-		sk=info_wtype(t,typ);
-		cells[0]=it_temp[t].name;
-		info_n(ag,it_temp[t].attrib[AT_AGIL][2]); info_n(st,it_temp[t].attrib[AT_STREN][2]); info_n(sv,it_temp[t].skill[sk][2]);
-		sprintf(wv,"%d",it_temp[t].weapon[0]);
-		help_item(t);
-		help_cells(2,6,cells);
+	for (g=0; g<4; g++) {
+		for (any=0,t=1; !any && t<MAXTITEM; t++) any=info_god_of(t)==g;
+		if (!any) continue;
+		section[0]=heads[g];
+		help_cells(1,2,section);	// a section row (help_capture_line makes only short "...:" lines into one)
+		for (ty=0; ty<7; ty++) for (metal=0; metal<6; metal++) for (t=1; t<MAXTITEM; t++) {
+			if (info_god_of(t)!=g || info_metal_rank(t)!=metal) continue;
+			sk=info_wtype(t,typ);
+			if (sk!=sks[ty]) continue;
+			cells[0]=it_temp[t].name;
+			info_n(ag,it_temp[t].attrib[AT_AGIL][2]); info_n(st,it_temp[t].attrib[AT_STREN][2]); info_n(sv,it_temp[t].skill[sk][2]);
+			sprintf(wv,"%d",it_temp[t].weapon[0]);
+			help_item(t);
+			help_cells(2,6,cells);
+		}
 	}
 }
 
@@ -1981,7 +2012,7 @@ void help_weapons(int cn,int type)
 		help_heading(0,0,20,"Weapon"); help_heading(1,0,7,"Type"); help_heading(2,1,7,"Needs AGL"); help_heading(3,1,7,"Needs STR");
 		help_heading(4,1,7,"Needs skill"); help_heading(5,1,6,"WV");
 		help_god_weapons();
-		info_blessed(cn);
+		do_char_log(cn,2,"* A god's weapon needs the same as the plain weapon.\n");
 		return;
 	}
 	shown=0;
