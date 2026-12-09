@@ -4,7 +4,10 @@
  *   [0] SV_HELP  [1] page  [2] kind  [3..4] row  [5] column  [6] font  [7] part  [8..63] 56 characters of text
  * kind 0 starts the page (row = the arg asked for), 1 a column heading (font 1 = right-aligned, row = its width in
  * tenths), 2 a table cell, 4 a sub-tab (row = the arg that shows it, in the order they come),
- * 3 a line of text under the table, 255 ends the page (row = the number of table rows). A longer text comes in parts
+ * 3 a line of text under the table, 255 ends the page (row = the number of table rows).
+ * Item rows (Dec 8): before an item's cells, 5 a picture of it (column = its place in the row, text = "sprite<TAB>caption
+ * <TAB>value") and 6 its stat lines (column 0 = needs, 1 = gives, text = "label<TAB>value"); the client draws a page whose
+ * rows have pictures as item cards. Clients before 3.5 ignore kinds 5 and 6 and show the table. A longer text comes in parts
  * 0, 1, 2... of the same row / column, which the client joins.
  * Pages reuse the chat commands: while a page is built (help_capture_cn) do_char_log() turns their lines into the
  * page's text lines, and help_line() / #quest's list (help_rows) give table rows instead of chat lines.
@@ -62,6 +65,22 @@ void help_cells(int font,int n,const char **cells)
 	int k;
 	for (k=0; k<n; k++) hp_send(2,hp_row,k,font,cells[k] ? cells[k] : "");
 	hp_row++;
+}
+
+/* a picture for the row about to be sent (help_cells sends it) */
+void help_picture(int col,int sprite,const char *caption,const char *value)
+{
+	char buf[160];
+	snprintf(buf,sizeof(buf),"%d\t%s\t%s",sprite,caption ? caption : "",value ? value : "");
+	hp_send(5,hp_row,col,0,buf);
+}
+
+/* a stat line for the row about to be sent; group 0 = needs, 1 = gives */
+void help_stat(int group,int font,const char *label,const char *value)
+{
+	char buf[160];
+	snprintf(buf,sizeof(buf),"%s\t%s",label,value ? value : "");
+	hp_send(6,hp_row,group,font,buf);
 }
 
 /* a line a chat command printed while its page is built: a text line under the table; in a table, a short line
