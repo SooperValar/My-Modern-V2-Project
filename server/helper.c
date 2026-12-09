@@ -1055,10 +1055,16 @@ int cap(int cn,int nr)
 int soultransform(int cn,int in,int in2,int temp)
 {
 	god_take_from_char(in,cn);
-	god_take_from_char(in2,cn);
-	
 	it[in].used=USE_EMPTY;
-	it[in2].used=USE_EMPTY;
+
+	// MyV2 (Dec 8): a stack in the hand (flowers stack) loses one, not the whole stack
+	if (in2==ch[cn].citem && stack_count(in2)>1) {
+		stack_use_one(in2);
+		it[in2].flags|=IF_UPDATE;
+	} else {
+		god_take_from_char(in2,cn);
+		it[in2].used=USE_EMPTY;
+	}
 	
 	in=god_create_item(temp);
 	god_give_char(in,cn);
@@ -1146,6 +1152,32 @@ void soultrans_equipment(int cn,int in,int in2)
 	sprintf(it[in2].description,"A %s enhanced by a rank %d soulstone.",it[in2].name,it[in].data[0]);
 }
 
+/* MyV2 (Dec 8, Cody): a soulstone used with a Healing / Mana Potion in the hand makes it a Greater one (one of a
+   stack). The old code destroyed the stone and gave the potion nothing (the +10 went to the destroyed stone). */
+static int soul_greater_potion(int cn,int in,int in2,int temp)
+{
+	int in3;
+
+	if (!(in3=god_create_item(temp))) return 0;
+	souldestroy(cn,in);			// the stone first: its backpack slot is free for the new potion
+	if (stack_count(in2)>1) {
+		stack_use_one(in2);
+		it[in2].flags|=IF_UPDATE;
+	} else {
+		god_take_from_char(in2,cn);
+		it[in2].used=USE_EMPTY;
+	}
+	it[in3].flags|=IF_UPDATE;
+	if (!god_give_char(in3,cn)) {
+		if (!ch[cn].citem) { ch[cn].citem=in3; it[in3].carried=cn; }
+		else { do_char_log(cn,0,"You have no room for it.\n"); it[in3].used=USE_EMPTY; }
+	}
+	do_char_log(cn,1,"The soulstone sinks into the potion. You made a %s.\n",it[in3].name);
+	chlog(cn,"Soulstone: %s",it[in3].name);
+	do_update_char(cn);
+	return 1;
+}
+
 int use_soulstone(int cn,int in)
 {
 	int in2,rank;
@@ -1184,8 +1216,8 @@ int use_soulstone(int cn,int in)
 		case 91:	in=soulrepair(cn,in,in2); it[in].max_age[1]*=4; return 1;	// torch
 		case 100:	in=soultransform(cn,in,in2,102); return 1;			// flask
 		
-		case 101:	souldestroy(cn,in); it[in].hp[0]+=10; return 1;			// healing potion
-		case 102:	souldestroy(cn,in); it[in].mana[0]+=10; return 1;		// mana potion
+		case 101:	return soul_greater_potion(cn,in,in2,274);	// healing potion -> Greater Healing Potion
+		case 102:	return soul_greater_potion(cn,in,in2,273);	// mana potion -> Greater Mana Potion
 				
 		case 27:
 		case 28:
