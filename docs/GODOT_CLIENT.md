@@ -397,7 +397,17 @@ and reports new ones sorted into take / Cody's call / skip / later. Reviewed so 
   (off `feat/ground-overhaul`; `HelpItemCards`, Core `HelpPicture` / `HelpStat`). Not yet tried against real world data:
   check every item tab on a test server first. Then (Cody: god weapons are clutter) eef698a8: god weapons (a weapon
   whose name has Skua / Purple One / Kwai / Gorn, not Seyan'Du's 682) left out of the type sub-tabs and the Special items
-  tab, and listed on a Weapons sub-tab "God Weapons" (arg 7); the chat's #specialw is unchanged. Go live = copy the 3 server files to `MyV2\Server`, update-code. **Skipped:** b2b86d29, f171feca, ff817b92, 1afd3796 (his seen-items list),
+  tab, and listed on a Weapons sub-tab "God Weapons" (arg 7); the chat's #specialw is unchanged. **Tested Dec 8 (late) on
+  the cloud test server with the real world (`Server\.dat` of Dec 6) and client a968bb2f:** opening the Armor tab
+  aborted the server (`help_armor_set` wrote "Full set, all 6 pieces" into a 16-byte buffer; Ubuntu's gcc checks it),
+  fixed in e8bb2f1f, which also gives the Special items page's Fire set and Ice set rows all six pieces' pictures
+  (pieces found by the " of Fire" / " of Ice" ending; the Ice set's sleeves are "Gloves of Ice"). After that every item
+  tab and sub-tab answered: all 8 armor tiers found 6 pieces with each piece's own sprite (checked against titem.dat);
+  God Weapons lists all 56 god weapons, none are left on the type sub-tabs or Special items, nothing else is in it; every
+  item picture is its template's sprite. Attribute Rings stays a table (stones x sizes, no item rows). How it was
+  checked: a headless Core client (scratch, not in git) asks for each page and dumps it; screenshots from a throwaway
+  scene in `game/zz_shots/` that loads `help_window.tscn` and talks to the test server (MYV2_CLIENT = gx00, pnglib and
+  the needed GFX PNGs). Go live = copy the 3 server files to `MyV2\Server`, md5 check, update-code with nobody online. **Skipped:** b2b86d29, f171feca, ff817b92, 1afd3796 (his seen-items list),
   fb169eec + 417a8840 (shared catalogue on his TLG web service), fe9c58ae + 484e0648 (his TLG help window: enchants,
   tarot, corruptors), a59ece7d (Lycanthrope gear swap), releases 5c6563f6, 5bf423bd, 2ccdb2c9, a7bafe95.
 - **Later (Step 6):** 72b2e7d2, c6c19315 (packaging speed-ups), 354f9327 + ef36d356 (sprite sheets; clash with
