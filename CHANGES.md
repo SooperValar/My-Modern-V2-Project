@@ -148,6 +148,14 @@ of 3.0.0 and up, so merc.exe never sees a message it doesn't know.
   it isn't sent). So a new sub-tab (a new kind of ring: add its template to `info_skill_rings` / `info_other_rings`)
   or a new layout needs no new client. Pages 4-12 live Nov 27, 20:36; Amulets, the belt / amulet cards, Hand to Hand live Dec 1, 15:18. The pages are made by the same `do_help` / `do_quest` code as the chat, captured while it runs
   (`help_capture_line`), so chat and window never disagree. Old clients never ask, so nothing changes for them.
+  **Item pictures** (live Dec 8, 22:31): the item rows of Armor, Weapons, Rings, Belts, Amulets and Special items also
+  send, before their cells, each item's picture (kind 5: "sprite<TAB>caption<TAB>value"; `help_picture`) and its needs and
+  gives lines (kind 6: "label<TAB>value", column 0 needs, 1 gives; `help_stat`), read from the template (`help_item`).
+  An Armor tier and the Fire / Ice sets send all six pieces (`help_armor_pieces`: same first word, or the same " of ..."
+  ending, one a slot, same AV) and a full-set line. Weapons has a **God Weapons** sub-tab (argument 7): every weapon
+  whose name has Skua / Purple One / Kwai / Gorn (not the Sword of Seyan'Du), grouped by god with a line saying what
+  that god's weapons do, then by type and metal; they are no longer listed on the type sub-tabs or Special items
+  (`#specialw` in chat unchanged). Clients before the item cards ignore kinds 5 and 6.
 - **Planner helpers** (`svr_do.c` fight_skill_number, `client.h` META_SPEEDSTEP / META_WEAPONSKILL): two meta stats
   the client never shows, for the Godot client's planner: slot 86 is the attack speed's speedtab row counted the old way, 0-19 (`ch_attack_step` - SPEED_OLDFAST) and slot 87 the
   skill number get_fight_skill() reads. Live since Nov 25, 23:12.
@@ -247,6 +255,9 @@ A new HUD drawn on its own canvas (window size ÷ 1.5) and composited over the w
   Commands: God, Builder and Greater God commands in blue, Imp commands grey (window font 10, `HELP_DIM`). Fists of
   Heaven is a Hand to Hand weapon (its own Weapons sub-tab); the Sword of Seyan'Du's WV range counts the 22 shrines (15-103). **Special items**: special weapons
   and armor with everything they need and give, and the Fire / Ice set bonuses.
+  **Item cards** (needs the client after 3.4.0): on the item tabs each item is a card with its picture, name, and what it
+  needs and gives; an armor tier (and the Fire / Ice set) is one card with all six pieces' pictures, the AV of each and
+  the full set. **God Weapons** (a Weapons sub-tab): Skua's, the Purple One's, Kwai's and Gorn's weapons, by god.
   `/quest`, `/quest all`, `/quest <n>`, `/areas`, `/kills`, `/ranks`, `/armor`, `/moddedarmor`, `/weapon` (and `/sword`,
   `/dagger`, `/twohand`, `/axe`, `/greataxe`), `/rings`, `/belt`, `/specialw`, `/specialarmor` open their tab (a weapon type opens its sub-tab); `/who`
   stays in chat too. Long cells wrap. (Area Quests to Special items: client 3.3.0, Nov 27.) Frame art: `tools/myv2-hud/helpbtn.py`.
@@ -634,6 +645,10 @@ attributes are the totals, items and spells included, on purpose;
   (`npc_item_value`, driver.c). The old code read 50 rows of a 5-row attribute table, so it scored HP / Endurance /
   Mana bytes and most skills by accident; now it scores the 5 attributes and the 50 skills (5 points a point), plus
   value, weapon and armor as before. Live since Dec 1, 22:33.
+- **The Purple One's weapons give +5 WV, like Skua's** (Dec 8, 22:31; they gave +4): Skua's and the Purple One's
+  weapons are a pair (the same protection when used), and the game always said both give +5. The four the original data
+  called "Purple's Bronze / Golden / Crystal / Titanium Two-Handed Sword" are now "Purple One's ...". All 15 templates
+  and the one copy in the world (`tools/world/purple_one_wv.c`). Kwai's and Gorn's give +4 as before.
 
 ---
 
