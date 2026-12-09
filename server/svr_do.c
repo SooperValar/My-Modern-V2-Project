@@ -1623,7 +1623,7 @@ static void info_num(char *out,int v)	// right aligned 3 wide, '.' for 0
 
 /* MyV2 (Dec 8): the Help window's item cards (help.c kinds 5 and 6): the picture and the needs / gives lines of
  * template t, sent before its row's cells */
-void help_item(int t)
+static void help_item_stats(int t)
 {
 	static char *pool[3]={"Hitpoints","Endurance","Mana"};
 	char v[40],lab[80];
@@ -1631,7 +1631,6 @@ void help_item(int t)
 	int hem[3][3];
 
 	for (k=0; k<3; k++) { hem[0][k]=it_temp[t].hp[k]; hem[1][k]=it_temp[t].end[k]; hem[2][k]=it_temp[t].mana[k]; }
-	help_picture(0,it_temp[t].sprite[0],"","");
 	for (k=0; k<5; k++) if (it_temp[t].attrib[k][2]>1) { sprintf(v,"%d",it_temp[t].attrib[k][2]); help_stat(0,1,info_attr[k],v); }
 	for (k=0; k<3; k++) if (hem[k][2]>1) { sprintf(v,"%d",hem[k][2]); help_stat(0,1,pool[k],v); }
 	for (k=0; k<MAXSKILL && k<50; k++) if (it_temp[t].skill[k][2]>1 && skilltab[k].name[0]) { sprintf(v,"%d",it_temp[t].skill[k][2]); help_stat(0,1,skilltab[k].name,v); }
@@ -1648,30 +1647,56 @@ void help_item(int t)
 	for (k=0; k<MAXSKILL && k<50; k++) if (it_temp[t].skill[k][1] && skilltab[k].name[0]) { snprintf(lab,sizeof(lab),"%s while used",skilltab[k].name); sprintf(v,"%+d",it_temp[t].skill[k][1]); help_stat(1,3,lab,v); }
 }
 
-/* the six pieces of a tier's set (body armor template body): pieces of the same metal (the first word of the name) and
- * armor value, one a slot, the lowest template number first */
-static void help_armor_set(int body)
+void help_item(int t)
+{
+	help_picture(0,it_temp[t].sprite[0],"","");
+	help_item_stats(t);
+}
+
+/* the six pieces of a set (body armor template body), one a slot, same armor value, the lowest template number first:
+ * "Bronze Helmet" ... (the same first word) or "Helmet of Fire" ... (the same " of ..." ending; the Ice set's sleeves
+ * are "Gloves of Ice"). Sends their pictures and returns how many were found. */
+static int help_armor_pieces(int body)
 {
 	static int place[6]={PL_HEAD,PL_CLOAK,PL_BODY,PL_ARMS,PL_LEGS,PL_FEET};
 	static char *piece[6]={"Helmet","Cloak","Armor","Sleeves","Leggings","Boots"};
 	char metal[16],v[16];
-	int p,t,len,found,count=0;
+	const char *of=strstr(it_temp[body].name," of "),*name;
+	int p,t,len,nlen,found,count=0;
 
 	for (len=0; it_temp[body].name[len] && it_temp[body].name[len]!=' ' && len<15; len++) metal[len]=it_temp[body].name[len];
 	metal[len]=0;
 	sprintf(v,"AV %d",it_temp[body].armor[0]);
 	for (p=0; p<6; p++) {
 		found=place[p]==PL_BODY ? body : 0;
-		for (t=1; !found && t<MAXTITEM; t++)
-			if (it_temp[t].used!=USE_EMPTY && (it_temp[t].placement&place[p]) && !strncmp(it_temp[t].name,metal,len) &&
-			    it_temp[t].name[len]==' ' && it_temp[t].armor[0]==it_temp[body].armor[0]) found=t;
+		for (t=1; !found && t<MAXTITEM; t++) {
+			if (it_temp[t].used==USE_EMPTY || !(it_temp[t].placement&place[p]) || it_temp[t].armor[0]!=it_temp[body].armor[0]) continue;
+			name=it_temp[t].name; nlen=strlen(name);
+			if (of ? (nlen>(int)strlen(of) && !strcmp(name+nlen-strlen(of),of) && strstr(name," of ")==name+nlen-strlen(of))
+			       : (!strncmp(name,metal,len) && name[len]==' ')) found=t;
+		}
 		if (found) { help_picture(p,it_temp[found].sprite[0],piece[p],v); count++; }
 	}
+	return count;
+}
+
+static void help_full_set(int body,int count)
+{
+	char label[40],v[16];
+	sprintf(v,"AV %d",it_temp[body].armor[0]*count);
+	snprintf(label,sizeof(label),"Full set, all %d pieces",count);
+	help_stat(1,2,label,v);
+}
+
+/* an Armor page tier: its six pieces, what the tier needs and the full set's armor value */
+static void help_armor_set(int body)
+{
+	char v[16];
+	int count=help_armor_pieces(body);
+
 	if (it_temp[body].attrib[AT_AGIL][2]>1) { sprintf(v,"%d",it_temp[body].attrib[AT_AGIL][2]); help_stat(0,1,"Agility",v); }
 	if (it_temp[body].attrib[AT_STREN][2]>1) { sprintf(v,"%d",it_temp[body].attrib[AT_STREN][2]); help_stat(0,1,"Strength",v); }
-	sprintf(v,"AV %d",it_temp[body].armor[0]*count);
-	sprintf(metal,"Full set, all %d pieces",count);
-	help_stat(1,2,metal,v);
+	help_full_set(body,count);
 }
 
 void do_info_armor(int cn)
@@ -2274,7 +2299,11 @@ void do_info_specialarmor(int cn)
 		if (help_rows) {
 			char av[8]; const char *c[5]={strstr(a[n].name," set ") ? a[n].name : it_temp[a[n].t].name,a[n].slot,needs,av,gives};
 			sprintf(av,"%d",it_temp[a[n].t].armor[0]);
-			help_item(a[n].t);
+			if (strstr(a[n].name," set ")) {	// a set: all six pieces' pictures, each piece's stats, the full set
+				int count=help_armor_pieces(a[n].t);
+				help_item_stats(a[n].t);
+				help_full_set(a[n].t,count);
+			} else help_item(a[n].t);
 			help_cells(1,5,c);
 			continue;
 		}
