@@ -1,4 +1,6 @@
 /* purple_one_wv.c -- the Purple One's weapons give +5 WV over the plain weapon, like Skua's (they were +4).
+ * Four of them were named "Purple's ... Two-Handed Sword" (Bronze, Golden, Crystal, Titanium; templates 582, 584-586):
+ * they get "Purple One's" in their name and reference first, so they are found like the others.
  *
  *   gcc -I server -o purple_one_wv tools/world/purple_one_wv.c
  *   ./purple_one_wv <.dat folder>           lists what would change
@@ -17,6 +19,7 @@
 
 #define PREFIX "Purple One's "
 #define GOD_BONUS 5
+#define MISSPELT "Purple's "
 
 static struct item *load(const char *dir, const char *file, int *count)
 {
@@ -34,6 +37,16 @@ static struct item *load(const char *dir, const char *file, int *count)
 	return all;
 }
 
+/* "Purple's X" -> "Purple One's X" in a 40-byte name or reference */
+static int respell(char *text)
+{
+	char fixed[40];
+	if (strncmp(text, MISSPELT, strlen(MISSPELT))) return 0;
+	if (snprintf(fixed, sizeof(fixed), "%s%s", PREFIX, text + strlen(MISSPELT)) >= (int)sizeof(fixed)) return 0;
+	strcpy(text, fixed);
+	return 1;
+}
+
 static void save(const char *dir, const char *file, struct item *all, int count)
 {
 	char path[512], bak[520];
@@ -46,13 +59,29 @@ static void save(const char *dir, const char *file, struct item *all, int count)
 
 int main(int argc, char **argv)
 {
-	int write = argc > 2 && !strcmp(argv[2], "--write"), ntemp, nitem, changed = 0, copies = 0;
+	int write = argc > 2 && !strcmp(argv[2], "--write"), ntemp, nitem, changed = 0, copies = 0, renamed = 0;
 	static int raise[MAXTITEM];
 
 	if (argc < 2) { fprintf(stderr, "purple_one_wv <.dat folder> [--write]\n"); return 1; }
 	struct item *temp = load(argv[1], "titem.dat", &ntemp);
 	struct item *item = load(argv[1], "item.dat", &nitem);
 
+	for (int t = 1; t < ntemp && t < MAXTITEM; t++) {
+		if (temp[t].used == USE_EMPTY || !temp[t].weapon[0]) continue;
+		char was[40];
+		strcpy(was, temp[t].name);
+		if (respell(temp[t].name)) {
+			respell(temp[t].reference);
+			printf("%4d %s -> %s\n", t, was, temp[t].name);
+			renamed++;
+		}
+	}
+	for (int i = 1; i < nitem; i++)
+		if (item[i].used != USE_EMPTY && item[i].weapon[0] && respell(item[i].name)) {
+			respell(item[i].reference);
+			printf("  item %d renamed to %s\n", i, item[i].name);
+			copies++;
+		}
 	for (int t = 1; t < ntemp && t < MAXTITEM; t++) {
 		if (temp[t].used == USE_EMPTY || strncmp(temp[t].name, PREFIX, strlen(PREFIX)) || !temp[t].weapon[0]) continue;
 		const char *plain = temp[t].name + strlen(PREFIX);
@@ -75,8 +104,8 @@ int main(int argc, char **argv)
 		item[i].weapon[0] += raise[item[i].temp];
 		copies++;
 	}
-	printf("%d templates, %d items in the world%s\n", changed, copies, write ? ", written" : " (nothing written; --write)");
-	if (write && changed) {
+	printf("%d renamed, %d templates raised, %d items in the world%s\n", renamed, changed, copies, write ? ", written" : " (nothing written; --write)");
+	if (write && (changed || renamed)) {
 		save(argv[1], "titem.dat", temp, ntemp);
 		if (copies) save(argv[1], "item.dat", item, nitem);
 	}
