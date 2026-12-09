@@ -390,7 +390,12 @@ and reports new ones sorted into take / Cody's call / skip / later. Reviewed so 
   and the full-set total. Every item in the game, seen or not (the server sends them); tiered Magic/Rare/Epic/Legendary
   drops can't be listed (random bonuses), so a note explains them. Keep the tabs and sub-tabs. Plan: the server adds a
   picture per row (a new SV_HELP piece kind, which 3.4.0 clients ignore) and the client draws rows as cards. Waiting on
-  Cody's OK of the Dec 8 previews. **Skipped:** b2b86d29, f171feca, ff817b92, 1afd3796 (his seen-items list),
+  Cody's OK of the Dec 8 previews. **Built Dec 8 (Cody liked both previews), NOT live, NOT merged:** server branch
+  `feat/help-item-pictures` 5547127f (help.c `help_picture` kind 5 "sprite\tcaption\tvalue", `help_stat` kind 6
+  "label\tvalue" with column 0 needs / 1 gives, sent before the row's cells; svr_do.c `help_item(t)` from the template,
+  `help_armor_set(body)` finds each tier's 6 pieces by metal word + slot + same AV); client branch `feat/help-item-cards`
+  (off `feat/ground-overhaul`; `HelpItemCards`, Core `HelpPicture` / `HelpStat`). Not yet tried against real world data:
+  check every item tab on a test server first. Go live = copy the 3 server files to `MyV2\Server`, update-code. **Skipped:** b2b86d29, f171feca, ff817b92, 1afd3796 (his seen-items list),
   fb169eec + 417a8840 (shared catalogue on his TLG web service), fe9c58ae + 484e0648 (his TLG help window: enchants,
   tarot, corruptors), a59ece7d (Lycanthrope gear swap), releases 5c6563f6, 5bf423bd, 2ccdb2c9, a7bafe95.
 - **Later (Step 6):** 72b2e7d2, c6c19315 (packaging speed-ups), 354f9327 + ef36d356 (sprite sheets; clash with
