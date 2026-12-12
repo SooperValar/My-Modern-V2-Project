@@ -3430,6 +3430,15 @@ void do_ransack_corpse(int cn, int co, char *msg)
 }
 
 // note: cn may be zero!!
+/* the first time player cn kills (or his follower kills) a monster of co's class: the message and 25 x its score in exp */
+static void first_kill(int cn,int co)
+{
+        if (!ch[co].class || killed_class(cn,ch[co].class)) return;
+        if (fk_one(ch[co].class)) do_char_log(cn,0,"You killed %s%s for the first time. Good job.\n",fk_one(ch[co].class)==2 ? "the " : "",get_class_name(ch[co].class));	// MyV2: a one-of-a-kind enemy
+        else do_char_log(cn,0,"You just killed your first %s. Good job.\n",get_class_name(ch[co].class));
+        do_give_exp(cn,do_char_score(co)*25,0,-1);
+}
+
 void do_char_killed(int cn,int co)
 {
         int n,in,x,y,temp=0,m,tmp,wimp,cc=0,fn,r1,r2,pvp=0,pm;
@@ -3523,14 +3532,7 @@ void do_char_killed(int cn,int co)
                 }
 
                 if (ch[co].flags&(CF_PLAYER)) ch[cn].data[29]++;
-                else {
-                        if (ch[co].class && !killed_class(cn,ch[co].class)) {
-                                if (fk_one(ch[co].class)) do_char_log(cn,0,"You killed %s%s for the first time. Good job.\n",fk_one(ch[co].class)==2 ? "the " : "",get_class_name(ch[co].class));	// MyV2: a one-of-a-kind enemy
-                                else do_char_log(cn,0,"You just killed your first %s. Good job.\n",
-                                        get_class_name(ch[co].class));
-                                do_give_exp(cn,do_char_score(co)*25,0,-1);
-                        }
-                }
+                else first_kill(cn,co);
         }
 
         // a follower (garg, ghost comp or whatever) killed someone or something.
@@ -3545,6 +3547,8 @@ void do_char_killed(int cn,int co)
                         chlog(cc,"Reduced luck by %d to %d for killing %s (%d, t=%d)",tmp,ch[cn].luck,ch[co].name,co,ch[co].temp);
                 }
                 do_area_notify(cc,co,ch[cc].x,ch[cc].y,NT_SEEHIT,cc,co,0,0);
+                // MyV2 (Cody, Dec 11): a monster your Ghost Companion (or other follower) kills counts as your first kill
+                if (IS_SANECHAR(cc) && !(ch[co].flags&CF_PLAYER) && !(mf&MF_ARENA) && ch[cc].used==USE_ACTIVE) first_kill(cc,co);
         }
 
         // MyV2: the gold a monster carried goes straight to the player who killed it (or whose follower did), not into its grave
