@@ -645,6 +645,10 @@ attributes are the totals, items and spells included, on purpose;
   (`npc_item_value`, driver.c). The old code read 50 rows of a 5-row attribute table, so it scored HP / Endurance /
   Mana bytes and most skills by accident; now it scores the 5 attributes and the 50 skills (5 points a point), plus
   value, weapon and armor as before. Live since Dec 1, 22:33.
+- **Your Ghost Companion's kills count for first kills** (Dec 11, 21:34): when your Ghost Companion (or another
+  follower) kills a kind of monster you have never killed, you get "You just killed your first ..." and its exp
+  (25 x the monster's score), as if you had killed it (`first_kill`, svr_do.c). Before, only the killing blow counted.
+  The kill's normal exp still goes to the ghost. Not in the arena.
 - **The Purple One's weapons give +5 WV, like Skua's** (Dec 8, 22:31; they gave +4): Skua's and the Purple One's
   weapons are a pair (the same protection when used), and the game always said both give +5. The four the original data
   called "Purple's Bronze / Golden / Crystal / Titanium Two-Handed Sword" are now "Purple One's ...". All 15 templates
