@@ -337,7 +337,7 @@ grave is offset 100. Client and server go live together: the new client desyncs 
 
 We forked github.com/jamesblack/thelastgate-godot at 708fe018 (Nov 21). His later commits are reviewed and brought
 over one at a time (cherry-pick, adjusted to MyV2), never merged whole. A scheduled task checks every Tuesday 5:24 PM
-and reports new ones sorted into take / Cody's call / skip / later. Reviewed so far (up to 5c6563f6, Dec 7; see the Dec 8 entry):
+and reports new ones sorted into take / Cody's call / skip / later. Reviewed so far (up to cd0e5d3b, Dec 15; see the Dec 8 and Dec 22 entries):
 - **Taken** (client myv2 ec1d1732..eaafed1f): c6acdfb8 buff numbers asked only on a cast (+ Magic Shield's messages,
   which TLG lacks), 451cf019 chat line takes 119 letters, b06e6d3d Ctrl+Shift queues takes too, 2015313b planner focus
   in the background, 62aa6ee3 (only "attacking clears queued uses"; stubborn use isn't in our fork).
@@ -418,6 +418,12 @@ and reports new ones sorted into take / Cody's call / skip / later. Reviewed so 
   tarot, corruptors), a59ece7d (Lycanthrope gear swap), releases 5c6563f6, 5bf423bd, 2ccdb2c9, a7bafe95.
 - **Later (Step 6):** 72b2e7d2, c6c19315 (packaging speed-ups), 354f9327 + ef36d356 (sprite sheets; clash with
   loading our art from MyV2\Client).
+- **Reviewed Dec 22 (up to cd0e5d3b, Dec 15).** **Taken** (Cody, Dec 22) on client `feat/help-item-cards` eac15ae6:
+  892583a6's stat column part only (the number labels clip, so 4-digit values don't stretch the stat columns; our
+  widths were already 126/28, kept). **Still Cody's call:** 892583a6's blood-red Stray letters for characters the chat
+  font lacks (new font + ChatLog change). **Skipped:** the rest of 892583a6 (his Items page; the "Fetching item
+  details..." fix is for his look-based tooltips), 2d4c4721 (TLG Ferocity, Lycanthrope, corruptor and Quicksilver
+  values; its smith-window fix has no counterpart in our LookCommands), releases d15842a8, cd0e5d3b.
 
 ## Step 6: getting it to players (RELEASED: client 3.0.0, Nov 26 22:30; 3.1.0 Nov 27 01:33, the speed rework; 3.2.0 Nov 27 evening, the Help window + hide-mode walls + equipment slots; 3.3.0 Nov 27 20:59, the rest of the Help window; 3.4.0 Dec 1 15:15, Amulets tab and Help colours)
 
