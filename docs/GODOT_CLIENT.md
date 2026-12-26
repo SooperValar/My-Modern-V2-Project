@@ -412,8 +412,8 @@ and reports new ones sorted into take / Cody's call / skip / later. Reviewed so 
   the four "Purple's ... Two-Handed Sword" renamed (world tool `tools/world/purple_one_wv.c`), so God Weapons lists 60.
   **Server side LIVE Dec 8, 22:31** (nobody online; stop-send, the tool on `Server\.dat`, the 3 files copied to
   `MyV2\Server` (md5 match), get, update-world; world backup /home/cody/claude-backups/20261208-223115); merged into the
-  project's main. **The client branch `feat/help-item-cards` is NOT merged or released**: 3.4.0 players see the same
-  pages as tables, without pictures. **Skipped:** b2b86d29, f171feca, ff817b92, 1afd3796 (his seen-items list),
+  project's main. The client side (`feat/help-item-cards`, with `feat/upstream-dec1` and `feat/ground-overhaul` under
+  it) was squash-merged into `myv2` on Dec 26 (688a98e8) and **released in 3.5.0**. **Skipped:** b2b86d29, f171feca, ff817b92, 1afd3796 (his seen-items list),
   fb169eec + 417a8840 (shared catalogue on his TLG web service), fe9c58ae + 484e0648 (his TLG help window: enchants,
   tarot, corruptors), a59ece7d (Lycanthrope gear swap), releases 5c6563f6, 5bf423bd, 2ccdb2c9, a7bafe95.
 - **Later (Step 6):** 72b2e7d2, c6c19315 (packaging speed-ups), 354f9327 + ef36d356 (sprite sheets; clash with
@@ -425,7 +425,7 @@ and reports new ones sorted into take / Cody's call / skip / later. Reviewed so 
   details..." fix is for his look-based tooltips), 2d4c4721 (TLG Ferocity, Lycanthrope, corruptor and Quicksilver
   values; its smith-window fix has no counterpart in our LookCommands), releases d15842a8, cd0e5d3b.
 
-## Step 6: getting it to players (RELEASED: client 3.0.0, Nov 26 22:30; 3.1.0 Nov 27 01:33, the speed rework; 3.2.0 Nov 27 evening, the Help window + hide-mode walls + equipment slots; 3.3.0 Nov 27 20:59, the rest of the Help window; 3.4.0 Dec 1 15:15, Amulets tab and Help colours)
+## Step 6: getting it to players (RELEASED: client 3.0.0, Nov 26 22:30; 3.1.0 Nov 27 01:33, the speed rework; 3.2.0 Nov 27 evening, the Help window + hide-mode walls + equipment slots; 3.3.0 Nov 27 20:59, the rest of the Help window; 3.4.0 Dec 1 15:15, Amulets tab and Help colours; 3.5.0 Dec 26 23:16, everything since: new window style, detailed ground, Help item cards, installer that asks for the folder)
 
 **How it works:** Velopack installer and updater, from GitHub releases on SooperValar/myv2-godot-client (public).
 App "Mercenaries of Asgard v2", pack id `MercenariesOfAsgardV2`, Windows only, helm icon (`game/images/app-icon.*`
@@ -433,7 +433,7 @@ cut from `docs/brand/asgard-icon-helm.png`). Installs to `%LocalAppData%\Mercena
 below lets the player choose). Unsigned: the first
 Setup.exe run shows SmartScreen ("More info" > "Run anyway").
 - **Choosing the install folder (Cody, Dec 26: "make it so people installing the game can select the installation
-  location"; client branch `feat/install-folder` b08c37cf off `myv2`, NOT merged or released):** Velopack's Setup.exe
+  location"; squash-merged into `myv2` b3592a5a, **released in 3.5.0, Dec 26**):** Velopack's Setup.exe
   asks nothing (`--installto <dir>` on the command line only) and its MSI only offers per-user / per-machine (its
   BrowseDlg is never opened). So `tools/installer/installer.nsi` (NSIS, built by `tools/installer/build-installer.sh` at
   the end of `package-release.sh` on Windows; the workflow installs NSIS with choco if the runner lacks it) becomes the
@@ -445,6 +445,19 @@ Setup.exe run shows SmartScreen ("More info" > "Run anyway").
   refused. Characters and settings are in `%APPDATA%\MercenariesOfAsgardV2` (Godot user://), apart from the game.
   Wine wouldn't start in the cloud, so the wizard was tried as a safe test exe (`-DAPP_ID=MercenariesOfAsgardV2-InstallerTest`
   and a stand-in setup that installs nothing) sent to Cody; the real build is first seen in the next release's CI.
+- **Releasing 3.5.0 (Dec 26; Cody: "merge everything. i want to push an update that includes everything worked on so
+  far"):** before merging, the art release builds take from `client-dist` was checked against `MyV2\Client\GFX` (name +
+  size, all ~19,800 files): 13 files were missing (ground atlas 40400, tufts 40320-40327 / 40344-40347, made Dec 3-4)
+  and 12 were old (Fenwatch palisade 40180-40191, the Dec 2 32x64 fix): pushed from the cloud as `client-dist` 18a760ae
+  (manifest lines updated in place). **Check this before every release.** Two squash commits on `myv2` (688a98e8 the
+  big branch with 23 changelog lines, b3592a5a the installer), release PR #6 merged by REST API. The first package run
+  failed at the installer: the workflow passes `releases` as a relative path and makensis reads paths from the script's
+  folder; fixed in b583a76b (absolute paths, and the workflow can now be run by hand: `gh api -X POST
+  repos/SooperValar/myv2-godot-client/actions/workflows/package.yml/dispatches -f ref=myv2 -f inputs[tag]=v<x> -f
+  inputs[version]=<x>` packages a draft release from `myv2`), then packaged and published 23:16. Checked: latest =
+  v3.5.0, feed lists 3.5.0 full + delta, the Setup.exe is the NSIS installer, the delta carries the new art. The tag
+  v3.5.0 is on cea651ad; the build was b583a76b (only the build script differs). The cloud can't delete GitHub branches
+  (403): the merged `feat/*` and `fix/installer-paths` branches are still there.
 - **Art in the build:** `.github/workflows/package.yml` clones this repo's `client-dist` branch (GFX, sfx, pnglib) and takes
   gx00.dat/.idx from the player zip on this repo's latest release; `tools/package-release.sh` copies them beside the exe.
   New sprites: publish to `client-dist` as before; the next build has them. The LFS data (109 MB) is cached in CI.
