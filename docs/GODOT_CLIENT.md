@@ -429,8 +429,22 @@ and reports new ones sorted into take / Cody's call / skip / later. Reviewed so 
 
 **How it works:** Velopack installer and updater, from GitHub releases on SooperValar/myv2-godot-client (public).
 App "Mercenaries of Asgard v2", pack id `MercenariesOfAsgardV2`, Windows only, helm icon (`game/images/app-icon.*`
-cut from `docs/brand/asgard-icon-helm.png`). Installs to `%LocalAppData%\MercenariesOfAsgardV2`. Unsigned: the first
+cut from `docs/brand/asgard-icon-helm.png`). Installs to `%LocalAppData%\MercenariesOfAsgardV2` (3.4.0 and before; the branch
+below lets the player choose). Unsigned: the first
 Setup.exe run shows SmartScreen ("More info" > "Run anyway").
+- **Choosing the install folder (Cody, Dec 26: "make it so people installing the game can select the installation
+  location"; client branch `feat/install-folder` b08c37cf off `myv2`, NOT merged or released):** Velopack's Setup.exe
+  asks nothing (`--installto <dir>` on the command line only) and its MSI only offers per-user / per-machine (its
+  BrowseDlg is never opened). So `tools/installer/installer.nsi` (NSIS, built by `tools/installer/build-installer.sh` at
+  the end of `package-release.sh` on Windows; the workflow installs NSIS with choco if the runner lacks it) becomes the
+  `MercenariesOfAsgardV2-win-Setup.exe` players download: a folder page (default `%LocalAppData%\MercenariesOfAsgardV2`,
+  or where the game already is: Velopack's HKCU `...\Uninstall\MercenariesOfAsgardV2` `InstallLocation`), then it runs
+  Velopack's setup with `--installto`. Velopack **empties a non-empty target folder** after an overwrite prompt, so the
+  game always gets a `MercenariesOfAsgardV2` folder of its own (appended to the chosen one), and folders with other files,
+  under Program Files / Windows (per-user setup can't write there), or a second copy elsewhere (uninstall first) are
+  refused. Characters and settings are in `%APPDATA%\MercenariesOfAsgardV2` (Godot user://), apart from the game.
+  Wine wouldn't start in the cloud, so the wizard was tried as a safe test exe (`-DAPP_ID=MercenariesOfAsgardV2-InstallerTest`
+  and a stand-in setup that installs nothing) sent to Cody; the real build is first seen in the next release's CI.
 - **Art in the build:** `.github/workflows/package.yml` clones this repo's `client-dist` branch (GFX, sfx, pnglib) and takes
   gx00.dat/.idx from the player zip on this repo's latest release; `tools/package-release.sh` copies them beside the exe.
   New sprites: publish to `client-dist` as before; the next build has them. The LFS data (109 MB) is cached in CI.
