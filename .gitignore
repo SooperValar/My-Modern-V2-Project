@@ -6,8 +6,6 @@ GFX/
 sfx/
 # builds
 *.exe
-client/*.obj
-client/obj/
 *.o
 *.a
 *.res
@@ -19,11 +17,8 @@ server/respawn
 server/password
 server/makegod
 # per-user / private
-client/merc.dat
-client.ini
-client.log
 *.moa
 __pycache__/
-# Claude's working notes live in the claude.ai project, not in git (Cody, Dec 5)
+# private notes, never in git
 docs/HANDOFF.md
 docs/TODO.md

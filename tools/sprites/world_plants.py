@@ -4,7 +4,7 @@ the left), with dark spines (Cody's pick, Nov 13).
 
     world_plants.py <out folder> [--sheet <png>]
 
-Writes NNNNN.png from 38000 (the "trees / plants" block of the world sprite plan in HANDOFF.md) into <out folder>
+Writes NNNNN.png from 38000 (the "trees / plants" block of the world sprite plan in docs/SPRITE_MAP.md) into <out folder>
 (normally the client's GFX folder).
 """
 import math, os, random, sys

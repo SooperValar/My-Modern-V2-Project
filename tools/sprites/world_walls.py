@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """New wall materials for MyV2, on the game's own wall block (32x64: a cap on top, the left face lit, the right face
 in shade, like the Red / Grey Brick walls 1200 / 1214). Each material comes in 4 variants (the editor paints them at
-random), numbered from 36000 (the "walls / brick / stone" block of the world sprite plan in HANDOFF.md).
+random), numbered from 36000 (the "walls / brick / stone" block of the world sprite plan in docs/SPRITE_MAP.md).
 
     world_walls.py <client folder> [--out <folder>] [--sheet <png>] [--scene <png>]
 """

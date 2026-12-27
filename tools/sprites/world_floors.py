@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """New floor tiles for MyV2 (32x32, the game's diamond: 32 wide, 15 high at the bottom), each in 4 variants, clean and
-with grain like the new walls; numbered from 37000 (the "floors" block of the world sprite plan in HANDOFF.md):
+with grain like the new walls; numbered from 37000 (the "floors" block of the world sprite plan in docs/SPRITE_MAP.md):
 material m is 37000 + 10*m, clean variants +0..+3, with grain +4..+7.
 
     world_floors.py <client folder> [--out <folder>] [--sheet <png>] [--scene <png>]
