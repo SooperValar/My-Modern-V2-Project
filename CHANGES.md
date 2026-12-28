@@ -65,6 +65,14 @@ inventory / worn / spells / hand), and every sprite drawing / loading function i
 table instead of reading past it. Older `pnglib.idx` files (34,768 entries) still load. Server side: see
 [Server modernization](#server-modernization). Numbering plan for new world sprites: `docs/SPRITE_MAP.md`.
 
+## Secure logins (server, client, editor)
+
+- **The connection is encrypted** (TLS, through stunnel on port 5555; the game itself listens on this PC only). The client checks the server's certificate and never falls back to an unencrypted connection.
+- **Login keys** are 256 random bits in the `.moa` file; the server keeps only a SHA-256 hash (`.dat/auth.dat`, `auth.c`). Files from before stopped working.
+- **A password is the player's choice.** With one, the `.moa` file alone isn't enough. 8 to 64 characters, kept as an Argon2id hash, set, changed and removed in the launcher ("Change password"). `#password` in the game only points there; `#mailpass`, `#save` and the `password` program are gone.
+- **Wrong tries** make that address wait for that character, 1 second doubling up to 60. Nobody else is held up, and no character is ever locked.
+- Nothing about passwords is written to the logs. The editor only answers its own page on the PC it runs on.
+
 ## Godot client support (server)
 
 The new Godot client (github.com/SooperValar/myv2-godot-client, `docs/GODOT_CLIENT.md`) logs in as version 3.0.0
@@ -1027,11 +1035,11 @@ The **Players** page (rail) lists every player character, online ones first, wit
 - **Worn & backpack:** the 12 worn slots, the item on the mouse and the 40 backpack slots. Each item can be removed (Ctrl+Z undoes it) or its template opened; an empty slot gets **+ Give an item…** (worn slots only offer items that fit there).
 - **Depot:** the 62 depot slots, the same way, and the rent paid so far.
 - **History:** created, last login, last logout, time played, last address, and the lines about the character in `server.log` (logins, logouts, kills, deaths, other), which can be filtered and clicked to show the place on the map.
-- **Account:** download the character's **.moa** file (the client's key file: number, both keys, name, starting race, default display options) for a player who lost theirs; remove a forgotten password; rights and flags (staff, imp, god, creator, no shout, no tell, muted, golden/black list, hidden in #who).
+- **Account:** **Reset login** makes a new **.moa** file (the client's key file), downloaded once, for a player who lost theirs or whose file someone else has: the old file stops working and the password is removed. **Remove password** for a forgotten one, the .moa stays good. Also rights and flags (staff, imp, god, creator, no shout, no tell, muted, golden/black list, hidden in #who).
 - **Start over or delete** (Account tab; the character must be offline, the game running; you type the name to confirm):
   - **Reset to a brand new character**: a new character of its class at the start with the start gear (an arch class goes back to its base class: Arch-Templar to Templar). Kept: name, password and .moa key, staff / imp / god rights. Gone: experience, stats, skills, everything carried, worn and in the depot, bank, gold, prestige; it gets a new creation date, so its quest steps, quest counts and area clears start over.
   - **Delete this character**: it and all its items are removed and the name is free again; a backup of the character with everything it had goes to `.dat/mapedit-backups/deleted/<name>-<date>.chr`.
-  - **Deleted characters** (under the Players list): the backups, each with **Restore**. If its name was taken in the meantime, it comes back under a new random name (like a new character's), so you can download its .moa and send it to the player.
+  - **Deleted characters** (under the Players list): the backups, each with **Restore**. If its name was taken in the meantime, it comes back under a new random name (like a new character's), so reset its login and send the new .moa to the player. Every restored character needs a login reset.
   - Done by the game (`god_reset_player`, `god_delete_player`, `god_restore_player` in `svr_god.c`; console `charreset <nr> <name>`, `chardelete <nr> <name>`, `chardeleted`, `charrestore <file>`).
 - Changes go through the normal edit path: undo, history, saving when the server is stopped, and live into the running game when it runs (an online player's client is refreshed).
 

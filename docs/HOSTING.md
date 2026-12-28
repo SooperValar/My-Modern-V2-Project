@@ -36,7 +36,12 @@ How the MyV2 server is run for other players: Ubuntu in WSL on a Windows PC, rea
   To restore, unpack with `mapedit.py --open-backup <backup> <new folder>` (it asks for the private key), stop the
   server and copy the files into `.dat`.
 - **Safety:** run the server and editor as an ordinary user, never root. At most 5 connections from one address
-  (`MAX_PER_ADDR`, `client.h`). Player passwords are not encrypted, so players are told not to reuse a real one.
+  (`MAX_PER_ADDR`, `client.h`).
+- **Logins:** players connect through stunnel (TLS, port 5555), which passes them to the game on 127.0.0.1:5565 with
+  their real address (`protocol = proxy`). `tools/login-switch/setup.sh` gets the certificate (Let's Encrypt, DuckDNS)
+  and writes `myv2-tls/`; the editor keeps stunnel running and the certificate renewed. Login keys (`.moa` files) and
+  the optional passwords are kept only as hashes, in `.dat/auth.dat` (`auth.c`). The editor's Players page resets a lost
+  login. `switch_login.py` moves an older server over once, and back. The server needs `libsodium-dev`.
 - **Moderation:** `#kick`, `#shutup`, `#addban` / `#delban` / `#listban`, `#black` / `#listblack`, `#nowho`, and the
   editor's Players page (reset, delete, restore). Characters under an hour played and unseen for 30 days are deleted
   daily at 4 o'clock, with a backup (`god_cleanup_new`; `CLEANUP_DAYS` / `CLEANUP_PLAYED` in `data.h`).
