@@ -29,7 +29,12 @@ How the MyV2 server is run for other players: Ubuntu in WSL on a Windows PC, rea
 - **Start with Windows:** `tools/hosting/` has a scheduled-task script that starts the editor with `--start-server`
   after logon. Nothing runs after a reboot until someone logs on.
 - **Backups:** while the editor runs it zips `.dat/*.dat` at 0, 6, 12 and 18 o'clock into a backup folder
-  (`--backup-dir`): the last 8, 14 dailies and 8 weeklies. To restore, stop the server and unpack a backup into `.dat`.
+  (`--backup-dir`): the last 8, 14 dailies and 8 weeklies.
+  To encrypt them, install [age](https://age-encryption.org) (`sudo apt install age`) and run `mapedit.py
+  --new-backup-key` once in the server folder: it shows the private key a single time (keep it off the PC) and saves
+  only the public key, in `backup-public-key.txt`. Without that file backups are not encrypted, and `backup.log` says so.
+  To restore, unpack with `mapedit.py --open-backup <backup> <new folder>` (it asks for the private key), stop the
+  server and copy the files into `.dat`.
 - **Safety:** run the server and editor as an ordinary user, never root. At most 5 connections from one address
   (`MAX_PER_ADDR`, `client.h`). Player passwords are not encrypted, so players are told not to reuse a real one.
 - **Moderation:** `#kick`, `#shutup`, `#addban` / `#delban` / `#listban`, `#black` / `#listblack`, `#nowho`, and the

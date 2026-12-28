@@ -3167,6 +3167,87 @@ CONSOLE_PORT = 5556
 BACKUP = {'on': False, 'dir': ''}
 
 
+# --- encrypted backups (age, https://age-encryption.org). The server folder holds only the PUBLIC key
+# (backup-public-key.txt): it can lock backups, not open them. The private key is shown once by --new-backup-key and
+# never saved here. Without a public key file backups are made unencrypted, and every backup line says so.
+def backup_key_file(server_dir):
+    return os.path.join(server_dir, 'backup-public-key.txt')
+
+
+def backup_recipient(server_dir):
+    """the public key, or '' when no key is set up; a damaged key file is an error (never a silent plain backup)"""
+    p = backup_key_file(server_dir)
+    if not os.path.exists(p):
+        return ''
+    for ln in open(p, encoding='utf-8'):
+        if ln.strip() and not ln.startswith('#'):
+            if re.fullmatch(r'age1[0-9a-z]{58}', ln.strip()):
+                return ln.strip()
+            break
+    raise RuntimeError('%s holds no valid public key' % p)
+
+
+def new_backup_key(server_dir):
+    p = backup_key_file(server_dir)
+    if os.path.exists(p):
+        sys.exit('There is already a backup key (%s). Move that file away first if you really want a new one:\n'
+                 'backups made with the old key still need the old private key.' % p)
+    if not shutil.which('age') or not shutil.which('age-keygen'):
+        sys.exit('The program "age" is missing. Install it first:  sudo apt install age')
+    out = subprocess.run(['age-keygen'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True).stdout.decode()
+    secret = next(l.strip() for l in out.splitlines() if l.startswith('AGE-SECRET-KEY-'))
+    public = subprocess.run(['age-keygen', '-y'], input=out.encode(), stdout=subprocess.PIPE, check=True).stdout.decode().strip()
+    print('\nYour PRIVATE backup key. It is shown only this once and is not saved on this PC:\n\n    %s\n' % secret)
+    print('Write it down on paper and keep it on your phone. Without it no encrypted backup can be opened.')
+    print('Do not paste it into a chat.\n')
+    import getpass
+    while True:
+        try:
+            t = getpass.getpass('Type or paste it back from your copy to check it (nothing shows while you type): ')
+        except (EOFError, KeyboardInterrupt):
+            sys.exit('\nStopped. No key was set up; run this again.')
+        if t.strip().upper() == secret:
+            break
+        print('That is not the same. Check your copy and try again (Ctrl+C stops; then no key is set up).')
+    with open(p, 'w', encoding='utf-8') as fh:
+        fh.write('# MyV2 backups are encrypted to this public key (it cannot open them)\n%s\n' % public)
+    print('\nDone. New backups are encrypted from now on. You can clear this window (type: clear).')
+
+
+def open_backup(path, folder):
+    """unpack a backup (.tar.gz or .tar.gz.age) into a new or empty folder; the live world is never touched"""
+    import tarfile, tempfile, getpass
+    if not os.path.isfile(path):
+        sys.exit('No such backup: %s' % path)
+    if os.path.exists(folder) and (not os.path.isdir(folder) or os.listdir(folder)):
+        sys.exit('%s is not empty. Give a new folder.' % folder)
+    with tempfile.TemporaryFile() as plain:
+        if path.endswith('.age'):
+            key = getpass.getpass('Private backup key (nothing shows while you type): ').strip().upper()
+            r, w = os.pipe()             # the key goes to age through a pipe: never on disk or in the process list
+            os.write(w, key.encode() + b'\n')
+            os.close(w)
+            try:
+                res = subprocess.run(['age', '-d', '-i', '/dev/fd/%d' % r, path], stdout=plain, stderr=subprocess.PIPE, pass_fds=(r,))
+            finally:
+                os.close(r)
+            if res.returncode:
+                sys.exit('Could not open it: wrong key, or the file is damaged.')
+        else:
+            with open(path, 'rb') as fh:
+                shutil.copyfileobj(fh, plain)
+        plain.seek(0)
+        os.makedirs(folder, exist_ok=True)
+        n = 0
+        with tarfile.open(fileobj=plain, mode='r:gz') as tf:
+            for m in tf:
+                if m.isfile() and re.fullmatch(r'\.dat/[^/]+\.dat', m.name):
+                    with tf.extractfile(m) as src, open(os.path.join(folder, os.path.basename(m.name)), 'wb') as dst:
+                        shutil.copyfileobj(src, dst)
+                    n += 1
+    print('Unpacked %d files into %s' % (n, folder))
+
+
 RANK_SHORT = dict(zip(          # server helper.c rank_name -> who_rank_name (the short ranks of the game's who list)
     ['Private', 'Private First Class', 'Lance Corporal', 'Corporal', 'Sergeant', 'Staff Sergeant', 'Master Sergeant',
      'First Sergeant', 'Sergeant Major', 'Second Lieutenant', 'First Lieutenant', 'Captain', 'Major', 'Lieutenant Colonel',
@@ -3513,16 +3594,48 @@ class ServerCtl:
                 self.bk_info = {'time': time.strftime('%Y-%m-%d %H:%M'), 'ok': False, 'msg': 'backup failed: %s' % e}
             time.sleep(60)
 
-    def backup(self, tiers=('recent',)):
+    @staticmethod
+    def _bk_write(dat, tmp, to):
         import tarfile
+        files = sorted(glob.glob(os.path.join(dat, '*.dat')))
+        if not to:
+            with tarfile.open(tmp, 'w:gz', compresslevel=6) as tf:
+                for f in files:
+                    tf.add(f, arcname='.dat/' + os.path.basename(f))
+            return
+        # straight into age: no unencrypted backup file is ever written
+        if not shutil.which('age'):
+            raise RuntimeError('the program "age" is missing (sudo apt install age)')
+        p = subprocess.Popen(['age', '-r', to, '-o', tmp], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+        err = None
+        try:
+            with tarfile.open(fileobj=p.stdin, mode='w|gz') as tf:
+                for f in files:
+                    tf.add(f, arcname='.dat/' + os.path.basename(f))
+        except Exception as e:
+            err = e
+            p.kill()                     # a half-written backup must not look finished
+        try:
+            p.stdin.close()
+        except OSError:
+            pass
+        said = p.stderr.read().decode(errors='replace').strip()
+        if p.wait() or err:
+            raise RuntimeError('encrypting failed: %s' % (said or err or 'age stopped'))
+
+    def backup(self, tiers=('recent',)):
         dat = self.world.dat
-        name = 'myv2-%s.tar.gz' % time.strftime('%Y%m%d-%H%M')
+        to = backup_recipient(self.dir)
+        name = 'myv2-%s.tar.gz' % time.strftime('%Y%m%d-%H%M') + ('.age' if to else '')
         local = os.path.join(self.dir, 'myv2-backups')
         os.makedirs(os.path.join(local, 'recent'), exist_ok=True)
         tmp = os.path.join(local, name + '.part')
-        with tarfile.open(tmp, 'w:gz', compresslevel=6) as tf:
-            for f in sorted(glob.glob(os.path.join(dat, '*.dat'))):
-                tf.add(f, arcname='.dat/' + os.path.basename(f))
+        try:
+            self._bk_write(dat, tmp, to)
+        except BaseException:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+            raise
         size = os.path.getsize(tmp)
         msgs, ok = [], True
         for root, label in ((local, 'here'), (BACKUP['dir'], 'off-PC')):
@@ -3531,7 +3644,7 @@ class ServerCtl:
                     d = os.path.join(root, tr)
                     os.makedirs(d, exist_ok=True)
                     shutil.copyfile(tmp, os.path.join(d, name))
-                    old = sorted(glob.glob(os.path.join(d, 'myv2-*.tar.gz')))
+                    old = sorted(glob.glob(os.path.join(d, 'myv2-*.tar.gz')) + glob.glob(os.path.join(d, 'myv2-*.tar.gz.age')))
                     for f in old[:-self.BK_KEEP[tr]]:
                         os.remove(f)
                 msgs.append('%s ok' % label)
@@ -3539,7 +3652,7 @@ class ServerCtl:
                 ok = False
                 msgs.append('%s FAILED (%s)' % (label, e))
         os.remove(tmp)
-        line = '%s  %s  %.1f MB  %s  %s' % (time.strftime('%Y-%m-%d %H:%M'), name, size / 1e6, '+'.join(tiers), ', '.join(msgs))
+        line = '%s  %s  %.1f MB  %s  %s' % (time.strftime('%Y-%m-%d %H:%M'), name, size / 1e6, '+'.join(tiers), ', '.join(msgs) + ('  encrypted' if to else '  NOT ENCRYPTED'))
         for root in (local, BACKUP['dir']):
             try:
                 with open(os.path.join(root, 'backup.log'), 'a') as fh:
@@ -4281,7 +4394,13 @@ def main():
     ap.add_argument('--host', default='127.0.0.1')
     ap.add_argument('--control', default='/mnt/c/Users/Cody/Desktop/MyV2/Server/control',
                     help='folder where Claude leaves requests (status, console commands, restarts, updates); "" = off')
+    ap.add_argument('--new-backup-key', action='store_true', help='set up encrypted backups (shows the private key once), then stop')
+    ap.add_argument('--open-backup', nargs=2, metavar=('BACKUP', 'FOLDER'), help='unpack a backup into a new folder, then stop')
     a = ap.parse_args()
+    if a.new_backup_key:
+        return new_backup_key(os.path.dirname(os.path.abspath(a.dat)))
+    if a.open_backup:
+        return open_backup(*a.open_backup)
     if a.minimap is None:
         a.minimap = os.path.join(a.client, 'Claude outputs', 'My-Modern-V2-Project', 'docs', 'world_minimap.png')
     if not os.path.exists(os.path.join(a.dat, 'map.dat')):
