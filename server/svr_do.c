@@ -807,8 +807,6 @@ void do_help(int cn,char *topic)
 		help_line(cn,3,"#god <player>           make player a God.");
 		help_line(cn,3,"#prestige <player> [n]  prestige level (+look).");
 		help_line(cn,3,"#imp <player> <amount>  make player an Imp.");
-		help_line(cn,3,"#mailpass <player>      send passwd to admin.");
-		help_line(cn,3,"#password <name>        change a plr's passwd.");
 		help_line(cn,3,"#perase <player>        total player erase.");
 		help_line(cn,3,"#pol <player>           make player POH leader.");
 		//help_line(cn,3,"#race <player> <temp>   new race for a player(avoid).");
@@ -3151,7 +3149,6 @@ void do_command(int cn, char *ptr)
                 if (prefix(cmd,"me"))                   { do_emote(cn,args[0]); return; };
                 if (prefix(cmd,"mirror") && f_giu)	{ god_mirror(cn,arg[1],arg[2]); return; };
                 if (prefix(cmd,"mailpas") && f_g)       { break; };
-                if (prefix(cmd,"mailpass") && f_g)      { god_mail_pass(cn,dbatoi(arg[1])); return; }
                 if (prefix(cmd,"moddedarmor"))          { do_info_moddedarmor(cn); return; };
                 break;
         case 'n':
@@ -3168,8 +3165,7 @@ void do_command(int cn, char *ptr)
         case 'p':
                 if (prefix(cmd,"played") && f_p)        { do_played(cn); return; };
                 if (prefix(cmd,"passwor") && f_g)       { break; };
-                if (prefix(cmd,"password") && f_g)      { god_change_pass(cn,dbatoi(arg[1]),arg[2]); return; };
-		if (prefix(cmd,"password"))      	{ god_change_pass(cn,cn,arg[1]); return; };
+		if (prefix(cmd,"password"))      	{ do_char_log(cn,1,"Passwords are changed in the launcher, before you press Start. Never type one in the chat.\n"); return; };
                 if (prefix(cmd,"poh") && f_pol)         { god_set_flag(cn,dbatoi(arg[1]),CF_POH); return; };
                 if (prefix(cmd,"pol") && f_pol)         { god_set_flag(cn,dbatoi(arg[1]),CF_POH_LEADER); return; };
                 if (prefix(cmd,"prestige") && f_g)      { god_prestige(cn,dbatoi_self(cn,arg[1]),arg[2]); return; };
@@ -3204,7 +3200,6 @@ void do_command(int cn, char *ptr)
                 if (prefix(cmd,"s"))                    { break; };
                 if (prefix(cmd,"shout"))           	{ do_shout(cn,args[0]); return; };
                 if (prefix(cmd,"safe") && f_g)          { god_set_flag(cn,dbatoi_self(cn,arg[1]),CF_SAFE); return; };
-                if (prefix(cmd,"save") && f_g)          { god_save(cn,dbatoi_self(cn,arg[1])); return; };
                 if (prefix(cmd,"seen"))                 { do_seen(cn, arg[1]); return; };
 		if (prefix(cmd,"send") && f_g)   	{ god_goto(cn,dbatoi(arg[1]),arg[2],arg[3]); return; }
                 if (prefix(cmd,"shutup") && f_gius)     { god_shutup(cn,dbatoi_self(cn,arg[1])); return; };

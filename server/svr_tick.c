@@ -22,6 +22,7 @@ All rights reserved.
 #define TMIDDLEY (TILEY/2)
 
 #include "server.h"
+#include "auth.h"
 
 int ctick=0;
 
@@ -194,8 +195,6 @@ void plr_challenge_login(int nr)
                 return;
         }
         player[nr].usnr=cn;
-        player[nr].pass1=*(unsigned int*)(player[nr].inbuf+5);
-        player[nr].pass2=*(unsigned int*)(player[nr].inbuf+9);
 
 	send_mod(nr);
 }
@@ -266,19 +265,6 @@ void plr_unique(int nr)
 
 	plog(nr,"sent unique %llX",player[nr].unique);
     }
-}
-
-void plr_passwd(int nr)
-{
-	int n,hash;
-
-	memcpy(player[nr].passwd,player[nr].inbuf+1,15); player[nr].passwd[15]=0;
-
-	for (n=hash=0; n<15 && player[nr].passwd[n]; n++) {
-		hash^=(player[nr].passwd[n]<<(n*2));
-	}
-
-        plog(nr,"Received passwd hash %u",hash);
 }
 
 void plr_cmd_move(int nr)
@@ -1351,11 +1337,12 @@ void plr_cmd(int nr)
 	clcmd[player[nr].inbuf[0]]++;
 
         switch(player[nr].inbuf[0]) {
-            case CL_NEWLOGIN:       	plr_challenge_newlogin(nr); break;
+            case CL_NEWLOGIN:       	if (player[nr].state==ST_CONNECT) plr_challenge_newlogin(nr); break;
             case CL_CHALLENGE:      	plr_challenge(nr); break;
-	    case CL_LOGIN:          	plr_challenge_login(nr); break;
+	    case CL_LOGIN:          	if (player[nr].state==ST_CONNECT) plr_challenge_login(nr); break;	// only once: the character can't change after its password was checked
 	    case CL_CMD_UNIQUE:		plr_unique(nr); return;
-	    case CL_PASSWD:		plr_passwd(nr); break;
+	    case CL_PASSWD:		memset(player[nr].inbuf,0,16); return;
+	    case CL_AUTH:		auth_packet(nr); return;
         }
         if (player[nr].state!=ST_NORMAL) return;
 
@@ -1443,6 +1430,7 @@ void plr_newlogin(int nr)
                 plr_logout(0,nr,LO_KICKED);
                 return;
         }
+        if (!auth_login(nr,1)) return;	// every character has a password (auth.c)
 	if ((tmp=cap(0,nr))) {
 		plog(nr,"Reached player cap, returned queue place %d, prio=%d",tmp,player[nr].prio);
 		
@@ -1489,13 +1477,12 @@ void plr_newlogin(int nr)
         do_update_char(cn);
 
         player[nr].usnr=cn;
-        player[nr].pass1=ch[cn].pass1;
-        player[nr].pass2=ch[cn].pass2;
+        auth_new_player(nr,cn);
 
         buf[0]=SV_NEWPLAYER;
         *(unsigned int*)(buf+1)=cn;
-        *(unsigned int*)(buf+5)=ch[cn].pass1;
-        *(unsigned int*)(buf+9)=ch[cn].pass2;
+        *(unsigned int*)(buf+5)=0;	// was the key: SV_KEY now
+        *(unsigned int*)(buf+9)=0;
         *(unsigned char*)(buf+13)=VERSION&255;
         *(unsigned char*)(buf+14)=(VERSION>>8)&255;
         *(unsigned char*)(buf+15)=VERSION>>16;
@@ -1520,10 +1507,6 @@ void plr_newlogin(int nr)
         do_char_log(cn,1," \n");
         do_char_log(cn,1,intro_msg4);
         do_char_log(cn,1," \n");
-
-	if (player[nr].passwd[0] && !(ch[cn].flags&CF_PASSWD)) {
-		god_change_pass(cn,cn,player[nr].passwd);
-	}
 
         // do_staff_log(2,"New player %s entered the game!\n",ch[cn].name);
         do_announce(cn, 0, "A new player has entered the game.\n", ch[cn].name);	
@@ -1560,16 +1543,7 @@ void plr_login(int nr)
                 return;
         }
 
-        if (ch[cn].pass1!=player[nr].pass1 || ch[cn].pass2!=player[nr].pass2) {     // Nov 19: pass2 was compared with itself (never checked)
-                plog(nr,"Login as %s denied (pass1/pass2)",ch[cn].name);
-                plr_logout(0,nr,LO_PASSWORD);
-                return;
-        }
-	if ((ch[cn].flags&CF_PASSWD) && strcmp(ch[cn].passwd,player[nr].passwd)) {
-		plog(nr,"Login as %s denied (password)",ch[cn].name);
-                plr_logout(0,nr,LO_PASSWORD);
-                return;
-	}
+        if (!auth_login(nr,0)) return;	// key and password (auth.c)
 
 	if (ch[cn].used==USE_EMPTY) {
                 plog(nr,"Login as %s denied (deleted)",ch[cn].name);
@@ -1675,10 +1649,6 @@ void plr_login(int nr)
         do_char_log(cn,1,intro_msg4);
         do_char_log(cn,1," \n");
 
-	if (player[nr].passwd[0] && !(ch[cn].flags&CF_PASSWD)) {
-		god_change_pass(cn,cn,player[nr].passwd);
-	}
-
         if (!(ch[cn].flags&CF_CCP) && (ch[cn].flags&CF_GOD)) do_char_log(cn,0,"Remember, you are invisible!\n");
 
         do_announce(cn, 0, "%s entered the game.\n", ch[cn].name);
@@ -1776,6 +1746,8 @@ void plr_logout(int cn,int nr,int reason)
         if (nr && reason && reason!=LO_USURP) {
                 buf[0]=SV_EXIT;
                 *(unsigned int*)(buf+1)=reason;
+                *(unsigned int*)(buf+5)=player[nr].exit_info;
+                memset(buf+9,0,7);
                 if (player[nr].state==ST_NORMAL) xsend(nr,buf,16);
 		else csend(nr,buf,16);
 
@@ -1807,6 +1779,7 @@ void plr_state(int nr)
                 case    ST_NEW_CHALLENGE:
                 case    ST_LOGIN_CHALLENGE:
                 case    ST_CONNECT:             break;
+                case    ST_PROXY:               break;
                 case    ST_EXIT:                break;
 
                 default:                        plog(nr,"UNKNOWN ST: %d",player[nr].state); break;
@@ -3197,6 +3170,7 @@ void tick(void)
         // check for player commands and translate to character commands, also does timeout checking
         for (n=1; n<MAXPLAYER; n++) {
                 if (!player[n].sock) continue;
+                if (player[n].state==ST_PROXY) { plr_idle(n); continue; }
                 while (player[n].in_len>=16) {
                         plr_cmd(n);
                         player[n].in_len-=16;
@@ -3204,6 +3178,8 @@ void tick(void)
                 }
                 plr_idle(n);
         }
+
+        auth_poll();	// passwords the worker thread has checked
 
         // do login stuff
         for (n=1; n<MAXPLAYER; n++) {

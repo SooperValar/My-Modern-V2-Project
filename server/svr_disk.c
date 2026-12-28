@@ -17,6 +17,7 @@ All rights reserved.
 #include <errno.h>
 
 #include "server.h"
+#include "auth.h"
 
 
 struct map *map;
@@ -53,6 +54,8 @@ int load(void)
 {
         int handle,flag=0;
         struct map tmap;
+
+        if (auth_load()) { xlog("could not load auth.dat"); return -1; }
 
         /** MAP **/
         xlog("Loading MAP: Item size=%d, file size=%dK",
@@ -220,6 +223,7 @@ void flush(void)
 void unload(void)
 {
         xlog("Unloading data files");
+        auth_unload();
         if (munmap(map,MAPSIZE)) xlog("ERROR: munmap(map) %s",strerror(errno));
         if (munmap(ch,CHARSIZE)) xlog("ERROR: munmap(ch) %s",strerror(errno));
         if (munmap(it,ITEMSIZE)) xlog("ERROR: munmap(it) %s",strerror(errno));

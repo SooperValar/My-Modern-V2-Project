@@ -14,6 +14,7 @@ All rights reserved.
 #include <unistd.h>
 
 #include "server.h"
+#include "auth.h"
 #include "driver.h"
 
 void init_lights(void)
@@ -560,6 +561,7 @@ int pop_create_char(int n,int drop)
 	if (cn==MAXCHARS) { xlog("MAXCHARS reached!\n"); return 0; }
 
 	ch[cn]=ch_temp[n];
+	auth_clear(cn);
 	ch[cn].pass1=RANDOM(0x3fffffff);
 	ch[cn].pass2=RANDOM(0x3fffffff);
 	ch[cn].temp=n;

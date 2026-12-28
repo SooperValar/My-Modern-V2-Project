@@ -1,3 +1,4 @@
+#define _GNU_SOURCE	// memmem
 /*************************************************************************
 
 This file is part of 'Mercenaries of Astonia v2'
@@ -29,6 +30,7 @@ All rights reserved.
 #define OBUFSIZE (TBUFSIZE)
 
 #include "server.h"
+#include "auth.h"
 
 volatile int quit=0;
 
@@ -154,20 +156,6 @@ void new_player(int sock)
         setsockopt(nsock,SOL_SOCKET,SO_LINGER,(const char *)&zero,sizeof(int));
         setsockopt(nsock,SOL_SOCKET,SO_KEEPALIVE,(const char *)&one,sizeof(int));
 
-        // MyV2: at most MAX_PER_ADDR connections from one address (one machine can't fill all the player slots)
-        if (addr.sin_addr.s_addr!=htonl(INADDR_LOOPBACK)) {
-                for (n=1,m=0; n<MAXPLAYER; n++) if (player[n].sock && player[n].addr==addr.sin_addr.s_addr) m++;
-                if (m>=MAX_PER_ADDR) {
-                        static int last_note=0;
-                        close(nsock);
-                        if (globs->ticker-last_note>TICKS*60) {
-                                xlog("new_player (server.c): %d connections from %s already, refused",m,inet_ntoa(addr.sin_addr));
-                                last_note=globs->ticker;
-                        }
-                        return;
-                }
-        }
-
         for (n=1; n<MAXPLAYER; n++) if (!player[n].sock) break;
         if (n==MAXPLAYER) {
                 close(nsock);
@@ -195,9 +183,7 @@ void new_player(int sock)
         player[n].challenge=0;
         player[n].state=0;
         player[n].usnr=0;
-        player[n].pass1=0;
-        player[n].pass2=0;
-        player[n].state=ST_CONNECT;
+        player[n].state=ST_PROXY;
         player[n].lasttick=globs->ticker;
         player[n].lasttick2=globs->ticker;
 	player[n].prio=0;
@@ -206,14 +192,55 @@ void new_player(int sock)
         memset(&player[n].cpl,0,sizeof(struct cplayer));
         memset(player[n].cmap,0,sizeof(struct cmap)*TILEX*TILEY);
         memset(player[n].xmap,0,sizeof(player[n].xmap));
-	memset(player[n].passwd,0,sizeof(player[n].passwd));
+	auth_player_reset(n);
 
         for (m=0; m<TILEX*TILEY; m++) {
                 player[n].cmap[m].ba_sprite=SPR_EMPTY;
                 player[n].smap[m].ba_sprite=SPR_EMPTY;
         }
 
-        plog(n,"New connection");
+}
+
+/* MyV2: players come in through stunnel (TLS), which sends one line first with the player's real address:
+ * "PROXY TCP4 <address> <our address> <port> <port>". Returns 0 if the connection was closed. */
+static int proxy_line(int nr)
+{
+        char line[108],from[16];
+        unsigned char *end;
+        int len,n,m;
+        struct in_addr a;
+
+        end=memmem(player[nr].inbuf,player[nr].in_len,"\r\n",2);
+        if (!end && player[nr].in_len<107) return 1;		// not all of it yet
+        if (end && (len=end-player[nr].inbuf)<(int)sizeof(line)) {
+                memcpy(line,player[nr].inbuf,len); line[len]=0;
+                if (sscanf(line,"PROXY TCP4 %15[0-9.] ",from)==1 && inet_aton(from,&a)) {
+                        player[nr].addr=a.s_addr;
+                        player[nr].in_len-=len+2;
+                        memmove(player[nr].inbuf,end+2,player[nr].in_len);
+                        // at most MAX_PER_ADDR connections from one address (one machine can't fill all the player slots)
+                        if (a.s_addr!=htonl(INADDR_LOOPBACK)) {
+                                for (n=1,m=0; n<MAXPLAYER; n++) if (player[n].sock && player[n].addr==a.s_addr) m++;
+                                if (m>MAX_PER_ADDR) {
+                                        static int last_note=0;
+                                        if (globs->ticker-last_note>TICKS*60) {
+                                                xlog("%d connections from %s already, refused",m-1,from);
+                                                last_note=globs->ticker;
+                                        }
+                                        goto refuse;
+                                }
+                        }
+                        player[nr].state=ST_CONNECT;
+                        plog(nr,"New connection");
+                        return 1;
+                }
+        }
+        xlog("connection without a player address, refused");
+refuse:
+        close(player[nr].sock);
+        player[nr].sock=0;
+        deflateEnd(&player[nr].zs);
+        return 0;
 }
 
 void send_player(int nr)
@@ -331,8 +358,8 @@ void rec_player(int nr)
         len=recv(player[nr].sock,(char*)player[nr].inbuf+player[nr].in_len,256-player[nr].in_len,0);
 
         if (len<1) {    // receive failure
-                if (errno!=EWOULDBLOCK) {
-                        plog(nr,"Connection closed (recv, %s)",strerror(errno));
+                if (len==0 || errno!=EWOULDBLOCK) {
+                        plog(nr,"Connection closed (recv, %s)",len==0 ? "by the player" : strerror(errno));
                         plr_logout(player[nr].usnr,nr,0);
                         close(player[nr].sock);
                         player[nr].sock=0;
@@ -343,6 +370,7 @@ void rec_player(int nr)
         }
         player[nr].in_len+=len;
 	globs->recv+=len;
+	if (player[nr].state==ST_PROXY) proxy_line(nr);
 }
 
 long long timel(void)
@@ -719,6 +747,7 @@ int main(int argc,char *args[])
                 else if (strcasecmp("rem",args[1])==0) { pop_remove(); unload(); exit(0); }
                 else if (strcasecmp("wipe",args[1])==0) { pop_wipe(); unload(); exit(0); }
                 else if (strcasecmp("light",args[1])==0) { init_lights(); unload(); exit(0); }
+                else if (strcasecmp("authswitch",args[1])==0) { n=auth_switch(); unload(); exit(n ? 1 : 0); }
                 // bypassed skill
 		// bypassed load
 		// bypassed save
@@ -734,8 +763,8 @@ int main(int argc,char *args[])
         setsockopt(sock,SOL_SOCKET,SO_REUSEADDR,(const char *)&one,sizeof(int));
 
         addr.sin_family=AF_INET;
-        addr.sin_port=htons(5555);
-        addr.sin_addr.s_addr=0;
+        addr.sin_port=htons(GAMEPORT);
+        addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);	// never reachable from outside: only stunnel connects here
 
         if (bind(sock,(struct sockaddr *)&addr,sizeof(addr))) {
                 xlog("bind() failed.\n");
@@ -807,6 +836,7 @@ int main(int argc,char *args[])
                 int cn;
                 for (cn=1; cn<MAXCHARS; cn++) if (ch[cn].used!=USE_EMPTY) ch[cn].flags|=CF_UPDATE;
         }
+        auth_start();
         xlog("Entering game loop... (type help in this terminal for console commands)");
 
         while (!doleave) {

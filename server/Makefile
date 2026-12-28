@@ -1,9 +1,9 @@
-all: server cgi/info.cgi respawn password cgi/acct.cgi 
+all: server cgi/info.cgi respawn cgi/acct.cgi 
 
 CC=gcc
 DEBUG=-g
 CFLAGS=-Wall -Wshadow -Winline -Wno-pointer-sign -O3 $(DEBUG) -fno-strict-aliasing -fpermissive	# -fpermissive: newer gcc (14+) makes old-style C (implicit int, ...) an error
-LDFLAGS=-O $(DEBUG) -lm -lz -lcrypt
+LDFLAGS=-O $(DEBUG) -lm -lz -lcrypt -lsodium -lpthread
 
 OBJS=.obj/server.o .obj/svr_disk.o .obj/svr_tick.o .obj/svr_act.o \
 .obj/driver.o .obj/svr_god.o .obj/svr_do.o .obj/svr_glob.o .obj/build.o \
@@ -11,10 +11,10 @@ OBJS=.obj/server.o .obj/svr_disk.o .obj/svr_tick.o .obj/svr_act.o \
 .obj/driver_etc.o .obj/driver_generic.o .obj/populate.o \
 .obj/helper.o .obj/skill.o .obj/skill_driver.o .obj/talk.o \
 .obj/area.o .obj/path.o .obj/stunrun.o .obj/cityattack.o \
-.obj/npc_malte.o .obj/lab9.o .obj/rdtsc.o .obj/ccp_driver.o .obj/tier.o .obj/godshop.o .obj/merch.o .obj/recipe.o .obj/console.o .obj/npctalk.o .obj/waypoint.o .obj/help.o 
+.obj/npc_malte.o .obj/lab9.o .obj/rdtsc.o .obj/ccp_driver.o .obj/tier.o .obj/godshop.o .obj/merch.o .obj/recipe.o .obj/console.o .obj/npctalk.o .obj/waypoint.o .obj/help.o .obj/auth.o 
 
 SHEADER=client.h data.h funcs.h gendefs.h globals.h server.h driver.h \
-lab9.h
+lab9.h auth.h
 
 server:	$(OBJS) 
 	$(CC) -o server $(OBJS) $(LDFLAGS)
@@ -30,11 +30,11 @@ cgi/acct.cgi: acct.c gendefs.h data.h .obj/skill.o
 respawn: respawn.c $(SHEADER)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o respawn respawn.c
 
-password: password.c $(SHEADER)
-	$(CC) $(CFLAGS) $(LDFLAGS) -o password password.c
-
 .obj/server.o:		server.c $(SHEADER)
 	$(CC) $(CFLAGS) -o .obj/server.o -c server.c
+
+.obj/auth.o:		auth.c $(SHEADER)
+	$(CC) $(CFLAGS) -o .obj/auth.o -c auth.c
 
 .obj/waypoint.o:		waypoint.c $(SHEADER)
 	$(CC) $(CFLAGS) -o .obj/waypoint.o -c waypoint.c

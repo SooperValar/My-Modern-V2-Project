@@ -13,7 +13,7 @@ All rights reserved.
 
 #define VERSION         0x020E07
 #define INVSLOTS        60	// MyV2 (Nov 26): backpack slots; 40-59 live in item2[] (data.h, INV() in macros.h)
-#define MINVERSION      0x030100	// 3.1.0 (Nov 27): the speed table has 30 rows (moves faster than before); 3.0.0: the Godot client only (Nov 25); merc.exe (2.15.x) is turned away with LO_VERSION
+#define MINVERSION      0x030200	// 3.2.0: hashed keys and passwords (CL_AUTH); 3.1.0 (Nov 27): the speed table has 30 rows (moves faster than before); 3.0.0: the Godot client only (Nov 25); merc.exe (2.15.x) is turned away with LO_VERSION
 					// start the game with Launcher.exe. Raise it when a new client is published (publish_client.py).
 
 // line-of-sight grid (was 40x40, center 20)

@@ -219,7 +219,8 @@ struct cplayer
 #define CL_CMD_INPUT8			30
 #define CL_CMD_EXIT			31
 #define CL_CMD_UNIQUE			32
-#define CL_PASSWD			33
+#define CL_PASSWD			33	// old clients: ignored
+#define CL_AUTH				42	// login key and password in 12 parts (auth.h)
 #define CL_CMD_ITEMINFO			34	// where, slot, shop char: ask for an item tooltip
 #define CL_CMD_WAYPOINT			35	// waypoint number: travel there (waypoint.c)
 #define CL_CMD_HELP			41	// page (short), arg (int): a page of the Godot client's Help window (help.c)
@@ -324,6 +325,7 @@ struct cplayer
 #define SV_WAYPOINT		79	// a row of the waypoint travel window (waypoint.c): 80 bytes
 #define SV_ZONE			80	// the name of the zone the player is in (get_area_m), 40 bytes NUL-padded: 41 bytes
 #define SV_HELP			82	// a piece of a Help window page (help.c): 64 bytes
+#define SV_KEY			83	// a new character's login key in 3 parts, before SV_NEWPLAYER: part number, 14 bytes
 #define SV_META			81	// meta stat n (byte), value (int), show (byte): 7 bytes. The numbers of the Godot client's Offenses / Defenses lists; the client holds the names
 
 #define SV_SETMAP		128	// 128-255 are used !!!
@@ -342,6 +344,9 @@ struct cplayer
 #define LO_EXIT			12
 #define LO_USURP		13
 #define LO_KICKED		14
+#define LO_WAIT			15	// after wrong passwords; the second number of SV_EXIT is the seconds left
+#define LO_NEWPASS		16	// a temporary password: log in again with a new one
+#define LO_PWLENGTH		17
 
 #define SPR_INVISIBLE		0
 #define SPR_GENERIC_INT		1
@@ -457,7 +462,6 @@ struct player
 	unsigned int state;
 	unsigned int lasttick,lasttick2;
 	unsigned int usnr;
-	unsigned int pass1,pass2;
 	unsigned int ltick,rtick;
 
 	int prio;
@@ -482,7 +486,10 @@ struct player
 
 	unsigned long long unique;
 
-	char passwd[16];
+	// auth.c
+	int conn,auth,auth_parts,exit_info;
+	unsigned char authbuf[168];
+	char auth_new[128];		// a new character's password hash, until it is created
 
 	int changed_field[TILEX*TILEY];	// IDs of changed fields
 
@@ -491,8 +498,10 @@ struct player
 };
 
 #define MAXPLAYER		250
+#define GAMEPORT		5565	// MyV2: on this machine only; stunnel listens on 5555 and passes players on (server.c proxy_line)
 #define MAX_PER_ADDR		5	// MyV2: connections from one internet address at once (server.c new_player)
 
+#define ST_PROXY		13	// waiting for stunnel's line with the player's real address
 #define ST_CONNECT		0
 #define ST_NEW_CHALLENGE	1
 #define ST_LOGIN_CHALLENGE	2

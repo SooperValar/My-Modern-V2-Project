@@ -17,6 +17,7 @@ All rights reserved.
 #include <dirent.h>
 
 #include "server.h"
+#include "auth.h"
 #include "driver.h"
 
 static char *mkp(void)
@@ -152,7 +153,8 @@ int god_create_char(int temp,int withitems)
         }
 
         ch[n]=ch_temp[temp];
-        ch[n].pass1=RANDOM(0x3fffffff);
+        auth_clear(n);			// the slot's last owner can't log in any more
+        ch[n].pass1=RANDOM(0x3fffffff);	// not a login key any more (auth.c): only tells characters apart (char_id)
         ch[n].pass2=RANDOM(0x3fffffff);
         ch[n].temp=temp;
         ch[n].flags|=CF_UPDATE;         // MyV2 (Nov 27): speeds from the new speed table (the template's row is old)
@@ -235,38 +237,6 @@ int god_create_char(int temp,int withitems)
         do_update_char(n);
 
         return n;
-}
-
-int god_change_pass(int cn,int co,char *pass)
-{
-	int hash,n;
-
-        if (co<1 || co>=MAXCHARS) {
-                do_char_log(cn,0,"Character out of bounds.\n");
-                return 0;
-        }
-	if (!pass || !*pass) {
-		if (cn!=co) do_char_log(cn,1,"Removed %s's password.\n",ch[co].name);
-		else do_char_log(cn,1,"Removed password.\n");
-		chlog(cn,"Removed password");
-		ch[co].flags&=~CF_PASSWD;
-		bzero(ch[co].passwd,sizeof(ch[co].passwd));
-		return 1;
-	}
-        memcpy(ch[co].passwd,pass,15); ch[co].passwd[15]=0;
-
-	if (cn!=co) do_char_log(cn,1,"Set %s's password to \"%s\".\n",ch[co].name,ch[co].passwd);
-	else do_char_log(cn,1,"Set your password to \"%s\".\n",ch[co].passwd);
-
-	for (n=hash=0; n<15 && ch[co].passwd[n]; n++) {
-		hash^=(ch[co].passwd[n]<<(n*2));
-	}
-
-	chlog(cn,"Set %s's (%d) password to hash %u",ch[co].name,co,hash);
-	
-	ch[co].flags|=CF_PASSWD;
-
-        return 1;
 }
 
 int god_drop_item(int nr,int x,int y)
@@ -2173,56 +2143,6 @@ void god_racechange(int co,int temp)
         do_update_char(co);
 }
 
-int god_save(int cn,int co)
-{
-        int handle;
-        char buf[80];
-
-        if (co == 0) {
-                do_char_log(cn,0,"No such character.\n");
-                return 0;
-        } else if (!IS_SANECHAR(co)) {
-                do_char_log(cn,0,"Bad character number: %d\n", co);
-                return 0;
-        } else if (!IS_PLAYER(co)) {
-                do_char_log(cn,0,"Character %d is not a player.\n", co);
-                return 0;
-        }
-
-        sprintf(buf,".save/%s.moa",ch[co].name);
-        handle=open(buf,O_WRONLY|O_TRUNC|O_CREAT,0600);
-        if (handle==-1) {
-                do_char_log(cn,0,"Could not open file.\n");
-                perror(buf);
-                return 0;
-        }
-        write(handle,&co,4);
-        write(handle,&ch[co].pass1,4);
-        write(handle,&ch[co].pass2,4);
-        write(handle,ch[co].name,40);
-        write(handle,&ch[co].temp,4);
-        close(handle);
-        do_char_log(cn,1,"Saved as %s.moa.\n",ch[co].name);
-        chlog(cn,"IMP: Saved %s.", ch[co].name);
-
-        return 1;
-}
-
-void god_mail_pass(int cn,int co)
-{
-        char buf[256];
-
-        if (!god_save(cn,co)) return;
-
-        sprintf(buf,"uuencode %s.moa </home/merc/.save/%s.moa | mail -s \"%s savefile\" %s",
-                ch[co].name,
-                ch[co].name,
-                ch[co].name,
-                "admin@astonia.com");
-
-        system(buf);
-}
-
 void god_slap(int cn,int co)
 {
         // DB: why else ... else .. else ?
@@ -3094,6 +3014,7 @@ int god_delete_player(int co,char *why,int len)
 	char_free_items(co);
 	xlog("CHARDELETE: %s (%d) deleted, backup %s",ch[co].name,co,fn);
 	snprintf(why,len,"%s deleted (backup: %s)",ch[co].name,strrchr(fn,'/')+1);
+	auth_clear(co);
 	ch[co].used=USE_EMPTY;
 	return 1;
 }
@@ -3140,6 +3061,8 @@ int god_restore_player(char *file,char *why,int len)
 		snprintf(renamed,sizeof(renamed),"%s",old);
 	}
 	ch[co]=c;
+	auth_clear(co);			// no key or password: the editor's reset gives new ones
+	ch[co].flags&=~CF_PASSWD;
 	ch[co].used=USE_NONACTIVE; ch[co].player=0;
 	for (n=0; n<20; n++) ch[co].worn[n]=rd_item(f,co);
 	for (n=0; n<40; n++) INV(co,n)=rd_item(f,co);
@@ -3150,8 +3073,8 @@ int god_restore_player(char *file,char *why,int len)
 	fclose(f);
 	really_update_char(co);
 	xlog("CHARRESTORE: %s restored as character %d from %s",ch[co].name,co,file);
-	if (renamed[0]) snprintf(why,len,"%s is back as %s (character %d): the name %s is taken. Download the new .moa for the player.",renamed,ch[co].name,co,renamed);
-	else snprintf(why,len,"%s is back (character %d)",ch[co].name,co);
+	if (renamed[0]) snprintf(why,len,"%s is back as %s (character %d): the name %s is taken. Reset the login to get a new .moa and a temporary password.",renamed,ch[co].name,co,renamed);
+	else snprintf(why,len,"%s is back (character %d). Reset the login to get a new .moa and a temporary password.",ch[co].name,co);
 	return 1;
 }
 
