@@ -24,4 +24,5 @@ void auth_player_reset(int nr);
 void auth_clear(int cn);
 int auth_has(int cn);
 int auth_reset(int cn,char *key);
+int auth_nopass(int cn);
 int auth_switch(void);

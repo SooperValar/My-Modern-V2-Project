@@ -430,6 +430,17 @@ int auth_reset(int cn,char *key)
 	return 1;
 }
 
+int auth_nopass(int cn)		// a player forgot the password: the .moa alone lets in again
+{
+	unsigned char hash[crypto_hash_sha256_BYTES];
+
+	if (!auth_has(cn) || ch[cn].used==USE_EMPTY || !(ch[cn].flags&CF_PLAYER)) return 0;
+	memcpy(hash,REC(cn)->key,sizeof(hash));
+	auth_store(cn,NULL,NULL);
+	xlog("AUTHNOPASS: %s (%d) has no password any more",ch[cn].name,cn);
+	return !memcmp(hash,REC(cn)->key,sizeof(hash));
+}
+
 /* "server authswitch", once, with the game stopped: every character loses its old key and plain-text password, in
  * char.dat and in the backups of deleted characters. Nobody can log in until the editor resets the character. */
 int auth_switch(void)

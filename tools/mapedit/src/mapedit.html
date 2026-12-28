@@ -3107,7 +3107,7 @@ let TP = null;   // {kind: 'npc'|'item', t, orig, cur, tab}
 let classCaps = null, scaleCls = null;   // "Scale to this rank": the player classes' maximums, and which one is picked
 const weaponSkill = fl => { const b = n => Math.floor(fl / 2 ** n) % 2 === 1; if (b(18) && b(20)) return 36; for (const [n, sk] of [[16, 3], [17, 2], [18, 4], [19, 5], [20, 6]]) if (b(n)) return sk; return -1; };
 function talkDirty() { return TP && TP.talk && JSON.stringify(TP.talk) !== TP.talkOrig; }
-function tplDirty() { return TP && ((TP.kind === 'merchant' && JSON.stringify(TP.cur) !== JSON.stringify(TP.orig)) || chestDirty() || areaDirty() || Object.keys(tplChanged()).length || (TP.kind === 'player' && TP.nopass) || talkDirty() || (TP.kind === 'npc' && JSON.stringify(TP.cur.text) !== JSON.stringify(TP.orig.text))); }
+function tplDirty() { return TP && ((TP.kind === 'merchant' && JSON.stringify(TP.cur) !== JSON.stringify(TP.orig)) || chestDirty() || areaDirty() || Object.keys(tplChanged()).length || talkDirty() || (TP.kind === 'npc' && JSON.stringify(TP.cur.text) !== JSON.stringify(TP.orig.text))); }
 function openTemplate(kind, t) {
   if (tplDirty() && !(TP.kind === kind && TP.t === t) && !confirm('You have changes here you did not apply. Leave them?')) return;
   if (kind === 'use') {    // quest rules of the item on a tile: t = [x, y, name]
@@ -3194,10 +3194,9 @@ function tplRender() {
       if (RO()) return toast('The game server is running and live editing is not available.', true);
       const f = tplChanged(), op = { op: 'pset', c: c.c, fields: f };
       delete f.bank; if (c.bank !== TP.orig.bank) op.bank = c.bank;
-      if (TP.nopass) op.nopass = 1;
-      if (!Object.keys(f).length && op.bank === undefined && !op.nopass) return toast('Nothing changed.');
+      if (!Object.keys(f).length && op.bank === undefined) return toast('Nothing changed.');
       await edit([op], 'changed player ' + c.name);
-      TP.nopass = false; TP.orig = JSON.parse(JSON.stringify(TP.cur)); openPlayer(c.c);
+      TP.orig = JSON.parse(JSON.stringify(TP.cur)); openPlayer(c.c);
     };
     if (RO()) $('#tapply').disabled = true;
     return;
@@ -4281,10 +4280,26 @@ const PLAYER_TABS = {
   },
   account(b, c) {
     const g = grid2(b);
-    const a = document.createElement('a'); a.className = 'btn sec'; a.href = '/api/moa?c=' + c.c; a.download = c.name + '.moa'; a.textContent = 'Download ' + c.name + '.moa';
-    row(g, 'Character file', a, 'For a player who lost theirs: in the client, Load it, then log in. Anyone with this file can play the character, so send it only to its owner.');
     const pw = bit(c.flags, 42);
-    row(g, 'Password', pw ? chk('Remove the password (on Apply)', () => !!TP.nopass, on => TP.nopass = on) : document.createTextNode('none set'), pw ? 'For a player who forgot it. They can set a new one in the game.' : '');
+    const login = async (what, ask) => {
+      if (!confirm(ask)) return;
+      const r = await api('/api/playeraction', { act: what, c: c.c, name: c.name });
+      if (r.error) return toast(r.error, true);
+      if (r.moa) {
+        const a = document.createElement('a');
+        a.href = 'data:application/octet-stream;base64,' + r.moa; a.download = c.name + '.moa'; a.click();
+        toast(`${c.name}.moa is in your Downloads folder. The older file stopped working.`);
+      } else toast(r.msg);
+      openPlayer(c.c);
+    };
+    const lb = document.createElement('button'); lb.className = 'btn sec'; lb.textContent = 'Reset login…';
+    lb.onclick = () => login('login', `Make a new .moa file for ${c.name}?\n\nThe old .moa file stops working and the password is removed. The character itself stays as it is.\n\nThe new file is downloaded once. Send it only to the player it belongs to.`);
+    row(g, 'Character file', lb, 'For a player who lost their .moa file, or if someone else got hold of it. In the launcher: Load, then Start. Anyone with the file can play the character unless it has a password.');
+    if (pw) {
+      const pb = document.createElement('button'); pb.className = 'btn sec'; pb.textContent = 'Remove password…';
+      pb.onclick = () => login('nopass', `Remove the password of ${c.name}?\n\nThe .moa file keeps working and is then enough to log in.`);
+      row(g, 'Password', pb, 'For a player who forgot it. They can set a new one in the launcher.');
+    } else row(g, 'Password', document.createTextNode('none set'));
     row(g, 'Character number', document.createTextNode(c.c));
     const g2 = grid2(b, 'Rights and flags');
     row(g2, '', chks(PFLAGS.map(([bt, l]) => chk(l, () => bit(c.flags, bt), on => c.flags = setBit(c.flags, bt, on)))));
@@ -5667,6 +5682,12 @@ async function srvRefresh() {
   $('#sfacts').innerHTML = st.running
     ? `<span>Players online <b>${st.online}</b></span><span>Up <b>${fmtUp(st.uptime)}</b></span>` + (st.port ? '' : '<span style="color:var(--gold2)">control port not answering: the running ./server is older than this feature (Update code &amp; restart)</span>')
     : '<span>Start it here; it keeps running when you close the editor. Its output goes to server.log.</span>';
+  if (st.tls && (st.tls.warning || st.tls.days != null)) {
+    const t = document.createElement('span');
+    if (st.tls.warning) { t.style.color = 'var(--bad)'; t.textContent = st.tls.warning; }
+    else t.textContent = `Encrypted connection on, certificate good for ${st.tls.days} days`;
+    $('#sfacts').append(t);
+  }
   const busy = st.job && !st.job.done;
   $('#sstart').disabled = st.running || busy; $('#srestart').disabled = !st.running || busy; $('#sstop').disabled = !st.running || busy;
   $('#supcode').disabled = busy; $('#supworld').disabled = busy; $('#ssend').disabled = busy; $('#sget').disabled = busy; $('#sgetw').disabled = st.running || busy;

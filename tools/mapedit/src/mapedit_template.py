@@ -2100,13 +2100,14 @@ class World:
             pass
         return r
 
-    def moa(self, c):
-        """the client's character file (struct key + struct pdata of the client)"""
+    def moa(self, c, secret):
+        """the client's character file: struct key, struct pdata, then the 32-byte login key the game just made.
+        The game keeps only the key's hash, so a file can only be made right after a reset."""
         p = self.pchar(c)
         if not p:
             return None
         name = p['name'].encode('latin-1', 'replace')[:39]
-        key = struct.pack('<III40si', c, p['pass1'], p['pass2'], name, p['temp'] if 0 < p['temp'] < 1000 else 2)
+        key = struct.pack('<III40si', c, 0, 0, name, p['temp'] if 0 < p['temp'] < 1000 else 2)
         pd = bytearray(480)
         pd[0:len(name)] = name
         ref = p['reference'].encode('latin-1', 'replace')[:79]; pd[80:80 + len(ref)] = ref
@@ -2115,7 +2116,7 @@ class World:
         for n in range(12):                                         # the skill buttons: empty
             pd[336 + n * 12:336 + n * 12 + 2] = b'-\0'
             struct.pack_into('<i', pd, 336 + n * 12 + 8, -1)
-        return key + bytes(pd)
+        return key + bytes(pd) + secret
 
     def phistory(self, c, limit=400):
         """what server.log says about this character"""
@@ -2223,9 +2224,6 @@ class World:
             self._keep(rec, 'c', c)
             if 'bank' in op:
                 d = list(struct.unpack_from('<100i', self.char, o + C_DATA)); d[13] = int(op['bank']); f['data'] = d
-            if op.get('nopass'):            # forget the password (CF_PASSWD and the stored hash)
-                self.char[o + 1139:o + 1155] = b'\0' * 16
-                f['flags'] = int(f.get('flags', struct.unpack_from('<Q', self.char, o + C_FLAGS)[0])) & ~(1 << 42)
             tpl_write(self.char, o, PL_FIELDS, f)
             return ''
         where, slot = op.get('where'), int(op.get('slot', 0))
@@ -3167,6 +3165,64 @@ CONSOLE_PORT = 5556
 BACKUP = {'on': False, 'dir': ''}
 
 
+# --- the encrypted connection: stunnel takes the players in on port 5555 and passes them to the game (127.0.0.1:5565).
+# It is set up when <server>/myv2-tls/stunnel.conf exists (tools/tls/setup.sh); cert.pem and key.pem are next to it.
+class Tls:
+    WARN_DAYS = 21
+
+    def __init__(self, server_dir):
+        self.dir = os.path.join(server_dir, 'myv2-tls')
+        self.conf, self.cert = os.path.join(self.dir, 'stunnel.conf'), os.path.join(self.dir, 'cert.pem')
+        self.checked, self.renewed, self.warned, self.loaded = 0, 0, '', None
+        self.info = {}
+
+    def pid(self):
+        try:
+            p = int(open(os.path.join(self.dir, 'stunnel.pid')).read())
+            return p if 'stunnel' in open('/proc/%d/comm' % p).read() else 0
+        except (OSError, ValueError):
+            return 0
+
+    def days(self):
+        """whole days the certificate is still good, or None"""
+        r = subprocess.run(['openssl', 'x509', '-enddate', '-noout', '-in', self.cert], capture_output=True, text=True)
+        m = re.match(r'notAfter=(.+)', r.stdout)
+        if not m:
+            return None
+        import calendar
+        return int((calendar.timegm(time.strptime(m.group(1).strip(), '%b %d %H:%M:%S %Y %Z')) - time.time()) // 86400)
+
+    def check(self, say):
+        """every half minute: stunnel runs and uses the newest certificate; once a day: renew it if due, warn if it runs out"""
+        if not os.path.exists(self.conf) or time.time() - self.checked < 30:
+            return
+        self.checked = time.time()
+        acme = os.path.expanduser('~/.acme.sh/acme.sh')
+        if os.path.exists(acme) and time.time() - self.renewed > 86400:
+            self.renewed = time.time()
+            subprocess.run([acme, '--cron'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+        stamp = os.path.getmtime(self.cert) if os.path.exists(self.cert) else None
+        pid = self.pid()
+        if not pid:
+            subprocess.run(['stunnel4', self.conf], cwd=self.dir, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+            time.sleep(1)
+            pid = self.pid()
+        elif self.loaded is not None and stamp != self.loaded:
+            os.kill(pid, 1)                  # SIGHUP: read the renewed certificate; players stay connected
+        self.loaded = stamp
+        d = self.days()
+        self.info = {'running': bool(pid), 'days': d}
+        bad = 'The encrypted connection is not running: nobody can log in.' if not pid else \
+            'The certificate cannot be read.' if d is None else \
+            'The certificate has run out: nobody can log in.' if d < 0 else \
+            'The certificate runs out in %d days and did not renew itself.' % d if d < self.WARN_DAYS else ''
+        self.info['warning'] = bad
+        key = time.strftime('%Y%m%d ') + re.sub(r'\d+', '', bad)
+        if bad and self.warned != key:       # once a day for each problem
+            self.warned = key
+            say(bad)
+
+
 # --- encrypted backups (age, https://age-encryption.org). The server folder holds only the PUBLIC key
 # (backup-public-key.txt): it can lock backups, not open them. The private key is shown once by --new-backup-key and
 # never saved here. Without a public key file backups are made unencrypted, and every backup line says so.
@@ -3553,6 +3609,7 @@ class ServerCtl:
         if control_dir:
             DiscordLink(self).start()
         self.bk_info = {}
+        self.tls = Tls(server_dir)
         self.stopping = None       # the reason while this editor stops the server (for the Discord post)
         self.dc_up = None          # Discord: last seen state / uptime
         if BACKUP['on']:
@@ -3669,8 +3726,8 @@ class ServerCtl:
         d = os.path.dirname(self.control) if self.control else ''
         return dhook(d, 'discord-webhook.txt', 'discord-system-webhook.txt') if d else ''
 
-    def discord(self, text, wait=False, lang=''):
-        url = self.discord_url()
+    def discord(self, text, wait=False, lang='', url=None):
+        url = url or self.discord_url()
         if not url:
             return 'no webhook for #announcements (put its address in discord-system-webhook.txt in the Server folder)'
         text = dcode(text, lang)
@@ -3690,6 +3747,13 @@ class ServerCtl:
             return post()
         threading.Thread(target=post, daemon=True).start()
         return ''
+
+    def _system_note(self, text):
+        """a problem for Cody: Discord #system and the editor's own output"""
+        print('TLS: ' + text)
+        url = dhook(os.path.dirname(self.control), 'discord-system-webhook.txt') if self.control else ''
+        if url:
+            self.discord('[Server] ' + text, url=url)
 
     def _discord_watch(self):
         """called every few seconds: posts when the game comes up, goes down, or restarted by itself (a crash)"""
@@ -3769,6 +3833,7 @@ class ServerCtl:
                 st['job']['log'] = list(self.job['log'][-60:])
             st['requests'] = self.requests[-30:]
         st['backup'] = self.bk_info
+        st['tls'] = self.tls.info
         return st
 
     # --- jobs
@@ -3896,6 +3961,7 @@ class ServerCtl:
                 if self.control:
                     self._requests()
                     self._status_file()
+                self.tls.check(self._system_note)
                 if time.time() - getattr(self, 'dc_t', 0) >= 6:
                     self.dc_t = time.time()
                     self._discord_watch()
@@ -3949,7 +4015,10 @@ class ServerCtl:
             with self.lock:
                 self.requests.append(entry)
             print('Claude asks: %s %s' % (act, req.get('cmd', '')))
-            if act == 'status':
+            if act == 'console' and str(req.get('cmd', '')).split()[:1] == ['authreset']:
+                entry['result'] = 'refused'          # its answer holds a login key: never into a file
+                self._answer(rid, {'ok': False, 'error': 'Logins are reset on the Players page.'})
+            elif act == 'status':
                 entry['result'] = 'done'
                 self._answer(rid, {'ok': True, 'status': self.status()})
             elif act == 'console':
@@ -4091,7 +4160,20 @@ def make_handler(world, sprites, page, minimap, ctl):
         def js(self, obj):
             self.send(200, 'application/json', json.dumps(obj).encode())
 
+        def own(self):
+            """only pages of this editor, in a browser on this PC: another web site (or a name that points here) could
+            otherwise send commands, or read a new login key"""
+            ok = ('localhost', '127.0.0.1', '[::1]')
+            host = (self.headers.get('Host') or '').rsplit(':', 1)[0]
+            org = self.headers.get('Origin')
+            if host in ok and (not org or urlparse(org).netloc == self.headers.get('Host')):
+                return True
+            self.send(403, 'text/plain', b'The editor only answers its own page on this PC.')
+            return False
+
         def do_GET(self):
+            if not self.own():
+                return
             u = urlparse(self.path)
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             if u.path == '/':
@@ -4138,18 +4220,6 @@ def make_handler(world, sprites, page, minimap, ctl):
                 return self.js(world.pchar(int(q['c'])) or {'error': 'no such player'})
             if u.path == '/api/phist':
                 return self.js(world.phistory(int(q['c'])))
-            if u.path == '/api/moa':
-                b = world.moa(int(q['c']))
-                if not b:
-                    return self.send(404, 'text/plain', b'no such player')
-                nm = re.sub(r'[^A-Za-z0-9_-]', '', world.pchar(int(q['c']))['name']) or 'character'
-                self.send_response(200)
-                self.send_header('Content-Type', 'application/octet-stream')
-                self.send_header('Content-Disposition', 'attachment; filename="%s.moa"' % nm)
-                self.send_header('Content-Length', str(len(b)))
-                self.end_headers()
-                self.wfile.write(b)
-                return
             if u.path == '/api/areas':
                 return self.js(BUILTIN_AREAS if q.get('defaults') else world.area_presets())
             if u.path == '/api/rugs':
@@ -4199,6 +4269,8 @@ def make_handler(world, sprites, page, minimap, ctl):
             self.send(404, 'text/plain', b'not found')
 
         def do_POST(self):
+            if not self.own():
+                return
             u = urlparse(self.path)
             n = int(self.headers.get('Content-Length') or 0)
             body = json.loads(self.rfile.read(n) or b'{}')
@@ -4276,6 +4348,19 @@ def make_handler(world, sprites, page, minimap, ctl):
                 if not (ctl and server_running()):
                     return self.js({'error': 'Start the game first: resetting, deleting and restoring characters is done by the running game.'})
                 act = str(body.get('act', ''))
+                if act in ('login', 'nopass'):       # a new .moa (the old one stops working, no password) / only the password goes
+                    c, nm = int(body.get('c', 0)), str(body.get('name', ''))
+                    if not re.fullmatch(r'[A-Za-z]+', nm):
+                        return self.js({'error': 'Bad name.'})
+                    r = (ctl.console('auth%s %d %s' % ('reset' if act == 'login' else 'nopass', c, nm), 10) or '').strip()
+                    world.refresh_live()
+                    if act == 'nopass':
+                        return self.js({'msg': nm + ' has no password any more. The .moa file works as before.'} if 'password removed' in r else {'error': r.split('\n')[0] or 'The game did not answer.'})
+                    m = re.search(r'AUTH (\d+) ([0-9a-f]{64})', r)
+                    if not m or int(m.group(1)) != c:
+                        return self.js({'error': 'The game did not make a new login.'})
+                    import base64
+                    return self.js({'msg': 'New login for %s.' % nm, 'moa': base64.b64encode(world.moa(c, bytes.fromhex(m.group(2)))).decode()})
                 if act == 'restore':
                     f = str(body.get('file', ''))
                     if not re.fullmatch(r'[A-Za-z0-9_]+-\d{8}-\d{6}\.chr', f):

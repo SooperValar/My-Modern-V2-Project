@@ -391,6 +391,12 @@ static void con_cmd(char *line)
 		memset(key,0,sizeof(key));
 		return;
 	}
+	if (!strcmp(w[0],"authnopass")) {	// authnopass <character number> <its name>: removes the password, the .moa stays good
+		int c2=atoi(w[1]);
+		if (c2<1 || c2>=MAXCHARS || !w[2][0] || strcmp(ch[c2].name,w[2])) { out("  Give the character number and its exact name.\n"); return; }
+		out(auth_nopass(c2) ? "  password removed\n" : "  It has no login: reset it.\n");
+		return;
+	}
 	if (!strcmp(w[0],"charrestore")) {	// charrestore <backup file>: a deleted character comes back
 		char why[300];
 		god_restore_player(w[1],why,sizeof(why));
@@ -550,6 +556,7 @@ static void con_cmd(char *line)
 		    "  wpuse <player> <x> <y>        try clicking the waypoint piece there\n"
 		    "  charreset <nr> <name>         make an offline player a brand new character (keeps name, password, class, rights)\n"
 		    "  authreset <nr> <name>         new login key, no password (use the editor: it makes the .moa)\n"
+		    "  authnopass <nr> <name>        remove a forgotten password (the .moa stays good)\n"
 		    "  chardelete <nr> <name>        delete an offline player (a backup goes to .dat/mapedit-backups/deleted)\n"
 		    "  chardeleted / charrestore <file>   list the deleted characters' backups / bring one back\n"
 		    "  shop <player> <merchant tpl> [buy <slot>|sell <bp slot>|page <38/39>|leave]   test a shop\n"
