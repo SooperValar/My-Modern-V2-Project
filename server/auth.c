@@ -106,17 +106,25 @@ static void auth_store(int cn,unsigned char *key,char *pwhash)	// pwhash NULL = 
 #define WAITS		1024
 #define WAIT_MAX	60
 #define WAIT_FORGET	900	// seconds without a wrong try
+#define MS		1000LL
 
-static struct wait { unsigned int addr; int cn,fails; time_t last; } waits[WAITS];
+static struct wait { unsigned int addr; int cn,fails; long long last; } waits[WAITS];
+
+static long long now_ms(void)	// whole seconds would cut a wait short by up to one; a changed clock must not matter
+{
+	struct timespec t;
+	clock_gettime(CLOCK_MONOTONIC,&t);
+	return t.tv_sec*MS+t.tv_nsec/1000000;
+}
 
 static struct wait *wait_find(unsigned int addr,int cn)
 {
 	int n;
-	time_t now=time(NULL);
+	long long now=now_ms();
 
 	for (n=0; n<WAITS; n++)
 		if (waits[n].fails && waits[n].addr==addr && waits[n].cn==cn) {
-			if (now-waits[n].last>WAIT_FORGET || now<waits[n].last) waits[n].fails=0;
+			if (now-waits[n].last>WAIT_FORGET*MS) waits[n].fails=0;
 			return waits[n].fails ? &waits[n] : NULL;
 		}
 	return NULL;
@@ -125,12 +133,13 @@ static struct wait *wait_find(unsigned int addr,int cn)
 static int wait_left(unsigned int addr,int cn)
 {
 	struct wait *w=wait_find(addr,cn);
-	int len,left;
+	int len;
+	long long left;
 
 	if (!w) return 0;
 	len=w->fails>6 ? WAIT_MAX : 1<<(w->fails-1);
-	left=w->last+len-time(NULL);
-	return left>0 ? left : 0;
+	left=w->last+len*MS-now_ms();
+	return left>0 ? (left+MS-1)/MS : 0;	// rounded up
 }
 
 static int wait_wrong(unsigned int addr,int cn)	// returns the seconds to wait now
@@ -146,7 +155,7 @@ static int wait_wrong(unsigned int addr,int cn)	// returns the seconds to wait n
 		w->addr=addr; w->cn=cn; w->fails=0;
 	}
 	if (w->fails<100) w->fails++;
-	w->last=time(NULL);
+	w->last=now_ms();
 	return wait_left(addr,cn);
 }
 
