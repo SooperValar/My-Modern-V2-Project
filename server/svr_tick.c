@@ -1430,7 +1430,7 @@ void plr_newlogin(int nr)
                 plr_logout(0,nr,LO_KICKED);
                 return;
         }
-        if (!auth_login(nr,1)) return;	// every character has a password (auth.c)
+        if (!auth_login(nr,1)) return;	// a password if the player wants one (auth.c)
 	if ((tmp=cap(0,nr))) {
 		plog(nr,"Reached player cap, returned queue place %d, prio=%d",tmp,player[nr].prio);
 		

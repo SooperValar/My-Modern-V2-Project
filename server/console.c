@@ -383,12 +383,12 @@ static void con_cmd(char *line)
 		out("  %s\n",why);
 		return;
 	}
-	if (!strcmp(w[0],"authreset")) {	// authreset <character number> <its name>: a new login key and a temporary password (the editor makes the .moa)
-		char pass[16],key[72]; int c2=atoi(w[1]);
+	if (!strcmp(w[0],"authreset")) {	// authreset <character number> <its name>: a new login key, no password (the editor makes the .moa)
+		char key[72]; int c2=atoi(w[1]);
 		if (c2<1 || c2>=MAXCHARS || !w[2][0] || strcmp(ch[c2].name,w[2])) { out("  Give the character number and its exact name.\n"); return; }
-		if (!auth_reset(c2,pass,key)) { out("  Not a player character.\n"); return; }
-		out("  AUTH %d %s %s\n",c2,pass,key);
-		memset(pass,0,sizeof(pass)); memset(key,0,sizeof(key));
+		if (!auth_reset(c2,key)) { out("  Not a player character.\n"); return; }
+		out("  AUTH %d %s\n",c2,key);
+		memset(key,0,sizeof(key));
 		return;
 	}
 	if (!strcmp(w[0],"charrestore")) {	// charrestore <backup file>: a deleted character comes back
@@ -549,7 +549,7 @@ static void con_cmd(char *line)
 		    "  wpfound <player> [all|none|<nr>]   the waypoints a player has found; set all, none, or switch one\n"
 		    "  wpuse <player> <x> <y>        try clicking the waypoint piece there\n"
 		    "  charreset <nr> <name>         make an offline player a brand new character (keeps name, password, class, rights)\n"
-		    "  authreset <nr> <name>         new login key and temporary password (use the editor: it makes the .moa)\n"
+		    "  authreset <nr> <name>         new login key, no password (use the editor: it makes the .moa)\n"
 		    "  chardelete <nr> <name>        delete an offline player (a backup goes to .dat/mapedit-backups/deleted)\n"
 		    "  chardeleted / charrestore <file>   list the deleted characters' backups / bring one back\n"
 		    "  shop <player> <merchant tpl> [buy <slot>|sell <bp slot>|page <38/39>|leave]   test a shop\n"

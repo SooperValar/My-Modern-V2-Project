@@ -2,8 +2,9 @@
  *
  * .dat/auth.dat: a 16-byte header, then one 256-byte record a character number.
  *  - The login key (the .moa file) is 256 random bits; only its SHA-256 is kept.
- *  - The password is kept as an Argon2id hash (libsodium's crypto_pwhash_str).
- *  - A character without a record can't log in: the editor's reset gives it a new key and a temporary password.
+ *  - A password is the player's choice (Cody, Dec 27): without one the key alone lets in. It is kept as an Argon2id
+ *    hash (libsodium's crypto_pwhash_str); none = empty.
+ *  - A character without a record can't log in: the editor's reset gives it a new key and no password.
  * Argon2id is slow on purpose, so one worker thread does it and the game goes on meanwhile. The thread touches nothing
  * but its own job. The key is checked first (fast): a stranger without the .moa file never gets as far as Argon2id. */
 
@@ -29,7 +30,6 @@
 #define AUTH_SIZE	(AUTH_HEAD+(size_t)MAXCHARS*sizeof(struct authrec))
 
 #define AF_USED		1
-#define AF_TEMP		2	// a temporary password: has to be changed at the next login
 
 struct authrec {
 	unsigned int flags;
@@ -87,15 +87,16 @@ void auth_clear(int cn)		// a slot gets a new owner, or its character is deleted
 	auth_sync();
 }
 
-static void auth_store(int cn,unsigned char *key,char *pwhash,int flags)
+static void auth_store(int cn,unsigned char *key,char *pwhash)	// pwhash NULL = no password
 {
 	struct authrec *r=REC(cn);
 
 	if (key) crypto_hash_sha256(r->key,key,AUTH_KEYLEN);
-	memcpy(r->pw,pwhash,sizeof(r->pw));
-	r->flags=AF_USED|flags;
+	memset(r->pw,0,sizeof(r->pw));
+	if (pwhash) memcpy(r->pw,pwhash,sizeof(r->pw));
+	r->flags=AF_USED;
 	memset(ch[cn].passwd,0,sizeof(ch[cn].passwd));
-	ch[cn].flags|=CF_PASSWD;
+	if (r->pw[0]) ch[cn].flags|=CF_PASSWD; else ch[cn].flags&=~CF_PASSWD;
 	auth_sync();
 }
 
@@ -159,18 +160,17 @@ static int wait_wrong(unsigned int addr,int cn)	// returns the seconds to wait n
 
 #define JR_OK		0
 #define JR_WRONG	1
-#define JR_NEEDNEW	2	// right, but it was a temporary password and no new one came with it
-#define JR_SAME		3	// the new password is the temporary one again
-#define JR_ERROR	4
+#define JR_ERROR	2
 
 struct job {
 	int state,order;
 	int nr,conn,cn,new;
 	unsigned int addr;
-	int temp;				// the stored password is a temporary one
+	int remove;				// the player wants no password any more
 	int result;
 	char pw[AUTH_PWMAX+1],newpw[AUTH_PWMAX+1];
-	char stored[crypto_pwhash_STRBYTES];	// what is checked against
+	unsigned char key[crypto_hash_sha256_BYTES];	// the character's record when the job began
+	char stored[crypto_pwhash_STRBYTES];	// what is checked against, "" = it has no password
 	char made[crypto_pwhash_STRBYTES];	// the hash to store, "" = none
 };
 
@@ -191,11 +191,8 @@ static void job_run(struct job *j)
 	j->result=JR_OK;
 	if (j->new) hash=j->pw;
 	else {
-		if (crypto_pwhash_str_verify(j->stored,j->pw,strlen(j->pw))) { j->result=JR_WRONG; return; }
-		if (j->newpw[0]) {
-			if (j->temp && !strcmp(j->pw,j->newpw)) { j->result=JR_SAME; return; }
-			hash=j->newpw;
-		} else if (j->temp) { j->result=JR_NEEDNEW; return; }
+		if (j->stored[0] && crypto_pwhash_str_verify(j->stored,j->pw,strlen(j->pw))) { j->result=JR_WRONG; return; }
+		if (j->newpw[0]) hash=j->newpw;
 	}
 	if (hash && make_hash(j->made,hash)) j->result=JR_ERROR;
 }
@@ -277,11 +274,12 @@ void auth_packet(int nr)
 int auth_login(int nr,int new)
 {
 	unsigned char *b=player[nr].authbuf,hash[crypto_hash_sha256_BYTES];
-	int n,free=-1,cn=player[nr].usnr,pwlen=b[1],newlen=b[2],left;
+	int n,free=-1,cn=player[nr].usnr,pwlen=b[1],newlen=b[2],left,remove=0;
 	struct job *j;
 
 	if (player[nr].auth==AUTH_OK) return 1;
 	if (player[nr].auth==AUTH_CHECKING) return 0;
+	if (newlen==AUTH_NOPASS) { remove=!new; newlen=0; }
 
 	if (player[nr].auth_parts!=(1<<AUTH_PARTS)-1 || b[0]!=1 || pwlen>AUTH_PWMAX || newlen>AUTH_PWMAX
 	    || memchr(b+35,0,pwlen) || memchr(b+99,0,newlen)) {
@@ -289,13 +287,15 @@ int auth_login(int nr,int new)
 		auth_refuse(nr,LO_PARAMS,0);
 		return 0;
 	}
-	if (new ? pwlen<AUTH_PWMIN : (newlen && newlen<AUTH_PWMIN)) {
+	if (new ? (pwlen && pwlen<AUTH_PWMIN) : (newlen && newlen<AUTH_PWMIN)) {
 		plog(nr,"Login denied (password too short)");
 		auth_refuse(nr,LO_PWLENGTH,0);
 		return 0;
 	}
-	if (new) cn=0;
-	else {
+	if (new) {
+		cn=0;
+		if (!pwlen) { player[nr].auth=AUTH_OK; goto done; }	// no password
+	} else {
 		if ((left=wait_left(player[nr].addr,cn))) {
 			plog(nr,"Login as %d denied (has to wait %d seconds)",cn,left);
 			auth_refuse(nr,LO_WAIT,left);
@@ -307,6 +307,7 @@ int auth_login(int nr,int new)
 			auth_refuse(nr,LO_PASSWORD,wait_wrong(player[nr].addr,cn));
 			return 0;
 		}
+		if (!REC(cn)->pw[0] && !newlen) { player[nr].auth=AUTH_OK; goto done; }	// it has no password: the key is enough
 	}
 
 	pthread_mutex_lock(&job_lock);
@@ -325,15 +326,16 @@ int auth_login(int nr,int new)
 	memset(j,0,sizeof(*j));
 	j->nr=nr; j->conn=player[nr].conn; j->addr=player[nr].addr; j->cn=cn; j->new=new;
 	memcpy(j->pw,b+35,pwlen); memcpy(j->newpw,b+99,newlen);
-	if (!new) { memcpy(j->stored,REC(cn)->pw,sizeof(j->stored)); j->temp=(REC(cn)->flags&AF_TEMP)!=0; }
+	if (!new) { memcpy(j->key,REC(cn)->key,sizeof(j->key)); memcpy(j->stored,REC(cn)->pw,sizeof(j->stored)); j->remove=remove; }
 	j->order=++job_order;
 	j->state=JS_WAITING;
 	pthread_cond_signal(&job_ready);
 	pthread_mutex_unlock(&job_lock);
 
-	sodium_memzero(player[nr].authbuf,sizeof(player[nr].authbuf));
 	player[nr].auth=AUTH_CHECKING;
-	return 0;
+done:
+	sodium_memzero(player[nr].authbuf,sizeof(player[nr].authbuf));
+	return player[nr].auth==AUTH_OK;
 }
 
 static void auth_done(struct job *j)
@@ -345,7 +347,7 @@ static void auth_done(struct job *j)
 		if (!j->new && j->result==JR_WRONG) wait_wrong(j->addr,cn);
 		return;
 	}
-	if (!j->new && (!auth_has(cn) || memcmp(REC(cn)->pw,j->stored,sizeof(j->stored)))) {	// reset or deleted meanwhile
+	if (!j->new && (!auth_has(cn) || memcmp(REC(cn)->key,j->key,sizeof(j->key)) || memcmp(REC(cn)->pw,j->stored,sizeof(j->stored)))) {	// reset or deleted meanwhile
 		plog(nr,"Login as %d denied (changed while checking)",cn);
 		auth_refuse(nr,LO_PASSWORD,0);
 		return;
@@ -354,19 +356,17 @@ static void auth_done(struct job *j)
 		case JR_OK:
 			if (j->new) memcpy(player[nr].auth_new,j->made,sizeof(j->made));
 			else if (j->made[0]) {
-				auth_store(cn,NULL,j->made,0);
+				auth_store(cn,NULL,j->made);
 				plog(nr,"%s (%d) has a new password",ch[cn].name,cn);
+			} else if (j->remove) {
+				auth_store(cn,NULL,NULL);
+				plog(nr,"%s (%d) has no password any more",ch[cn].name,cn);
 			}
 			player[nr].auth=AUTH_OK;
 			return;
 		case JR_WRONG:
 			plog(nr,"Login as %s denied (password)",ch[cn].name);
 			auth_refuse(nr,LO_PASSWORD,wait_wrong(player[nr].addr,cn));
-			return;
-		case JR_NEEDNEW:
-		case JR_SAME:
-			plog(nr,"Login as %s: has to choose a new password",ch[cn].name);
-			auth_refuse(nr,LO_NEWPASS,0);
 			return;
 		default:
 			plog(nr,"Login failed: no memory to check the password");
@@ -397,7 +397,7 @@ void auth_new_player(int nr,int cn)	// a character was just created: its key, se
 
 	memset(key,0,sizeof(key));
 	randombytes_buf(key,AUTH_KEYLEN);
-	auth_store(cn,key,player[nr].auth_new,0);
+	auth_store(cn,key,player[nr].auth_new[0] ? player[nr].auth_new : NULL);
 	for (n=0; n<3; n++) {
 		buf[0]=SV_KEY; buf[1]=n;
 		memcpy(buf+2,key+n*14,14);
@@ -407,23 +407,17 @@ void auth_new_player(int nr,int cn)	// a character was just created: its key, se
 	sodium_memzero(player[nr].auth_new,sizeof(player[nr].auth_new));
 }
 
-/* the editor's reset: a new key (hex, 65 bytes) and a temporary password (13 bytes) for an existing character */
-int auth_reset(int cn,char *pass,char *key)
+/* the editor's reset: a new key (hex, 65 bytes) and no password for an existing character. Its old .moa is dead. */
+int auth_reset(int cn,char *key)
 {
-	static const char letters[]="abcdefghjkmnpqrstuvwxyz23456789";
 	unsigned char k[AUTH_KEYLEN];
-	char hash[crypto_pwhash_STRBYTES];
-	int n;
 
 	if (cn<1 || cn>=MAXCHARS || ch[cn].used==USE_EMPTY || !(ch[cn].flags&CF_PLAYER)) return 0;
-	for (n=0; n<12; n++) pass[n]=letters[randombytes_uniform(sizeof(letters)-1)];
-	pass[12]=0;
-	if (make_hash(hash,pass)) return 0;
 	randombytes_buf(k,sizeof(k));
-	auth_store(cn,k,hash,AF_TEMP);
+	auth_store(cn,k,NULL);
 	sodium_bin2hex(key,65,k,sizeof(k));
 	sodium_memzero(k,sizeof(k));
-	xlog("AUTHRESET: %s (%d) has a new key and a temporary password",ch[cn].name,cn);
+	xlog("AUTHRESET: %s (%d) has a new key and no password",ch[cn].name,cn);
 	return 1;
 }
 

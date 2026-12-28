@@ -3061,7 +3061,7 @@ int god_restore_player(char *file,char *why,int len)
 		snprintf(renamed,sizeof(renamed),"%s",old);
 	}
 	ch[co]=c;
-	auth_clear(co);			// no key or password: the editor's reset gives new ones
+	auth_clear(co);			// no key or password: the editor's reset gives a new key
 	ch[co].flags&=~CF_PASSWD;
 	ch[co].used=USE_NONACTIVE; ch[co].player=0;
 	for (n=0; n<20; n++) ch[co].worn[n]=rd_item(f,co);
@@ -3073,8 +3073,8 @@ int god_restore_player(char *file,char *why,int len)
 	fclose(f);
 	really_update_char(co);
 	xlog("CHARRESTORE: %s restored as character %d from %s",ch[co].name,co,file);
-	if (renamed[0]) snprintf(why,len,"%s is back as %s (character %d): the name %s is taken. Reset the login to get a new .moa and a temporary password.",renamed,ch[co].name,co,renamed);
-	else snprintf(why,len,"%s is back (character %d). Reset the login to get a new .moa and a temporary password.",ch[co].name,co);
+	if (renamed[0]) snprintf(why,len,"%s is back as %s (character %d): the name %s is taken. Reset the login to get a new .moa.",renamed,ch[co].name,co,renamed);
+	else snprintf(why,len,"%s is back (character %d). Reset the login to get a new .moa.",ch[co].name,co);
 	return 1;
 }
 

@@ -345,8 +345,7 @@ struct cplayer
 #define LO_USURP		13
 #define LO_KICKED		14
 #define LO_WAIT			15	// after wrong passwords; the second number of SV_EXIT is the seconds left
-#define LO_NEWPASS		16	// a temporary password: log in again with a new one
-#define LO_PWLENGTH		17
+#define LO_PWLENGTH		16
 
 #define SPR_INVISIBLE		0
 #define SPR_GENERIC_INT		1
