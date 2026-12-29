@@ -20,7 +20,9 @@ void plr_map_remove(int cn)     // remove character from map
         m=ch[cn].x+ch[cn].y*MAPX;
 
         map[m].ch=0;
-        map[ch[cn].tox+ch[cn].toy*MAPX].to_ch=0;
+        // MyV2: only his own claim: who died in the middle of a step freed the tile somebody else was walking to by then,
+        // and two ended up on it, one of them unseen
+        if (map[ch[cn].tox+ch[cn].toy*MAPX].to_ch==cn) map[ch[cn].tox+ch[cn].toy*MAPX].to_ch=0;
 
         if (ch[cn].light) {
                 do_add_light(ch[cn].x,ch[cn].y,-ch[cn].light);

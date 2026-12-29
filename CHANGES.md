@@ -675,6 +675,12 @@ attributes are the totals, items and spells included, on purpose;
     ranks' belts are mostly for Mercenaries, Templars and Harakim, high ranks' for the advanced classes. Concentrate can
     be on one now. Belts that exist stay as they are.
   - Dates: the 21st, 22nd and 23rd.
+  - Two characters no longer end up on one square, one of them unseen, after somebody dies in the middle of a step.
+  - Shiva keeps relighting the Black Stronghold's candles when a new year of the game begins.
+  - A Ghost Companion understands an order that starts with its name or ends with a mark ("Bob, attack Rat!").
+  - Jefferson, Joe's victim, answers questions about the bronze armor.
+  - The creatures of the Random Dungeon have hitpoints, endurance and mana within their kind's limits, and the level of a dropped
+    Magic, Rare or Epic piece stays within 1 to 20 (each was rolled twice).
 - **The Purple One's weapons give +5 WV, like Skua's** (Dec 8, 22:31; they gave +4): Skua's and the Purple One's
   weapons are a pair (the same protection when used), and the game always said both give +5. The four the original data
   called "Purple's Bronze / Golden / Crystal / Titanium Two-Handed Sword" are now "Purple One's ...". All 15 templates

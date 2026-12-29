@@ -1054,9 +1054,9 @@ int use_crystal_sub(int cn,int in)
                 if (ch[cc].skill[n][2]) ch[cc].skill[n][0]=min(ch[cc].skill[n][2],tmp);
         }
 
-        ch[cc].hp[0]=max(50,min(ch[cc].hp[2],base*5+RANDOM(50)));
-        ch[cc].end[0]=max(50,min(ch[cc].end[2],base*5+RANDOM(50)));
-        ch[cc].mana[0]=max(50,min(ch[cc].mana[2],base*5+RANDOM(50)));
+        tmp=base*5+RANDOM(50); ch[cc].hp[0]=max(50,min(ch[cc].hp[2],tmp));	// (MyV2: rolled once - max and min take their numbers twice)
+        tmp=base*5+RANDOM(50); ch[cc].end[0]=max(50,min(ch[cc].end[2],tmp));
+        tmp=base*5+RANDOM(50); ch[cc].mana[0]=max(50,min(ch[cc].mana[2],tmp));
 
         // calculate experience
         for (z=0; z<5; z++)

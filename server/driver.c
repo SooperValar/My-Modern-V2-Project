@@ -1347,12 +1347,14 @@ int npc_driver_high(int cn)
 
 int shiva_activate_candle(int cn,int in)
 {
+        int today=globs->mdyear*300+globs->mdday;	// MyV2: the year counts too (the days start again at 1 after 299)
+
         if (globs->mdtime>2000) return 0;
-        if (ch[cn].data[0]>=globs->mdday) return 0;
+        if (ch[cn].data[0]>=today) return 0;
 
-        chlog(cn,"Created new candle, time=%d, day=%d, last day=%d",globs->mdtime,globs->mdday,ch[cn].data[0]);
+        chlog(cn,"Created new candle, time=%d, day=%d, last day=%d",globs->mdtime,today,ch[cn].data[0]);
 
-        ch[cn].data[0]=globs->mdday+9;
+        ch[cn].data[0]=today+9;
 
         it[in].active=0;
         if (it[in].light[0]!=it[in].light[1] && it[in].x>0)

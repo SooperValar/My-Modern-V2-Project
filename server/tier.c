@@ -409,7 +409,8 @@ void tier_kill_drop(int cn,int co)
 	if (RANDOM(strong ? 5 : 100)) return;
 
 	rank=points2rank(ch[co].points_tot);
-	level=max(1,min(20,rank+RANDOM(3)-1));
+	level=rank+RANDOM(3)-1;		// (rolled once: max and min take their numbers twice)
+	level=max(1,min(20,level));
 	in=tier_create(tier_pick_template(level,RANDOM(2)),roll_tier(strong),0,level);
 	if (!in) return;
 	if (!god_give_char(in,co)) { it[in].used=USE_EMPTY; return; }

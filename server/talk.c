@@ -6,6 +6,7 @@ All rights reserved.
 
 **************************************************************************/
 
+#define _GNU_SOURCE	// strcasestr
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
@@ -243,9 +244,9 @@ struct know know[]={
 {{"!where","!joe","?house","?",NULL},                   0,      AR_JOE,         64,     "Joe's House is in the middle of Castle Way.",0},
 {{"!danger","?joe","?house","?",NULL},                  25,     AR_JOE,         64,     "It might be wise to assure that Joe will not get any help when you attack him.",0},
 {{"!tell","?joe","?house","?",NULL},                    25,     AR_JOE,         64,     "It might be wise to assure that Joe will not get any help when you attack him.",0},
-{{"!why","?want","?bronze","!armor""?",NULL},           25,     AR_JOE,         64,     "The bronze armor was a gift from my father. Joe stole it.",0},
-{{"!what","?bronze","!armor""?",NULL},                  25,     AR_JOE,         64,     "The bronze armor was a gift from my father. Joe stole it.",0},
-{{"!tell","?bronze","!armor""?",NULL},                  25,     AR_JOE,         64,     "The bronze armor was a gift from my father. Joe stole it.",0},
+{{"!why","?want","?bronze","!armor","?",NULL},           25,     AR_JOE,         64,     "The bronze armor was a gift from my father. Joe stole it.",0},
+{{"!what","?bronze","!armor","?",NULL},                  25,     AR_JOE,         64,     "The bronze armor was a gift from my father. Joe stole it.",0},
+{{"!tell","?bronze","!armor","?",NULL},                  25,     AR_JOE,         64,     "The bronze armor was a gift from my father. Joe stole it.",0},
 
 {{"?black","!stronghold","!coin","?",NULL},             25,     AR_STRONGHOLD,  72,     "Bring me one of the black candles from the Stronghold, and I'll give you the star part of the coin.",0},
 
@@ -563,10 +564,15 @@ void answer_attack(int cn,int co,char *text)
         char name[50];
 
         if (obey(cn,co)) {
+                // MyV2: the order may start with the companion's name ("Bob, attack Rat!") and end with a mark
+                char *at=strcasestr(text,"attack");
+
+                if (at) text=at;
                 while (isalpha(*text)) text++;
                 while (isspace(*text)) text++;
 
                 for (n=0; n<45 && *text; name[n++]=*text++) ;
+                while (n>0 && (isspace(name[n-1]) || strchr("!?.,",name[n-1]))) n--;
                 name[n]=0;
                 if (n<1) return;
 
