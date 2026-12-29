@@ -425,6 +425,33 @@ int god_give_char(int in,int cn)
         return 1;
 }
 
+/* MyV2: like god_give_char, but a player with a full backpack doesn't lose the thing: it goes into the empty hand, else on
+ * the ground beside him. Only for things nobody else has. An item for which there is no place at all is destroyed. */
+int god_receive(int in,int cn)
+{
+        if (!IS_SANEITEM(in) || !IS_LIVINGCHAR(cn)) return 0;
+        if (god_give_char(in,cn)) return 1;
+        if (ch[cn].flags&(CF_PLAYER|CF_USURP)) {
+                if (!ch[cn].citem) {
+                        ch[cn].citem=in;
+                        it[in].x=0;
+                        it[in].y=0;
+                        it[in].carried=cn;
+                        do_char_log(cn,0,"Your backpack is full: the %s is in your hand.\n",it[in].name);
+                        do_update_char(cn);
+                        return 1;
+                }
+                if (god_drop_item_fuzzy(in,ch[cn].x,ch[cn].y)) {
+                        do_char_log(cn,0,"Your backpack is full: the %s is on the ground beside you.\n",it[in].name);
+                        chlog(cn,"No room for %s, dropped at %d,%d",it[in].name,it[in].x,it[in].y);
+                        return 1;
+                }
+        }
+        chlog(cn,"No room for %s (t=%d), destroyed",it[in].name,it[in].temp);
+        it[in].used=USE_EMPTY;
+        return 0;
+}
+
 int god_take_from_char(int in,int cn)
 {
         int n;
@@ -863,12 +890,9 @@ void god_top(int cn)
 {
         do_char_log(cn,1,"Only partially implemented.\n");
 
-        do_char_log(cn,1,"Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
+        do_char_log(cn,1,"Today is the %d%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
                 globs->mdday,
-                (globs->mdday==1 ? "st" : ""),
-                (globs->mdday==2 ? "nd" : ""),
-                (globs->mdday==3 ? "rd" : ""),
-                (globs->mdday>3 ? "th" : ""),
+                day_end(globs->mdday),
                 globs->mdyear,globs->mdtime/3600,(globs->mdtime/60)%60);
 
         show_moon(cn);	// MyV2: Good Moon / Bad Moon
@@ -1218,7 +1242,7 @@ int god_thrall(int cn, char *spec1, char *spec2)
 		}
 	}
 
-	if ((in=ch[ct].citem) && (it[in].flags&IF_LABYDESTROY)) {
+	if (IS_SANEITEM(in=ch[ct].citem) && (it[in].flags&IF_LABYDESTROY)) {
 		it[in].used=0;
 		ch[ct].citem=0;
 	}
@@ -2632,7 +2656,7 @@ void god_add_ban(int cn,int co)
 
 void god_del_ban(int cn,int nr)
 {
-        if (nr>maxban || !ban[nr].addr) {
+        if (nr<0 || nr>=maxban || !ban[nr].addr) {
                 do_char_log(cn,2,"Number out of bounds.\n");
                 return;
         }

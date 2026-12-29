@@ -126,13 +126,18 @@ int spell_race_mod(int power,int kindred,int cn)	// cn: the caster (0 = nobody: 
         return (int)(power*mod);
 }
 
+/* MyV2: co stands where magic doesn't work, so a spell from somebody else doesn't take hold (one's own spells are stopped
+ * in skill_driver). The original asked the map tile for the character's flag, which never said yes. */
+static int no_magic_there(int cn,int co)
+{
+        if (cn==co || !(ch[co].flags&CF_NOMAGIC)) return 0;
+        do_char_log(cn,1,"Magical interference! Your spell does not take hold of %s.\n",ch[co].reference);
+        return 1;
+}
+
 int add_spell(int cn,int in)
 {
         int n,in2,weak=999,weakest=99;
-        int m;
-
-        m=ch[cn].x+ch[cn].y*MAPX;
-        if (map[m].flags&CF_NOMAGIC) return 0;
 
         // overwrite spells if same spell is cast twice and the new spell is more powerfull
         for (n=0; n<20; n++)
@@ -242,6 +247,8 @@ int spell_light(int cn,int co,int power)
 {
         int in;
 
+        if (no_magic_there(cn,co)) return 0;
+
         in=god_create_item(1);
         if (!in) { xlog("god_create_item failed in skill_light"); return 0; }
 
@@ -325,6 +332,8 @@ int spellpower(int cn)
 int spell_protect(int cn,int co,int power)
 {
         int in,tmp;
+
+        if (no_magic_there(cn,co)) return 0;
 
         in=god_create_item(1);
         if (!in) { xlog("god_create_item failed in skill_protect"); return 0; }
@@ -413,6 +422,8 @@ int spell_enhance(int cn,int co,int power)
 {
         int in,tmp;
 
+        if (no_magic_there(cn,co)) return 0;
+
         in=god_create_item(1);
         if (!in) { xlog("god_create_item failed in skill_enhance"); return 0; }
 
@@ -497,6 +508,8 @@ void skill_enhance(int cn)
 int spell_bless(int cn,int co,int power)
 {
         int in,n,tmp;
+
+        if (no_magic_there(cn,co)) return 0;
 
         in=god_create_item(1);
         if (!in) { xlog("god_create_item failed in skill_bless"); return 0; }
@@ -636,6 +649,8 @@ int spell_mshield(int cn,int co,int power)
 {
         int in;
 
+        if (no_magic_there(cn,co)) return 0;
+
         in=god_create_item(1);
         if (!in) { xlog("god_create_item failed in skill_mshield"); return 0; }
 
@@ -750,6 +765,8 @@ void skill_heal(int cn)
 int spell_curse(int cn,int co,int power)
 {
         int in,n;
+
+        if (no_magic_there(cn,co)) return 0;
 
         if (ch[co].flags&CF_IMMORTAL) return 0;
 
@@ -920,12 +937,13 @@ void skill_warcry(cn)
 	
 	xf=max(1,ch[cn].x-10);
 	yf=max(1,ch[cn].y-10);
-	xt=min(MAPX-1,ch[cn].x+10);
-	yt=min(MAPY-1,ch[cn].y+10);
+	xt=min(MAPX-2,ch[cn].x+10);
+	yt=min(MAPY-2,ch[cn].y+10);
 	
-	for (x=xf; x<xt; x++) {
-		for (y=yf; y<yt; y++) {
-			if ((co=map[x+y*MAPX].ch)) {
+	// (MyV2: 10 steps every way - it was 9 to two sides - and without the one who shouts)
+	for (x=xf; x<=xt; x++) {
+		for (y=yf; y<=yt; y++) {
+			if ((co=map[x+y*MAPX].ch) && co!=cn) {
 				if (warcry(cn,co,power)) {
                                         /* CS, 000209: Remember PvP attacks */
                                         remember_pvp(cn,co);
@@ -1285,6 +1303,8 @@ void skill_recall(int cn)
 int spell_stun(int cn,int co,int power)
 {
         int in;
+
+        if (no_magic_there(cn,co)) return 0;
 
         if (ch[co].flags&CF_IMMORTAL) return 0;
 

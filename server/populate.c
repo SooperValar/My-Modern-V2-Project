@@ -226,13 +226,35 @@ int pop_create_bonus(int cn,int chance)
 
 }
 
+/* MyV2: a rainbow belt is made for one class: it only gets skills that class can have, and asks no more than it can reach
+ * (the original mixed any skills, so many belts were partly useless to everybody). The low ranks' belts are mostly for the
+ * first classes, the high ranks' mostly for the advanced ones. */
+static int belt_class(int rank)
+{
+	static int base[3]={2,3,4},adv[5]={13,544,545,546,547};
+
+	if (RANDOM(100)<5+90*(rank-1)/(RANKS-2)) return adv[RANDOM(5)];
+	return base[RANDOM(3)];
+}
+
+/* the skill behind each number of the belt's switch below (-1: attributes, hitpoints... that everybody has) */
+static int belt_skill(int k)
+{
+	static int sk[40]={-1,-1,-1,-1,-1,-1,-1,-1,-1,SK_WARCRY,SK_HAND,SK_SWORD,SK_DAGGER,SK_TWOHAND,SK_LOCK,SK_STEALTH,
+		SK_PERCEPT,SK_MSHIELD,SK_BARTER,SK_REPAIR,SK_LIGHT,SK_RECALL,SK_PROTECT,SK_ENHANCE,SK_STUN,SK_CURSE,SK_BLESS,
+		SK_IDENT,SK_RESIST,SK_BLAST,SK_DISPEL,SK_HEAL,SK_GHOST,SK_REGEN,SK_REST,SK_MEDIT,SK_SENSE,SK_IMMUN,SK_SURROUND,
+		SK_CONCEN};
+
+	return sk[k];
+}
+
 /*	Added by SoulHunter  04.04.2000	*/
 int pop_create_bonus_belt(int cn)
 {
 	int n = 1106;	// value to store id-number of created belt
 			// at start it contains template of 'rainbow_belt'
 	int i,j;
-	int rank, skill_value, skill_number;
+	int rank, skill_value, skill_number, cls;
 
 
 //	item will be created with chance 1 from 10000
@@ -265,6 +287,7 @@ int pop_create_bonus_belt(int cn)
 		chlog(cn,", with rank %d, got %s (t=%d)",rank, it[n].name,it[n].temp);
 	}
 	
+	cls=belt_class(rank);
       j = RANDOM(rank);	// how many skills will be in belt?
 	if(j==0) j=1;		//
 	it[n].power += 5*j;	// counting power of item, *remind* power = 10 in template
@@ -272,7 +295,9 @@ int pop_create_bonus_belt(int cn)
 	// here we decide which skills will be in belt, not more than rank
 	for(i=0; i < j; i++)
 	{
-		skill_number = RANDOM(39); // which skill it will be
+		// which skill it will be: one its class can have (was RANDOM(39), any skill but Concentrate)
+		do skill_number = RANDOM(40);
+		while (belt_skill(skill_number)>=0 && !ch_temp[cls].skill[belt_skill(skill_number)][2]);
 		skill_value = RANDOM(rank);	// with that value of skill
 		skill_value = skill_value >> 1;	// divide it by 2, cause it cant be more than 12 (max_rank/2)
 		if(skill_value == 0) skill_value = 1; // and cant be zero
@@ -546,6 +571,15 @@ int pop_create_bonus_belt(int cn)
 			break;
 		}
 	}
+
+	// never more than its class can reach
+#define BELT_CAP(a,b)	if ((a)>(b)) (a)=(b)
+	for (i=0; i<5; i++) BELT_CAP(it[n].attrib[i][2],ch_temp[cls].attrib[i][2]);
+	for (i=0; i<50; i++) BELT_CAP(it[n].skill[i][2],ch_temp[cls].skill[i][2]);
+	BELT_CAP(it[n].hp[2],ch_temp[cls].hp[2]);
+	BELT_CAP(it[n].end[2],ch_temp[cls].end[2]);
+	BELT_CAP(it[n].mana[2],ch_temp[cls].mana[2]);
+#undef BELT_CAP
 
 	return n;
 

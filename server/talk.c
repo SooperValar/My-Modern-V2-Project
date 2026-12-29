@@ -717,12 +717,9 @@ void answer_where(int cn,int co)
 
 void answer_time(int cn,int co)
 {
-        do_sayx(cn,"Today is the %d%s%s%s%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
+        do_sayx(cn,"Today is the %d%s day of the Year %d. It is %d:%02d Astonian Standard Time.\n",
                 globs->mdday,
-                (globs->mdday==1 ? "st" : ""),
-                (globs->mdday==2 ? "nd" : ""),
-                (globs->mdday==3 ? "rd" : ""),
-                (globs->mdday>3 ? "th" : ""),
+                day_end(globs->mdday),
                 globs->mdyear,globs->mdtime/3600,(globs->mdtime/60)%60);
 }
 
@@ -774,9 +771,14 @@ void answer_buyhealth(int cn,int co)
         pts=stronghold_points(co);
         if (pts<6) { do_sayx(cn,"But you don't have enough points to spend, %s!",ch[co].name); return; }
 
-        ch[co].data[41]+=6;
         in=god_create_item(101);
-        god_give_char(in,co);
+        if (!in) return;
+        if (!god_give_char(in,co)) {	// MyV2: no room, no points
+                it[in].used=USE_EMPTY;
+                do_sayx(cn,"Your backpack is full, %s. Make some room first.",ch[co].name);
+                return;
+        }
+        ch[co].data[41]+=6;
 
         do_sayx(cn,"There you are, %s. A healing potion. Thank you for your help!",ch[co].name);
         chlog(co,"bought healing potion from cityguard");
@@ -789,9 +791,14 @@ void answer_buymana(int cn,int co)
         pts=stronghold_points(co);
         if (pts<9) { do_sayx(cn,"But you don't have enough points to spend, %s!",ch[co].name); return; }
 
-        ch[co].data[41]+=9;
         in=god_create_item(102);
-        god_give_char(in,co);
+        if (!in) return;
+        if (!god_give_char(in,co)) {	// MyV2: no room, no points
+                it[in].used=USE_EMPTY;
+                do_sayx(cn,"Your backpack is full, %s. Make some room first.",ch[co].name);
+                return;
+        }
+        ch[co].data[41]+=9;
 
         do_sayx(cn,"There you are, %s. A mana potion. Thank you for your help!",ch[co].name);
         chlog(co,"bought mana potion from cityguard");

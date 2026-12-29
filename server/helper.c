@@ -1292,6 +1292,13 @@ int use_soulstone(int cn,int in)
 	}
 }
 
+/* the ending of a date: 1st, 2nd, 3rd, 4th, 11th, 21st... */
+char *day_end(int n)
+{
+	if (n%100>=11 && n%100<=13) return "th";
+	return n%10==1 ? "st" : n%10==2 ? "nd" : n%10==3 ? "rd" : "th";
+}
+
 int load_mod(void)
 {
 	int handle,len;
@@ -1300,6 +1307,7 @@ int load_mod(void)
 	handle=open("mod.txt",O_RDONLY);
 	if (handle!=-1) {
 		len=read(handle,mod,130);
+		if (len<0) len=0;
 		mod[len]=0;
 		close(handle);
 	} else strcpy(mod,"Live long and prosper!");

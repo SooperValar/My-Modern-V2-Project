@@ -657,6 +657,24 @@ attributes are the totals, items and spells included, on purpose;
   follower) kills a kind of monster you have never killed, you get "You just killed your first ..." and its exp
   (25 x the monster's score), as if you had killed it (`first_kill`, svr_do.c). Before, only the killing blow counted.
   The kill's normal exp still goes to the ghost. Not in the arena.
+- **Old faults of the original game** (several found through [openMerc](https://github.com/dylanyaga/openMerc), Dylan Yaga's
+  version of the same original; fixed in our own code):
+  - Gold on the mouse cursor counts as gold when you die (it goes into the grave with your purse), and a ring blank used
+    with it says "What do you want to do with it?".
+  - **Full backpack:** what somebody hands back or gives you goes into your empty hand, else on the ground beside you
+    (`god_receive`, svr_god.c). The Cityguard keeps your points when there is no room for the potion. What you can't take
+    from a grave stays in it. Somebody who can't carry any more doesn't take your gift.
+  - **No room for a grave:** the mist stays until one fits, at most two minutes, then the nearest free tile up to 15 steps
+    away is used. A player's things are never destroyed for want of room.
+  - Health comes back as soon as you leave a campfire.
+  - A spell cast on somebody else who stands where magic doesn't work doesn't take hold.
+  - Sense Magic notices belts. All ten places of `#ignore` and `#iignore` work. A Warcry reaches 10 steps every way (it was 9
+    to two sides) and no longer counts yourself. A call for help reaches the three nearest helpers.
+  - NPCs without greeting lines of their own greet everybody again after five minutes, not only the last one they met.
+  - **Rainbow Belts** are made for one class: only skills that class can have, and no requirement above its maximum. Low
+    ranks' belts are mostly for Mercenaries, Templars and Harakim, high ranks' for the advanced classes. Concentrate can
+    be on one now. Belts that exist stay as they are.
+  - Dates: the 21st, 22nd and 23rd.
 - **The Purple One's weapons give +5 WV, like Skua's** (Dec 8, 22:31; they gave +4): Skua's and the Purple One's
   weapons are a pair (the same protection when used), and the game always said both give +5. The four the original data
   called "Purple's Bronze / Golden / Crystal / Titanium Two-Handed Sword" are now "Purple One's ...". All 15 templates

@@ -1084,7 +1084,7 @@ void plr_cmd_stat(int nr)
         n=*(unsigned short*)(player[nr].inbuf+1);
         v=*(unsigned short*)(player[nr].inbuf+3);
 
-        if (n<0 || n>107) return;
+        if (n<0 || n>=8+MAXSKILL) return;	// MyV2: was 107, past the skill table
         if (v<0 || v>99) return;        // sanity checks
 
         if (n<5) while (v--) do_raise_attrib(cn,n);
@@ -1105,7 +1105,7 @@ void plr_cmd_skill(int nr)
         n=*(unsigned int*)(player[nr].inbuf+1);
         co=*(unsigned int*)(player[nr].inbuf+5);
 
-        if (n<0 || n>99) return;        // sanity checks
+        if (n<0 || n>=MAXSKILL) return;        // sanity checks (MyV2: was 99)
         if (co<0 || co>=MAXCHARS) return;
         if (!ch[cn].skill[n][0]) return;
 
@@ -1312,7 +1312,7 @@ void plr_cmd_ctick(int nr)
 	player[nr].lasttick=globs->ticker;
 }
 
-static unsigned int clcmd[255];
+static unsigned int clcmd[256];
 
 void cl_list(void)
 {

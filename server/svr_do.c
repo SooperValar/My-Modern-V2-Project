@@ -199,8 +199,8 @@ void do_npc_shout(int cn,int type,int dat1,int dat2,int dat3,int dat4)
                                 } else if (dist<best[1]) {
                                         best[2]=best[1]; bestn[2]=bestn[1];
                                         best[1]=dist; bestn[1]=co;
-                                } else if (dist<best[3]) {
-                                        best[3]=dist; bestn[3]=co;
+                                } else if (dist<best[2]) {
+                                        best[2]=dist; bestn[2]=co;
                                 }
                         }
                 }
@@ -461,11 +461,11 @@ int do_is_ignore(int cn,int co,int flag)
         int n;
 
         if (!flag)
-                for (n=30; n<39; n++)
+                for (n=30; n<40; n++)
                         if (ch[co].data[n]==cn) return 1;
 
 
-        for (n=50; n<59; n++)
+        for (n=50; n<60; n++)
                 if (ch[co].data[n]==cn) return 1;
 
         return 0;
@@ -3417,8 +3417,8 @@ void do_ransack_corpse(int cn, int co, char *msg)
                         do_char_log(cn, 0, msg, "a magical potion");
                         continue;
                 }
-				if ((it[in].placement&0x00) && ch[cn].skill[SK_SENSE][5] > RANDOM(200)) {
-						do_char_log(cn, 0, msg, " a magical belt");
+				if ((it[in].placement&PL_BELT) && ch[cn].skill[SK_SENSE][5] > RANDOM(200)) {
+						do_char_log(cn, 0, msg, "a magical belt");
 						continue;
 				}
         }
@@ -3438,6 +3438,12 @@ void do_char_killed(int cn,int co)
 {
         int n,in,x,y,temp=0,m,tmp,wimp,cc=0,fn,r1,r2,pvp=0,pm;
         unsigned long long mf;
+
+        // MyV2: gold on the mouse cursor goes back into the purse first (below, what is on the cursor is taken for an item)
+        if (ch[co].citem&0x80000000) {
+                ch[co].gold+=ch[co].citem&0x7fffffff;
+                ch[co].citem=0;
+        }
 
         do_notify_char(co,NT_DIED,cn,0,0,0);
 
@@ -4408,7 +4414,11 @@ void do_give(int cn,int co)
                         ch[cn].citem=0;
                         do_char_log(cn,1,"You give %s to %s.\n",
                                 it[in].name,ch[co].name);
-                } else ch[cn].misc_action=DR_IDLE;
+                } else {	// no room: nothing was given, so nobody is told of a gift
+                        do_char_log(cn,0,"%s can't carry any more.\n",ch[co].name);
+                        ch[cn].misc_action=DR_IDLE;
+                        return;
+                }
         } else {
                 ch[cn].citem=0;
                 ch[co].citem=in;
@@ -4418,6 +4428,7 @@ void do_give(int cn,int co)
 
                 do_char_log(cn,1,"You give %s to %s.\n",it[in].name,ch[co].name);
         }
+        if (ch[cn].flags&(CF_PLAYER|CF_USURP)) ch[cn].misc_action=DR_IDLE;	// MyV2: what is handed back isn't given again
         do_notify_char(co,NT_GIVE,cn,in,0,0);
 }
 
@@ -5352,8 +5363,11 @@ static void do_grave_char(int cn,int co,int nr)
                         if (god_give_char(in,cn)) {
                                 chlog(cn,"Took %s",it[in].name);
                                 do_char_log(cn,1,"You took a %s.\n",it[in].reference);
-                        } else {
-                                god_give_char(in,co);
+                        } else {	// back where it was (the grave's backpack may be full as well)
+                                if (nr<INVSLOTS) INV(co,nr)=in;
+                                else if (nr<INVSLOTS+20) ch[co].worn[nr-INVSLOTS]=in;
+                                else ch[co].citem=in;
+                                it[in].carried=co;
                                 do_char_log(cn,0,"You cannot take the %s because your inventory is full.\n",it[in].reference);
                         }
                 }
@@ -6042,7 +6056,7 @@ void do_look_char(int cn,int co,int godflag,int autoflag,int lootflag)
 
                 buf[0]=SV_LOOK6;
                 buf[1]=worn0+20;
-                if ((in=ch[co].citem)!=0 && body) {
+                if (IS_SANEITEM(in=ch[co].citem) && body) {
                         spr=it[in].sprite[0];
                         pr=0;
                 } else { spr=pr=0; }

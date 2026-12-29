@@ -156,6 +156,8 @@ int god_drop_item(int nr,int x,int y);
 int god_drop_item_fuzzy(int nr,int x,int y);
 int god_drop_item_destroy_target(int nr,int x,int y);
 int god_give_char(int in,int cn);
+int god_receive(int in,int cn);
+char *day_end(int n);
 void do_trash(int cn);
 void do_trash_char(int cn,int n);
 void do_spellup(int cn,char *name,char *pw);

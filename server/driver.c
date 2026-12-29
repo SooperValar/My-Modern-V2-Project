@@ -524,7 +524,7 @@ int npc_give(int cn,int co,int in,int money)
                                 if (rk<0) do_sayx(cn,"You are not ready for this yet, %s. Come back when you are a %s.",ch[co].name,rank_name[lo]);
                                 else do_sayx(cn,"This task is not for one of your rank, %s.",ch[co].name);
                                 god_take_from_char(in,cn);
-                                god_give_char(in,co);
+                                god_receive(in,co);
                                 do_char_log(co,1,"%s did not accept the %s.\n",ch[cn].reference,it[in].name);
                                 return 0;
                         }
@@ -533,7 +533,7 @@ int npc_give(int cn,int co,int in,int money)
                 if (!teach && talk_quest_maxed(qt,co)) {
                         do_sayx(cn,"Thank you, %s, but I don't need any more of those.",ch[co].name);
                         god_take_from_char(in,cn);
-                        god_give_char(in,co);
+                        god_receive(in,co);
                         do_char_log(co,1,"%s did not accept the %s.\n",ch[cn].reference,it[in].name);
                         return 0;
                 }
@@ -559,7 +559,7 @@ int npc_give(int cn,int co,int in,int money)
                         if (IS_PLAYER(co) && !ch[co].skill[nr][2]) {
                                 do_sayx(cn,"I cannot teach %s to one of your kind, %s.",skilltab[nr].name,ch[co].name);
                                 god_take_from_char(in,cn);
-                                god_give_char(in,co);
+                                god_receive(in,co);
                                 do_char_log(co,1,"%s did not accept the %s.\n",ch[cn].reference,it[in].name);
                                 return 0;
                         }
@@ -567,7 +567,7 @@ int npc_give(int cn,int co,int in,int money)
                         if (ch[co].skill[nr][0]) {
                                 do_sayx(cn,"But you already know %s, %s!",skilltab[nr].name,ch[co].name);
                                 god_take_from_char(in,cn);
-                                god_give_char(in,co);
+                                god_receive(in,co);
                                 do_char_log(co,1,"%s did not accept the %s.\n",ch[cn].reference,it[in].name);
                         } else {
                                 ch[co].skill[nr][0]=1;
@@ -598,14 +598,14 @@ int npc_give(int cn,int co,int in,int money)
                                 god_take_from_char(in,cn);
                                 it[in].used=USE_EMPTY;
                                 in=god_create_item(nr);
-                                god_give_char(in,co);
+                                god_receive(in,co);
                         }
                 } else if ((nr=quest_class_item(qt,co,ch_temp[qt].data[66],0))!=0) {	// (class rewards: its item)
                         do_sayx(cn,"Here is your %s in exchange.",it_temp[nr].reference);
                         god_take_from_char(in,cn);
                         it[in].used=USE_EMPTY;
                         in=god_create_item(nr);
-                        god_give_char(in,co);
+                        god_receive(in,co);
                 }
 
                 /* special for riddle givers */
@@ -619,12 +619,12 @@ int npc_give(int cn,int co,int in,int money)
                         if ((guesser[idx] != 0) && (guesser[idx] != co)) {
                                 do_sayx(cn, "I'm still riddling %s; please come back later!\n", ch[guesser[idx]].name);
                                 god_take_from_char(in,cn);
-                                god_give_char(in,co);
+                                god_receive(in,co);
                                 return 0;
                         }
 
                         /* ok to destroy the gift now */
-                        god_take_from_char(in,co);
+                        god_take_from_char(in,cn);	// (MyV2: was co, so the riddler kept a used-up item in the hand)
                         it[in].used=USE_EMPTY;
                         /* Select and ask a riddle */
                         lab9_pose_riddle(cn, co);
@@ -638,7 +638,7 @@ int npc_give(int cn,int co,int in,int money)
                 ch[cn].gold-=money;
         } else {
                 god_take_from_char(in,cn);
-                god_give_char(in,co);
+                god_receive(in,co);
                 do_char_log(co,1,"%s did not accept the %s.\n",ch[cn].reference,it[in].name);
         }
 
@@ -989,6 +989,7 @@ int npc_try_spell(int cn,int co,int spell)
         if (ch[cn].flags&CF_NOMAGIC) return 0;
         if (ch[co].used!=USE_ACTIVE) return 0;
         if (ch[co].flags&CF_BODY) return 0;
+        if (cn!=co && (ch[co].flags&CF_NOMAGIC) && spell!=SK_HEAL && spell!=SK_BLAST) return 0;	// MyV2: it wouldn't take hold there
 
 	if (!ch[cn].skill[spell][0]) // we don't know this spell
                 return 0;
@@ -1775,7 +1776,7 @@ void npc_driver_low(int cn)
 
         // reset talked-to list
         if (ch[cn].data[67]+(TICKS*60*5)<globs->ticker) {
-                if (ch[cn].data[37]) for (n=37; n<41; n++) ch[cn].data[37]=1;   // hope we never have a character nr 1!
+                if (ch[cn].data[37]) for (n=37; n<41; n++) ch[cn].data[n]=1;   // hope we never have a character nr 1!
                 ch[cn].data[67]=globs->ticker;
         }
 

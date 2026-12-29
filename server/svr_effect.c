@@ -26,6 +26,21 @@ int is_beam(int in)
 }
 
 
+/* the nearest tile up to 15 steps from m where a grave can stand, 0 = none */
+static int far_grave(int m)
+{
+	int r,x,y,x0=m%MAPX,y0=m/MAPX;
+
+	for (r=3; r<=15; r++)
+		for (y=y0-r; y<=y0+r; y++)
+			for (x=x0-r; x<=x0+r; x++) {
+				if (abs(x-x0)!=r && abs(y-y0)!=r) continue;
+				if (x<1 || y<1 || x>MAPX-2 || y>MAPY-2) continue;
+				if (can_drop(x+y*MAPX)) return x+y*MAPX;
+			}
+	return 0;
+}
+
 void effect_tick(void)
 {
 	int n,cnt=0,in,m,co,fn,cn,in2,flag,z;
@@ -66,7 +81,7 @@ void effect_tick(void)
 				map[m].flags|=((unsigned long long)fx[n].duration)<<40;
 
 				if (fx[n].duration==9) {
-					plr_map_remove(fx[n].data[2]);
+					if (!fx[n].data[4]) plr_map_remove(fx[n].data[2]);	// (only once: data[4] counts the wait for room)
 
 					if (can_drop(m)) ;
 					else if (can_drop(m+1)) m+=1;
@@ -93,6 +108,13 @@ void effect_tick(void)
 					else if (can_drop(m+2-2*MAPX)) m+=2-2*MAPX;
 					else if (can_drop(m-2+2*MAPX)) m+=-2+2*MAPX;
 					else if (can_drop(m-2-2*MAPX)) m+=-2-2*MAPX;
+					else if (ch[fx[n].data[2]].data[99] && ++fx[n].data[4]<TICKS*60*2) {
+						// MyV2: a player's things are never destroyed for want of room: the mist stays until
+						// a grave fits (up to two minutes, then the nearest free tile further away will do)
+						fx[n].duration=8;
+						continue;
+					}
+					else if (ch[fx[n].data[2]].data[99] && (z=far_grave(m))) m=z;
 					else {
 						int temp;
 
@@ -165,14 +187,11 @@ void effect_tick(void)
 				it[in].data[0]=co;
 				if (ch[co].data[99]) it[in].max_age[0]*=4;
 
-				sprintf(it[in].description,"Here rests %s, killed by %s on the %d%s%s%s%s day of the Year %d.",
+				sprintf(it[in].description,"Here rests %s, killed by %s on the %d%s day of the Year %d.",
 					ch[co].reference,
 					fx[n].data[3] ? ch[fx[n].data[3]].reference : "unknown causes",
 					globs->mdday,
-					(globs->mdday==1 ? "st" : ""),
-					(globs->mdday==2 ? "nd" : ""),
-					(globs->mdday==3 ? "rd" : ""),
-					(globs->mdday>3 ? "th" : ""),
+					day_end(globs->mdday),
 					globs->mdyear);
 				god_drop_item(in,fx[n].data[0],fx[n].data[1]);
 				ch[co].x=it[in].x;
@@ -351,6 +370,7 @@ int fx_add_effect(int type,int duration,int d1,int d2,int d3)
 	fx[n].data[0]=d1;
 	fx[n].data[1]=d2;
 	fx[n].data[2]=d3;
+	for (int k=3; k<10; k++) fx[n].data[k]=0;	// MyV2: nothing left over from the last effect in this slot
 
 	return n;
 }

@@ -1619,6 +1619,7 @@ int build_ring(int cn,int in)
         t1=it[in].temp;
 
         in2=ch[cn].citem;
+        if (in2&0x80000000) { do_char_log(cn,0,"What do you want to do with it?\n"); return 0; }	// MyV2: gold on the cursor
         if (!in2) t2=0;
         else t2=it[in2].temp;
 
@@ -4195,6 +4196,7 @@ void step_firefloor_remove(int cn,int in)
 	
 	it[in2].used=USE_EMPTY;
 	ch[cn].spell[n]=0;
+	do_update_char(cn);	// MyV2: else health stayed blocked until something else changed
 }
 
 int step_driver(int cn,int in)
