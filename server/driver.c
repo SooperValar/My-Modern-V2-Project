@@ -1649,7 +1649,7 @@ void npc_driver_low(int cn)
         for (n=32; n<36; n++) { // activate light, medium prio
                 if ((m=ch[cn].data[n])!=0 && m<MAPX*MAPY) {
                         in=map[m].it;
-                        if (in && !it[in].active) {
+                        if (in && !it[in].active && (it[in].flags&IF_USE)) {	// MyV2: fire bowls and such always burn, there is nothing to light
                                 ch[cn].misc_action=DR_USE;
                                 ch[cn].misc_target1=m%MAPX;
                                 ch[cn].misc_target2=m/MAPX;
