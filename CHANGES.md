@@ -855,7 +855,11 @@ Thirty new looks for creatures that used to share a recoloured body, drawn with 
 The second area of the quest plan: Master Sergeant to First Sergeant, south of the east road.
 - **The trail**: from the east road at 533,652 south across the field to the quarry's mouth. **Brann**, the foreman, waits there by his shed (no monsters around it).
 - **The pit** (zone "Old Quarry", 576,640 - 642,712): an oval quarry floor of dusty stone inside a rim of rock walls, with rock outcrops, stacks of cut stone and a fire in the middle. 10 **Quarry Golems** (Master Sergeant) and the **Prime Golem** (First Sergeant; carries the Foreman's Seal).
-- **The Deep Grolm Caves** (zone, 616,713 - 644,744): a dark cave at the pit's far end, reached by a passage, lit by four torches. 7 **Deep Grolms** (First Sergeant) and the **Deep Grolm Chieftain** (Sergeant Major; carries his stone axe).
+- **The Deep Quarry** (zone, x 577-653, y 707-796; one cave until Dec 30): six dark caves at the pit's far end with green lights: the entry cave, the cut
+  face, the flooded shaft (a dead end with the exploration point), the old workings, a side pocket (these form a loop) and the Chieftain's den at the far end.
+  13 **Deep Grolms** (First Sergeant), two of them guarding the **Deep Grolm Chieftain** (Sergeant Major; carries his stone axe); placed with the
+  server's sight rule, so that a careful player is noticed by one or two at a time. Area clear 16,000 exp. Built with
+  `tools/world/bigger_areas_2/build_quarry2.py` (`quarry.json` has the shapes and spots).
 - **New monster looks, recoloured from the game's own animated monsters** (every frame, all directions; `tools/sprites/recolor_creature.py`): the Deep Grolm is the Grolm in cave slate (42100+). The Quarry Golems (41000+) and the Prime Golem have been stacked from rough sandstone since Dec 29.
 - **A chain quest, "The Old Quarry"** (journal quest 4, from Brann, once per character; numbers from the Quest Planner sheet), in two parts:
   - the **Foreman's Seal** from the Prime Golem -> **Quarryman's Amulet** (+20 endurance, Master Sergeant), 6,000 exp, 300G. Brann turns away players below Master Sergeant.

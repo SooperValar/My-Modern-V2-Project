@@ -176,71 +176,72 @@ Shown by `/who`, by NPCs when asked where you are, and in server logs. A spot in
 | 166 | Harlan's Hideout | 525,726 | 545,738 | "in the Harlan's Hideout" |
 | 167 | Bandit Cave | 806,100 | 813,107 | "in the Bandit Cave" |
 | 168 | Old Quarry | 585,633 | 632,706 | "in the Old Quarry" |
-| 169 | Deep Quarry | 618,707 | 641,737 | "in the Deep Quarry" |
-| 170 | Deep Forest | 411,531 | 453,580 | "in the Deep Forest" |
-| 171 | Deep Forest | 411,581 | 479,599 | "in the Deep Forest" |
-| 172 | Dire Wolves Den | 411,531 | 422,564 | "in the Dire Wolves Den" |
-| 173 | Dire Wolves Den | 423,531 | 435,559 | "in the Dire Wolves Den" |
-| 174 | Dire Wolves Den | 436,531 | 453,551 | "in the Dire Wolves Den" |
-| 175 | Wolfwood Forest | 411,600 | 497,731 | "in the Wolfwood Forest" |
-| 176 | Eastern Woods | 498,600 | 572,748 | "in the Eastern Woods" |
-| 177 | Eastern Woods | 573,633 | 584,674 | "in the Eastern Woods" |
-| 178 | Eastern Woods | 573,600 | 574,632 | "in the Eastern Woods" |
-| 179 | Eastern Woods | 498,599 | 574,599 | "in the Eastern Woods" |
-| 180 | Fenwatch | 424,770 | 476,834 | "in Fenwatch" |
-| 181 | Fenwatch Marsh | 406,732 | 494,769 | "in the Fenwatch Marsh" |
-| 182 | Fenwatch Marsh | 406,835 | 494,852 | "in the Fenwatch Marsh" |
-| 183 | Fenwatch Marsh | 406,770 | 423,834 | "in the Fenwatch Marsh" |
-| 184 | Fenwatch Marsh | 477,770 | 494,834 | "in the Fenwatch Marsh" |
-| 185 | Sunken Temple | 504,868 | 574,992 | "in the Sunken Temple" |
-| 186 | Sunken Village | 417,853 | 504,1006 | "in the Sunken Village" |
-| 187 | Bog | 356,874 | 416,994 | "in the Bog" |
-| 188 | King's Barrow | 307,797 | 329,823 | "in the King's Barrow" |
-| 189 | Scribe's Barrow | 327,767 | 341,783 | "in the Scribe's Barrow" |
-| 190 | Barrow Hills | 299,758 | 403,862 | "in the Barrow Hills" |
-| 191 | Hatchery | 511,761 | 567,789 | "in the Hatchery" |
-| 192 | Hatchery | 539,790 | 542,791 | "in the Hatchery" |
-| 193 | Broodmother's Nest | 512,762 | 527,774 | "in the Broodmother's Nest" |
-| 194 | Archmage's Grotto | 565,832 | 592,853 | "in the Archmage's Grotto" |
-| 195 | Lizard Hatcheries | 495,757 | 595,860 | "in the Lizard Hatcheries" |
-| 196 | Watch Barracks | 657,786 | 666,798 | "in the Watch Barracks" |
-| 197 | Granite Hearth | 656,816 | 667,828 | "in the Granite Hearth" |
-| 198 | Hagar's Forge | 671,779 | 679,788 | "in Hagar's Forge" |
-| 199 | Varo's Temple | 662,832 | 677,840 | "in Varo's Temple" |
-| 200 | Trader's House | 692,779 | 699,787 | "in Trader's House" |
-| 201 | Stonehold | 650,775 | 715,845 | "in Stonehold" |
-| 202 | Stonehold Pass | 596,797 | 649,818 | "in the Stonehold Pass" |
-| 203 | Automaton Foundry | 659,670 | 715,765 | "in the Automaton Foundry" |
-| 204 | Foundry Hall | 663,695 | 707,731 | "in the Foundry Hall" |
-| 205 | Casting Pit | 676,673 | 693,694 | "in the Casting Pit" |
-| 206 | Forgemaster's Forge | 708,719 | 718,730 | "in Forgemaster's Forge" |
-| 207 | Heron Inn | 429,774 | 441,787 | "in Heron Inn" |
-| 208 | Heron Inn | 427,775 | 428,780 | "in Heron Inn" |
-| 209 | Bounty Office | 432,790 | 440,797 | "in the Bounty Office" |
-| 210 | General Store of Fenwatch | 454,775 | 462,783 | "in the General Store of Fenwatch" |
-| 211 | Smithy of Fenwatch | 454,787 | 462,793 | "in the Smithy of Fenwatch" |
-| 212 | Smithy of Fenwatch | 456,794 | 462,795 | "in the Smithy of Fenwatch" |
-| 213 | Rook's House | 466,774 | 473,781 | "in Rook's House" |
-| 214 | Joss's Cottage | 459,805 | 466,812 | "in Joss's Cottage" |
-| 215 | Fenwatch Chapel | 428,806 | 440,818 | "in Fenwatch Chapel" |
-| 216 | Reeves Hall | 428,821 | 439,831 | "in the Reeves Hall" |
-| 217 | Courtyard | 665,732 | 714,764 | "in the Courtyard" |
-| 218 | Ashen Fields | 725,690 | 815,787 | "in the Ashen Fields" |
-| 219 | Ashra's Hollow | 741,689 | 756,704 | "in Ashra's Hollow" |
-| 220 | Ember Cavern | 793,691 | 815,713 | "in the Ember Cavern" |
-| 221 | Smoking Steps | 788,720 | 800,732 | "in the Smoking Steps" |
-| 222 | Bastion Road | 726,828 | 834,844 | "in the Bastion Road" |
-| 223 | Gargoyle Spires | 724,845 | 812,940 | "in the Gargoyle Spires" |
-| 224 | Broken Causeway | 753,880 | 775,937 | "in the Broken Causeway" |
-| 225 | Bell Spire | 730,920 | 744,934 | "in the Bell Spire" |
-| 226 | Shrike's Eyrie | 789,921 | 805,937 | "in Shrike's Eyrie" |
-| 227 | Monastery of the Still Hand | 608,855 | 698,950 | "in the Monastery of the Still Hand" |
-| 228 | Pilgrims' Stair | 634,855 | 661,887 | "in Pilgrims' Stair" |
-| 229 | Cloister | 642,888 | 672,920 | "in the Cloister" |
-| 230 | Training Yard | 610,860 | 628,884 | "in the Training Yard" |
-| 231 | Hall of the Silent Hand | 609,918 | 622,946 | "in the Hall of the Silent Hand" |
-| 232 | Burial Terrace | 680,861 | 696,885 | "in the Burial Terrace" |
-| 233 | Still Pond | 679,895 | 695,915 | "in the Still Pond" |
-| 234 | Abbot's Sanctum | 684,925 | 697,948 | "in the Abbot's Sanctum" |
-| 235 | Library | 658,932 | 670,946 | "in the Library" |
-| 236 | Gargoyle Spires | 699,845 | 834,965 | "in the Gargoyle Spires" |
+| 169 | Deep Quarry | 577,707 | 653,756 | "in the Deep Quarry" |
+| 170 | Deep Quarry | 600,757 | 653,796 | "in the Deep Quarry" |
+| 171 | Deep Forest | 411,531 | 453,580 | "in the Deep Forest" |
+| 172 | Deep Forest | 411,581 | 479,599 | "in the Deep Forest" |
+| 173 | Dire Wolves Den | 411,531 | 422,564 | "in the Dire Wolves Den" |
+| 174 | Dire Wolves Den | 423,531 | 435,559 | "in the Dire Wolves Den" |
+| 175 | Dire Wolves Den | 436,531 | 453,551 | "in the Dire Wolves Den" |
+| 176 | Wolfwood Forest | 411,600 | 497,731 | "in the Wolfwood Forest" |
+| 177 | Eastern Woods | 498,600 | 572,748 | "in the Eastern Woods" |
+| 178 | Eastern Woods | 573,633 | 584,674 | "in the Eastern Woods" |
+| 179 | Eastern Woods | 573,600 | 574,632 | "in the Eastern Woods" |
+| 180 | Eastern Woods | 498,599 | 574,599 | "in the Eastern Woods" |
+| 181 | Fenwatch | 424,770 | 476,834 | "in Fenwatch" |
+| 182 | Fenwatch Marsh | 406,732 | 494,769 | "in the Fenwatch Marsh" |
+| 183 | Fenwatch Marsh | 406,835 | 494,852 | "in the Fenwatch Marsh" |
+| 184 | Fenwatch Marsh | 406,770 | 423,834 | "in the Fenwatch Marsh" |
+| 185 | Fenwatch Marsh | 477,770 | 494,834 | "in the Fenwatch Marsh" |
+| 186 | Sunken Temple | 504,868 | 574,992 | "in the Sunken Temple" |
+| 187 | Sunken Village | 417,853 | 504,1006 | "in the Sunken Village" |
+| 188 | Bog | 356,874 | 416,994 | "in the Bog" |
+| 189 | King's Barrow | 307,797 | 329,823 | "in the King's Barrow" |
+| 190 | Scribe's Barrow | 327,767 | 341,783 | "in the Scribe's Barrow" |
+| 191 | Barrow Hills | 299,758 | 403,862 | "in the Barrow Hills" |
+| 192 | Hatchery | 511,761 | 567,789 | "in the Hatchery" |
+| 193 | Hatchery | 539,790 | 542,791 | "in the Hatchery" |
+| 194 | Broodmother's Nest | 512,762 | 527,774 | "in the Broodmother's Nest" |
+| 195 | Archmage's Grotto | 565,832 | 592,853 | "in the Archmage's Grotto" |
+| 196 | Lizard Hatcheries | 495,757 | 595,860 | "in the Lizard Hatcheries" |
+| 197 | Watch Barracks | 657,786 | 666,798 | "in the Watch Barracks" |
+| 198 | Granite Hearth | 656,816 | 667,828 | "in the Granite Hearth" |
+| 199 | Hagar's Forge | 671,779 | 679,788 | "in Hagar's Forge" |
+| 200 | Varo's Temple | 662,832 | 677,840 | "in Varo's Temple" |
+| 201 | Trader's House | 692,779 | 699,787 | "in Trader's House" |
+| 202 | Stonehold | 650,775 | 715,845 | "in Stonehold" |
+| 203 | Stonehold Pass | 596,797 | 649,818 | "in the Stonehold Pass" |
+| 204 | Automaton Foundry | 659,670 | 715,765 | "in the Automaton Foundry" |
+| 205 | Foundry Hall | 663,695 | 707,731 | "in the Foundry Hall" |
+| 206 | Casting Pit | 676,673 | 693,694 | "in the Casting Pit" |
+| 207 | Forgemaster's Forge | 708,719 | 718,730 | "in Forgemaster's Forge" |
+| 208 | Heron Inn | 429,774 | 441,787 | "in Heron Inn" |
+| 209 | Heron Inn | 427,775 | 428,780 | "in Heron Inn" |
+| 210 | Bounty Office | 432,790 | 440,797 | "in the Bounty Office" |
+| 211 | General Store of Fenwatch | 454,775 | 462,783 | "in the General Store of Fenwatch" |
+| 212 | Smithy of Fenwatch | 454,787 | 462,793 | "in the Smithy of Fenwatch" |
+| 213 | Smithy of Fenwatch | 456,794 | 462,795 | "in the Smithy of Fenwatch" |
+| 214 | Rook's House | 466,774 | 473,781 | "in Rook's House" |
+| 215 | Joss's Cottage | 459,805 | 466,812 | "in Joss's Cottage" |
+| 216 | Fenwatch Chapel | 428,806 | 440,818 | "in Fenwatch Chapel" |
+| 217 | Reeves Hall | 428,821 | 439,831 | "in the Reeves Hall" |
+| 218 | Courtyard | 665,732 | 714,764 | "in the Courtyard" |
+| 219 | Ashen Fields | 725,690 | 815,787 | "in the Ashen Fields" |
+| 220 | Ashra's Hollow | 741,689 | 756,704 | "in Ashra's Hollow" |
+| 221 | Ember Cavern | 793,691 | 815,713 | "in the Ember Cavern" |
+| 222 | Smoking Steps | 788,720 | 800,732 | "in the Smoking Steps" |
+| 223 | Bastion Road | 726,828 | 834,844 | "in the Bastion Road" |
+| 224 | Gargoyle Spires | 724,845 | 812,940 | "in the Gargoyle Spires" |
+| 225 | Broken Causeway | 753,880 | 775,937 | "in the Broken Causeway" |
+| 226 | Bell Spire | 730,920 | 744,934 | "in the Bell Spire" |
+| 227 | Shrike's Eyrie | 789,921 | 805,937 | "in Shrike's Eyrie" |
+| 228 | Monastery of the Still Hand | 608,855 | 698,950 | "in the Monastery of the Still Hand" |
+| 229 | Pilgrims' Stair | 634,855 | 661,887 | "in Pilgrims' Stair" |
+| 230 | Cloister | 642,888 | 672,920 | "in the Cloister" |
+| 231 | Training Yard | 610,860 | 628,884 | "in the Training Yard" |
+| 232 | Hall of the Silent Hand | 609,918 | 622,946 | "in the Hall of the Silent Hand" |
+| 233 | Burial Terrace | 680,861 | 696,885 | "in the Burial Terrace" |
+| 234 | Still Pond | 679,895 | 695,915 | "in the Still Pond" |
+| 235 | Abbot's Sanctum | 684,925 | 697,948 | "in the Abbot's Sanctum" |
+| 236 | Library | 658,932 | 670,946 | "in the Library" |
+| 237 | Gargoyle Spires | 699,845 | 834,965 | "in the Gargoyle Spires" |
