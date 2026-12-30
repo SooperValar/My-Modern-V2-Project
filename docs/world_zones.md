@@ -210,7 +210,7 @@ Shown by `/who`, by NPCs when asked where you are, and in server logs. A spot in
 | 200 | Trader's House | 692,779 | 699,787 | "in Trader's House" |
 | 201 | Stonehold | 650,775 | 715,845 | "in Stonehold" |
 | 202 | Stonehold Pass | 596,797 | 649,818 | "in the Stonehold Pass" |
-| 203 | Golem Foundry | 659,670 | 715,765 | "in the Golem Foundry" |
+| 203 | Automaton Foundry | 659,670 | 715,765 | "in the Automaton Foundry" |
 | 204 | Foundry Hall | 663,695 | 707,731 | "in the Foundry Hall" |
 | 205 | Casting Pit | 676,673 | 693,694 | "in the Casting Pit" |
 | 206 | Forgemaster's Forge | 708,719 | 718,730 | "in Forgemaster's Forge" |

@@ -13,6 +13,17 @@ A sprite number is 16 bits everywhere (map, items, characters, the network): **1
 | **free** | **13077** |
 | original art nothing seems to use (see below) | 680 |
 
+## The shelf for creature looks (Dec 29)
+
+A creature's look is one number to the server; the client works out its 448 pictures. The numbers **40900-40975** (76) are
+*shelf looks*: their pictures lie above the 16-bit limit, look N's from 65536 + (N - 40900) x 448 (up to 99583). Set the
+template's sprite to N and put the pictures in GFX under the big numbers. **New creatures go here**; the blocks below are
+for ground, walls and items. The rule stands in the client's `CharacterLooks.cs` and the editor (`first_picture`,
+`firstPic`). Players need client 3.7.0. Used: 40900 / 40901 Automaton (hammer, unfinished), 40902 King Ulfgar, 40903
+deckhand, 40904 Captain Morrow, 40905 hooded wight, 40906 the Scribe, 40907 Maud,
+40908 Bog-man with a stag's skull, 40909 water spirit, 40910 Tide Sentinel, 40911 Ashra, 40912 Flame Lord (these four *ripple*: eight pictures for
+standing still in each direction, `CharacterLooks.Ripples`), 40913 Quarry Golem with a stone hammer, 40914 Prime Golem; next 40915.
+
 ## Free blocks (100 or more in a row)
 
 Biggest: 768. Sets like the sea (1,024) no longer fit in one block: split a big set over two blocks, or make it smaller.

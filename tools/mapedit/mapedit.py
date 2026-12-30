@@ -800,6 +800,12 @@ def set_names():
     return n
 
 
+def first_picture(look):
+    """a character look's first picture. 40900-40975 are "shelf" looks: their 448 pictures each lie above the numbers the
+    server can send, from 65536 on (the client's CharacterLooks.cs and firstPic() in mapedit.html are the same)"""
+    return 65536 + (look - 40900) * 448 if 40900 <= look < 40976 else look
+
+
 class World:
     FILES = ('map.dat', 'item.dat', 'char.dat', 'tchar.dat', 'effect.dat', 'titem.dat')
     KIND_FILE = {'m': 'map.dat', 'i': 'item.dat', 'c': 'char.dat', 't': 'tchar.dat', 'f': 'effect.dat', 'T': 'titem.dat'}
@@ -1093,7 +1099,7 @@ class World:
         o = c * CHAR_SIZE
         spr = struct.unpack_from('<H', self.char, o + C_SPRITE)[0]
         d = self.char[o + C_DIR]
-        return spr + {3: 0, 4: 8, 2: 16, 1: 24, 5: 32, 6: 40, 7: 48, 8: 56}.get(d, 0) if spr else 0
+        return first_picture(spr) + {3: 0, 4: 8, 2: 16, 1: 24, 5: 32, 6: 40, 7: 48, 8: 56}.get(d, 0) if spr else 0
 
     # --- reading for the browser
     def region(self, x0, y0, x1, y1):
@@ -1157,7 +1163,7 @@ class World:
         o = t * CHAR_SIZE
         spr = struct.unpack_from('<H', self.tchar, o + C_SPRITE)[0]
         d = self.tchar[o + C_DIR] if d is None else d
-        return spr + {3: 0, 4: 8, 2: 16, 1: 24}.get(d, 8) if spr else 0
+        return first_picture(spr) + {3: 0, 4: 8, 2: 16, 1: 24}.get(d, 8) if spr else 0
 
     def pending(self):
         """NPCs waiting to (re)spawn: respawn timers in effect.dat -> (x, y, template, effect)"""
@@ -7706,7 +7712,7 @@ function tplRender() {
   }
   if (TP.kind === 'player') {
     el.querySelector('.ttl').innerHTML = '';
-    el.querySelector('.ttl').append(thumb(c.sprite + 8, 34));
+    el.querySelector('.ttl').append(thumb(firstPic(c.sprite) + 8, 34));
     el.querySelector('.ttl').insertAdjacentHTML('beforeend', '<span style="vertical-align:middle;margin-left:8px"></span><small></small>');
     el.querySelector('.ttl span').textContent = c.name;
     el.querySelector('.ttl small').textContent = `${c.rank} · ${c.kin_name} · ${c.online ? 'online' : 'offline'} · character ${c.c}`;
@@ -7727,7 +7733,7 @@ function tplRender() {
     return;
   }
   el.querySelector('.ttl').innerHTML = '';
-  el.querySelector('.ttl').append(thumb(TP.kind === 'npc' ? c.sprite + 8 : c.sprite[0], 34));
+  el.querySelector('.ttl').append(thumb(TP.kind === 'npc' ? firstPic(c.sprite) + 8 : c.sprite[0], 34));
   el.querySelector('.ttl').insertAdjacentHTML('beforeend', `<span style="vertical-align:middle;margin-left:8px"></span><small></small>`);
   el.querySelector('.ttl span').textContent = c.name || '(no name)';
   el.querySelector('.ttl small').textContent = TP.kind === 'npc'
@@ -7970,6 +7976,8 @@ function ipick(get, set, opts) {   // an item template: number, name, Pick…, �
   d.append(n, th, nm, b, x, e); show(); return d;
 }
 // every look an NPC has in the game (and the class looks), for the NPC editor's look picker
+// a character look's first picture; 40900-40975 are "shelf" looks (first_picture() in the editor's server part)
+function firstPic(n) { return n >= 40900 && n < 40976 ? 65536 + (n - 40900) * 448 : n; }
 function npcLooks() {
   const m = new Map();
   for (const l of NPC_LOOKS) { m.set(l[2], { s: l[2], names: [l[0] + ' man'] }); m.set(l[3], { s: l[3], names: [l[0] + ' woman'] }); }
@@ -7993,7 +8001,7 @@ function lookPopup(anchor, pick) {
     for (const e of looks) {
       const d = document.createElement('div'); d.className = 'r'; d.style.cssText = 'flex-direction:column;gap:2px;padding:4px;text-align:center';
       d.title = e.names.join(', ') + ' · sprite ' + e.s;
-      d.append(thumb(e.s + 8, 56, 64));
+      d.append(thumb(firstPic(e.s) + 8, 56, 64));
       const a = document.createElement('span'); a.style.cssText = 'font-size:11px;line-height:1.2;max-height:2.4em;overflow:hidden'; a.textContent = e.names.slice(0, 2).join(', '); d.append(a);
       d.onmousedown = ev => { ev.preventDefault(); p.style.display = 'none'; p.style.width = ''; p.style.maxHeight = ''; lst.style.display = ''; pick(e.s); };
       lst.append(d);
@@ -8067,11 +8075,11 @@ const NPC_TABS = {
     const sp = document.createElement('div'); sp.className = 'ipick';
     if (base) sp.append(chk('own look', () => own, on => { ownLookT = on ? TP.t : null; if (!on) c.sprite = base; tplRender(); }));
     if (own) {
-      const th = thumb(c.sprite + 8, 48);
+      const th = thumb(firstPic(c.sprite) + 8, 48);
       const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = lookName(c.sprite);
       const pk = document.createElement('button'); pk.className = 'btn sec'; pk.textContent = 'Choose a look ▾';
       pk.onclick = () => lookPopup(pk, v => { c.sprite = v; tplRender(); });
-      sp.append(th, nm, pk, num(() => c.sprite, v => { c.sprite = v; th.dataset.spr = v + 8; paintThumb(th); nm.textContent = lookName(v); }, 0, 65535));
+      sp.append(th, nm, pk, num(() => c.sprite, v => { c.sprite = v; th.dataset.spr = firstPic(v) + 8; paintThumb(th); nm.textContent = lookName(v); }, 0, 65535));
     }
     row(g, base ? 'Cosmetic look' : 'Look (sprite base)', sp, base ? 'Only if it should not look like its class: tick, then choose the look from the list (every look an NPC has in the game).' : 'Choose it from the list (every look an NPC has in the game), or type its number.');
     row(g, 'Facing', faceRow(c.dir, v => c.dir = v));

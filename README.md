@@ -62,4 +62,6 @@ The server refuses clients older than `MINVERSION` (`server/gendefs.h`), current
 
 - Original game and engine: **Daniel Brockhaus** (Mercenaries of Astonia, Intent Software)
 - The Godot client is built on **James Black**'s client for The Last Gate, with his permission
+- Many creatures and the monk statues are drawn with Sprite Studio from [openMerc](https://github.com/dylanyaga/openMerc) by **Dylan
+  Yaga**, based on the Mercenaries of Astonia engine by [Daniel Brockhaus](https://brockhaus.org)
 - MyV2: Cody (SooperValar), with Claude

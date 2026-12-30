@@ -643,7 +643,7 @@ attributes are the totals, items and spells included, on purpose;
 - Spell slots are bounds-checked against `MAXITEM`.
 - `#recall` (gods) also gives the old temple back to a player taken out of a lab.
 - **Monsters built passive now attack** (Dec 2, 19:09): 79 monster templates of the new areas never attacked first, because
-  the area tool copied them from a passive NPC (data[43] = 0): Deep Grolms (Deep Quarry), the Flooded Chapel's Sea Golems,
+  the area tool copied them from a passive NPC (data[43] = 0): Deep Grolms (Deep Quarry), the Flooded Chapel's Water Spirits,
   Lizard Knights and the Lizard Hatchling, the Ashen Fields' Flames with Ashra and the Flame Lord, the Fallen Mystics and
   the Fallen Abbot. They now attack players and other groups and spare their own kind (`tools/world/fixes_dec2/fix_dec2.py`;
   `arealib.monster()` makes attacking monsters from now on, `passive=True` for one that shouldn't).
@@ -833,14 +833,32 @@ A first Wolfwood (forest, trail, Hunters' Lodge, 16 Grey Wolves, 9 Dire Wolves, 
 - **Make your own**: Ctrl+click (or Shift+click) any pieces in the Objects, Walls or Items tabs - the game's trees, the new trees (each paints its 4 variants), flowers, plants, rocks, fences, items - and they become one brush. The card shows each piece with a slider for how often it is picked, **How full** (pieces per 100 free tiles) and **Keep apart** (pieces that block walking never stand next to each other, so there is always a way through). **Save brush** keeps it, by name, in the list (in this browser); right-click a saved one to delete it.
 - Paints only on free ground and keeps the floor (the area brushes' own placing); Alt+paint removes pieces; works with the brush sizes, rectangle and fill.
 
+## New creature looks (Dec 29)
+Thirty new looks for creatures that used to share a recoloured body, drawn with Sprite Studio from
+[openMerc](https://github.com/dylanyaga/openMerc) by Dylan Yaga. Strength, loot, quests and kill counts are unchanged.
+- **Monastery**: the five monks and their statues. **Automaton Foundry**: Automatons (plain, hammer, unfinished), Forgemaster,
+  Brass Colossus. **Drowned Village**: Drowned Sailors and deckhands, Captain Morrow, Bog-men (some with a stag's skull), Maud,
+  Sea Hag, Water Spirits, Tide Sentinel. **Barrow Hills**: Barrow Wights (plain, hooded), the Scribe, King Ulfgar. **Lizard
+  Hatcheries**: Broodmother, Lizard Hatchlings. **Ashen Fields**: Ashra, Flame Lord. **Old Quarry**: Quarry Golems (pick, stone
+  hammer), Prime Golem.
+- **Attacks of their own** for those who fight bare-handed: monks strike with fists and palms, Automatons and the Prime Golem
+  pound, the Broodmother and the hatchlings claw and bite, Water Spirits lash out, the Scribe clutches and curses.
+- **They move while they stand**: Water Spirits and the Tide Sentinel ripple, Ashra smoulders, the Flame Lord burns.
+- **Names**: Iron Golem -> Automaton, Golem Core -> Automaton Core, Golem Foundry -> Automaton Foundry, Golem Forgemaster ->
+  Forgemaster, Sea Golem (Flooded Chapel only) -> Water Spirit, Sea Golem Sentinel -> Tide Sentinel. The Water Spirit is a
+  first kill of its own. The Flame Lord has all three attacks (the plain Flame has one).
+- **How**: `tools/sprites/creatures/` (`draw_all.py`, `release_art.py`); the world changes `tools/world/golem_foundry/automatons.c`,
+  `tools/world/new_looks.c`, `tools/world/drowned_village/water_spirits.c`, in this order, on a stopped game. New looks are "shelf
+  looks" (server numbers 40900-40975, pictures from 65536 on; `docs/SPRITE_MAP.md`): they need client 3.7.0 or newer.
+
 ## Old Quarry (Nov 15)
 The second area of the quest plan: Master Sergeant to First Sergeant, south of the east road.
 - **The trail**: from the east road at 533,652 south across the field to the quarry's mouth. **Brann**, the foreman, waits there by his shed (no monsters around it).
-- **The pit** (zone "Old Quarry", 576,640 - 642,712): an oval quarry floor of dusty stone inside a rim of rock walls, with rock outcrops, stacks of cut stone and a fire in the middle. 10 **Quarry Golems** (Master Sergeant) and the **Golem Overseer** (First Sergeant; carries the Foreman's Seal).
+- **The pit** (zone "Old Quarry", 576,640 - 642,712): an oval quarry floor of dusty stone inside a rim of rock walls, with rock outcrops, stacks of cut stone and a fire in the middle. 10 **Quarry Golems** (Master Sergeant) and the **Prime Golem** (First Sergeant; carries the Foreman's Seal).
 - **The Deep Grolm Caves** (zone, 616,713 - 644,744): a dark cave at the pit's far end, reached by a passage, lit by four torches. 7 **Deep Grolms** (First Sergeant) and the **Deep Grolm Chieftain** (Sergeant Major; carries his stone axe).
-- **New monster looks, recoloured from the game's own animated monsters** (every frame, all directions; `tools/sprites/recolor_creature.py`): the Quarry Golem is the Golem in sandstone (sprites 41000+), the Deep Grolm the Grolm in cave slate (42100+).
+- **New monster looks, recoloured from the game's own animated monsters** (every frame, all directions; `tools/sprites/recolor_creature.py`): the Deep Grolm is the Grolm in cave slate (42100+). The Quarry Golems (41000+) and the Prime Golem have been stacked from rough sandstone since Dec 29.
 - **A chain quest, "The Old Quarry"** (journal quest 4, from Brann, once per character; numbers from the Quest Planner sheet), in two parts:
-  - the **Foreman's Seal** from the Golem Overseer -> **Quarryman's Amulet** (+20 endurance, Master Sergeant), 6,000 exp, 300G. Brann turns away players below Master Sergeant.
+  - the **Foreman's Seal** from the Prime Golem -> **Quarryman's Amulet** (+20 endurance, Master Sergeant), 6,000 exp, 300G. Brann turns away players below Master Sergeant.
   - then the **Chieftain's Stone Axe** (only after the seal; from First Sergeant: Brann asks for it once the seal is back, and a lower rank is told to come back; the axe brought before the seal is refused) -> 2 **Stoneskin Potions** (+8 armor for 10 minutes; a timed potion like the Agility Potion, no new code), 10,000 exp, 500G.
 - Journal: 1 bring the seal, 2 bring the axe, 3 done.
 - Built with `tools/world/old_quarry/build_quarry.py` and `talk.py` (items 2012-2015, NPCs 2037-2056 in `made.json`); since Nov 15 Brann's lines come from `tools/world/quest_fix/to_item_quests.py`.
@@ -1452,7 +1470,7 @@ East of Fenwatch (zone "Drowned Village", x 416-504, y 853-950), for Sergeant Ma
 - **The shore** (east): a sand beach, the sea (can't be walked on) and the wreck of Captain Morrow's ship (a plank deck with rails at 487-493, 910-924), barrels and a broken wagon.
 - The Fenwatch marsh's east tree wall is thinned; a no-monster strip (y 849-850) keeps the village's monsters out of the town's marsh.
 - Built with `tools/world/drowned_village/build_village.py`.
-- **Monsters** (group 34; `tools/world/drowned_village/place_village.py`, numbers in `made.json`; looks recoloured from the game's own monsters with `recolor_creature.py`): 22 **Drowned Sailors** (Sergeant Major, a few Second Lieutenant; the Undead in sea-green, sprites 50000+) in the village and around the wreck; 14 **Bog-men** (Second Lieutenant; the Grolm in mud brown, 50500+) around Maud's bog; 5 **Sea Golems** and the **Sea Golem Sentinel** (Second / First Lieutenant; the Golem in blue-green, 51000+) under water in the Flooded Chapel; **Captain Morrow** (Second Lieutenant) on his wreck; **Maud the Bog Witch** (Second Lieutenant) in her hut. Sailors and Bog-men carry their heads.
+- **Monsters** (group 34; `tools/world/drowned_village/place_village.py`, numbers in `made.json`; looks: [New creature looks](#new-creature-looks-dec-29)): 22 **Drowned Sailors** (Sergeant Major, a few Second Lieutenant; sprites 50000+, 9 of them deckhands) in the village and around the wreck; 14 **Bog-men** (Second Lieutenant; 50500+, 5 with a stag's skull) around Maud's bog; 5 **Water Spirits** and the **Tide Sentinel** (Second / First Lieutenant; until Dec 29 Sea Golems and the Sea Golem Sentinel) under water in the Flooded Chapel; **Captain Morrow** (Second Lieutenant) on his wreck; **Maud the Bog Witch** (Second Lieutenant) in her hut. Sailors and Bog-men carry their heads.
 - **Quests** (item quests, `#quest`; no gold except the bounty):
   - **Joss**: Captain Morrow's Compass -> **teaches Swimming**, 16,000 exp (from Sergeant Major). The Silver Net (the Sentinel carries it) -> **Fisher-King's Belt** (+8 Swimming, +25 hitpoints, Second Lieutenant), 25,000 exp (from Second Lieutenant).
   - **Ilse**: Maud's Hex-Doll -> **Ring of Tides** (+15 mana, +4 Meditate, Sergeant Major), 16,000 exp. Maud's Herb Pouch (Maud carries it too) -> 3 **Draughts of Clear Water** (mana back to full), no exp: two hand-ins, because an item quest gives one kind of item.
@@ -1471,10 +1489,10 @@ north gate road (the North Road, y ~800-802), which ends at a ring of standing s
   at the road and thinned; a no-monster strip (x 407-408) keeps the hills' monsters out of the marsh.
 - Built with `tools/world/barrow_hills/build_barrow.py` (uses `tools/world/arealib.py`).
 - **Monsters** (group 35; `tools/world/barrow_hills/place_barrow.py`, numbers in `made.json`): 15 **Barrow Skeletons**
-  (the Skeleton's own look; Sergeant Major and Second Lieutenant), 17 **Barrow Wights** (First Lieutenant; the Undead Lord
-  recoloured grave-pale, sprites 52000+), two wights and a skeleton in each medium tomb, two wight guards in the King's
+  (the Skeleton's own look; Sergeant Major and Second Lieutenant), 17 **Barrow Wights** (First Lieutenant; sprites 52000+, 6 of them
+  hooded), two wights and a skeleton in each medium tomb, two wight guards in the King's
   Barrow; the **Barrow Wight Scribe** in the Scribe's Barrow (a strong First Lieutenant; carries the **Rune-Carved
-  Tablet**) and **Barrow King Ulfgar** in the King's Barrow (Captain, the Lord's own dark look; carries **Ulfgar's Torc**).
+  Tablet**) and **Barrow King Ulfgar** in the King's Barrow (Captain; carries **Ulfgar's Torc**).
 - **Undead regenerate less here** (and in the Drowned Village): undead in monster groups 34 and 35 heal like Lab 11's,
   about 4 hitpoints a second instead of about 12 (server `svr_do.c`, `SLOW_UNDEAD_GROUP` in `data.h`; Cody, Nov 17: the full
   rate made them too hard to kill at their rank). Holy water still works on them.
@@ -1493,7 +1511,7 @@ The band D hub (zone "Stonehold", x 650-715, y 775-845; Major to Brigadier Gener
   south cliff (dead end for now: the Soulstone Mine idea, TODO). A fieldstone fort wall with a two-tower gatehouse across the
   north entrance; cobbled streets to the square (682,810, kept for waypoint 7); snow patches, pines and boulders.
 - **Five ways out**, each with a guard post (two guards, facing away from town; placed with the townspeople): the north gate
-  (the pass), west (-> Golem Foundry), east (-> Monastery), south-west (-> Ashen Fields), south-east (-> the Last Bastion's
+  (the pass), west (-> Automaton Foundry), east (-> Monastery), south-west (-> Ashen Fields), south-east (-> the Last Bastion's
   pass and the Gargoyle Spires). The roads to areas not built yet end open at the town's edge. No monsters in town or pass.
 - Built with `tools/world/stonehold/build_stonehold.py` (guard posts in `made_terrain.json`).
 - **Snowy grass** (Cody: "a snowy grass look... towards the top of a mountain"; his own snow painting kept): new ground
@@ -1534,13 +1552,13 @@ which runs on through the area and leaves its far (south) edge open for the pass
 - **Lizard eggs** (new world sprites 38300-38307, `tools/sprites/world_eggs.py`): one big leathery egg a tile in a nest of
   twigs, reeds and straw (cream, pale, greenish); 24 of them (32 since Cody placed more in the editor, Nov 17 evening), 3-4 a chamber and 2-3 in each mud pit outside. **Using an egg**
   (server item driver 77, `use_lizard_egg` in `use_driver.c`): you lift a **Lizard Egg** out of the nest - or, 1 time in 5,
-  it splits open and a **Lizard Hatchling** (Second Lieutenant, pale yellow-green look 54000) attacks you. Either way the
+  it splits open and a **Lizard Hatchling** (Second Lieutenant, 54000, a piece of eggshell still on its head) attacks you. Either way the
   nest shows a broken shell until the egg regrows (5 minutes). The nest eggs are item templates 2056-2058 (data: the egg
   item, the hatchling, the chance; duration = the regrow time).
 - **Monsters** (group 36; `tools/world/lizard_hatcheries/place_hatcheries.py`, `made.json`): 23 **Lizard Knights** (Captain;
   12 out on the marsh, 11 in the Hatchery), 5 **Lizard Archmages** (Captain; 2 in the Hatchery, 3 in the Grotto; Cody, Nov 17
   evening: three of the Hatchery's five became knights, `fewer_mages.py`),
-  **the Broodmother** (Major, dark red look 53000) in her Nest with the **Broodmother's Crown**, the **Hatchery Archmage** (a
+  **the Broodmother** (Major, 53000, dark red, crowned, bigger than her lizards) in her Nest with the **Broodmother's Crown**, the **Hatchery Archmage** (a
   strong Captain) in the Grotto with the **Archmage's Phial**. Every lizard carries a **Lizard Head**.
 - **Quests** (item quests, `#quest`): **Aldous**: the Broodmother's Crown -> **Scaled Belt** (+4 armor, +3 Strength, Captain),
   52,000 exp. **Rook**: the Archmage's Phial -> 2 **Elixirs of the Good Moon** (spells +15% for 10 minutes, no Bad Moon
@@ -1596,9 +1614,9 @@ In groves (willows, dead trees, pines) the trees stood close enough to look like
 them out and learned only the floor. Trees, plants, stumps and rocks now never count as walls (`NOT_WALLS` in `mapedit.py`).
 Checked on the Lizard Hatcheries (willows, dead trees and reeds are learned now) and the Wolfwood.
 
-## Golem Foundry (Nov 17; band D, Major) - LIVE
+## Automaton Foundry (Nov 17; band D, Major; until Dec 29 the Golem Foundry) - LIVE
 
-West of Stonehold (zone "Golem Foundry", x 650-740, y 670-765), on Stonehold's west road. Cody's choices: a snowy yard
+West of Stonehold (zone "Automaton Foundry", x 650-740, y 670-765), on Stonehold's west road. Cody's choices: a snowy yard
 and one great hall, the Brass Colossus in its own casting pit; anvils, molten iron and workshop pieces, nothing modern.
 - **The yard**: snowy grass and snow, slag heaps (the game's lava rocks), golem wrecks, ore, crates, snowy pines.
 - **The Foundry Hall** (zone): a slate hall on flagstone; eight stone furnaces along the north wall feeding a channel of
@@ -1612,11 +1630,11 @@ and one great hall, the Brass Colossus in its own casting pit; anvils, molten ir
   **workbench pieces like the game's tables** (fill the tile, join into a bench of any length): 38432 / 38442 legs (bench
   along map y), 38444 / 38446 legs (along map x), 38434 plain, 38436 hammer and tongs, 38438 blade and chain, 38440 drawer
   shelf (each N+1 its hide-walls copy; 38420 / 38422 unused). In the editor: **Objects -> Workshop** (for shops too).
-- **Monsters** (group 37; the game's Golem recoloured, `recolor_creature.py`): 22 **Iron Golems** (Major, dark iron 55000),
-  **the Iron Golem Forgemaster** (strong Major, glowing iron 56000; Foundry Heart), **the Brass Colossus** (Lieutenant
-  Colonel, brass 57000, drawn 1.4x bigger: 96x96 frames, `--scale`; Colossus Core). Every golem carries a **Golem Core**.
+- **Monsters** (group 37; clockwork since Dec 29, before that golems): 22 **Automatons** (Major; 11 plain 55000, 6 with a
+  hammer, 5 unfinished ones in the hall), **the Forgemaster** (strong Major, 56000; Foundry Heart), **the Brass Colossus**
+  (Lieutenant Colonel, 57000, 96x96 frames; Colossus Core). Every one of them carries an **Automaton Core**.
 - **Quests**: Hagar - Foundry Heart -> **Forgefire Ring** (+4 Strength, +8 Enhance, Major) 71,000 exp; Colossus Core ->
-  **Belt of the Colossus** (+50 hitpoints, +6 armor, Major) 100,000 exp. Watch Sergeant Brann - **Golem Cores**, 13,000
+  **Belt of the Colossus** (+50 hitpoints, +6 armor, Major) 100,000 exp. Watch Sergeant Brann - **Automaton Cores**, 13,000
   exp + 65G each, any number (stacks). Item pictures 44542-44546 (`quest_items/golem_foundry.py`).
 - Scripts `tools/world/golem_foundry/build_foundry.py` + `place_foundry.py` (made.json). Tested on the test server (spawns,
   reachability, both Hagar quests once, a stack of 5 cores). Client files published: client-dist 7404065.
@@ -1662,7 +1680,7 @@ has done one of their two quests with "now bring me the other, from there", and 
 then points to Stonehold); Huntmaster Edda after Greyfang. Tested on the test server (Hagar and Joss in every order).
 
 **Maud and the Sea Hag (Nov 18, Cody: no single monster may hold the answer to two quests):** Maud the Bog Witch keeps only
-her hex-doll; her herb pouch went to a new monster, **the Sea Hag** (Sergeant Major, template 2318, grey-blue hag look,
+her hex-doll; her herb pouch went to a new monster, **the Sea Hag** (Sergeant Major, template 2318,
 sprites 58000+), on the drowned village's shore at 427,927 facing west - `tools/world/drowned_village/wenna.py` then
 `sea_hag.py`. Ilse's greeting, her pouch quest's line and her "what next" lines now send players to the Sea Hag. Checked:
 no other monster carries items for two quests.
@@ -1723,14 +1741,16 @@ south-east, the **Abbot's Sanctum** (the Fallen Abbot). An outer terrace joins b
 the **Library**, the collapsed cells, the Hermit's Ledge. About 195 steps to each goal.
 - **Monsters** (group 40), Lieutenant Colonels, bare-handed: 24 **Fallen Monks** (saffron) and 12 **Fallen Mystics**
   (grey casters); **Master Kesh** (Colonel, black and red) with four monks in his hall; **the Fallen Abbot** (pale and
-  gold) with three mystics. Looks: no whole-figure recolours (Cody) - the new `tools/sprites/unarmed_robes.py` takes the
-  Mercenary's sword out of every frame (its steel is cool grey, the figure warm), recolours only the clothes, keeps the
-  skin, cleans the edges: 64000 / 64500 / 65000 / 45000, Anselm 45500 (plain undyed wool).
+  gold) with three mystics. Looks (since Dec 29): figures of their own, drawn with Sprite Studio from
+  [openMerc](https://github.com/dylanyaga/openMerc) by Dylan Yaga; recipes in `tools/sprites/creatures/`: 64000 saffron robe,
+  shaved head / 64500 grey hood / 65000 black and red, topknot / 45000 cream and gold, long white beard, Anselm 45500
+  undyed wool. (Before: the Mercenary recoloured by `tools/sprites/unarmed_robes.py`.)
 - **Quests, Brother Anselm**, Lieutenant Colonel+, no gold: Abbot's Prayer Beads -> **Monk's Wrap** (+5 Agility, +40
   endurance) 96,000 exp; Silent Hand Sash -> **Amulet of the Still Mind** (+5 Willpower, +10 Meditate) 96,000 exp; his
   greeting points to whichever is left. Item pictures 44556-44559.
 - **Statues** (`tools/sprites/statues.py`): any character's standing frames turned to stone (granite, marble or
   sandstone; weapon kept or taken out) on a square plinth seated on the tile, all 8 directions: 38479-38494 monk statues.
+  Since Dec 29 those are carved from the new Fallen Monk (`tools/sprites/creatures/statue_monks.py`).
   Cody wants a set for every class later.
 - Pieces from Cody's 3D props (`world_monastery.py`): practice dummy, bookcase, book stand, candlestick, bench, pot
   (38467-38478); ice 37528-37531.
@@ -1759,7 +1779,7 @@ and a granite rim closes it in. Zones: Bastion Road, Gargoyle Spires, Broken Cau
 - **Quests, Commander Rhea (Stonehold)**, rank Brigadier General+, no gold: Spire Bell Clapper -> **Warden's Girdle**
   (+6 Bravery, +70 hitpoints) 160,000 exp; Shrike's Eye -> **Shrike's Eye Amulet** (+6 Agility, +12 Perception)
   230,000 exp. Her greeting points to whichever is left ("what next" lines). **Watch Sergeant Brann** now also pays
-  for **Gargoyle Horns**: 16,000 exp + 80G each, any number (his Golem Cores unchanged). Item pictures 44551-44555.
+  for **Gargoyle Horns**: 16,000 exp + 80G each, any number (his Automaton Cores unchanged). Item pictures 44551-44555.
 - Scripts: `tools/world/gargoyle_spires/build_spires.py` (terrain; it also opens any spot walled in by accident),
   `place_spires.py` (made.json); quest_next.py and quest_order.py read Rhea's templates from it. Client files:
   client-dist 9c67f2c (published with the new `tools/release/publish_client_inc.py`: only the new files; the player zip
@@ -1781,8 +1801,8 @@ nobody sees). Zones: Ashen Fields, Ashra's Hollow, the Ember Cavern, the Smoking
   (hide mode), smoking vents (items 2069-2070, give light), Cinder Rocks in the canyon's granite greys with a sooty foot
   and ember veins (items 2071-2073; Cody's pick "G").
 - **Monsters** (group 38): Flames (the game's Flame) and Ash Gargoyles (charcoal gargoyle, 59000), Colonels.
-  **Ashra the Cinder Witch** (the Mage in ash and ember, 61000) in Ashra's Hollow at the end of the long north-west
-  branch, with 3 Flames; **the Flame Lord** (Brigadier General; the Flame 1.4x in blue-hearted fire, 60000) in the
+  **Ashra the Cinder Witch** (her skin smouldering, a veil turning to ash) in Ashra's Hollow at the end of the long north-west
+  branch, with 3 Flames; **the Flame Lord** (Brigadier General; a charred king with a burning sword) in the
   Ember Cavern among pools of molten iron, reached only through the Smoking Steps, with 4 Flames.
   Two more fire looks Cody liked are kept for later: `recolor_creature.py` MULTI ramps fireL1 (full fire), fireL3 (hellfire).
 - **Quests, Varo the priest (Stonehold)**, rank Colonel+: Ember of the First Flame -> 3 **Fireward Draughts** (+15

@@ -800,6 +800,12 @@ def set_names():
     return n
 
 
+def first_picture(look):
+    """a character look's first picture. 40900-40975 are "shelf" looks: their 448 pictures each lie above the numbers the
+    server can send, from 65536 on (the client's CharacterLooks.cs and firstPic() in mapedit.html are the same)"""
+    return 65536 + (look - 40900) * 448 if 40900 <= look < 40976 else look
+
+
 class World:
     FILES = ('map.dat', 'item.dat', 'char.dat', 'tchar.dat', 'effect.dat', 'titem.dat')
     KIND_FILE = {'m': 'map.dat', 'i': 'item.dat', 'c': 'char.dat', 't': 'tchar.dat', 'f': 'effect.dat', 'T': 'titem.dat'}
@@ -1093,7 +1099,7 @@ class World:
         o = c * CHAR_SIZE
         spr = struct.unpack_from('<H', self.char, o + C_SPRITE)[0]
         d = self.char[o + C_DIR]
-        return spr + {3: 0, 4: 8, 2: 16, 1: 24, 5: 32, 6: 40, 7: 48, 8: 56}.get(d, 0) if spr else 0
+        return first_picture(spr) + {3: 0, 4: 8, 2: 16, 1: 24, 5: 32, 6: 40, 7: 48, 8: 56}.get(d, 0) if spr else 0
 
     # --- reading for the browser
     def region(self, x0, y0, x1, y1):
@@ -1157,7 +1163,7 @@ class World:
         o = t * CHAR_SIZE
         spr = struct.unpack_from('<H', self.tchar, o + C_SPRITE)[0]
         d = self.tchar[o + C_DIR] if d is None else d
-        return spr + {3: 0, 4: 8, 2: 16, 1: 24}.get(d, 8) if spr else 0
+        return first_picture(spr) + {3: 0, 4: 8, 2: 16, 1: 24}.get(d, 8) if spr else 0
 
     def pending(self):
         """NPCs waiting to (re)spawn: respawn timers in effect.dat -> (x, y, template, effect)"""
