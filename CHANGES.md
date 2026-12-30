@@ -73,6 +73,10 @@ table instead of reading past it. Older `pnglib.idx` files (34,768 entries) stil
 - **Wrong tries** make that address wait for that character, 1 second doubling up to 60. Nobody else is held up, and no character is ever locked.
 - Nothing about passwords is written to the logs. The editor only answers its own page on the PC it runs on.
 
+**Names of new characters:** the client sends the typed name also without a description (since client 3.7.1; before, a new character without a
+description of 10 letters or more got a random name). An empty description leaves the character's own one alone (`plr_cmd_setuser`). A character with a
+random name takes a chosen one once, at a later login.
+
 ## Godot client support (server)
 
 The new Godot client (github.com/SooperValar/myv2-godot-client, `docs/GODOT_CLIENT.md`) logs in as version 3.0.0
@@ -892,7 +896,7 @@ along you are. **#ranks**: all 24 ranks and the experience each starts at (yours
 
 The game and Discord are linked through the editor (setup: `docs/HOSTING.md` "Discord links"): in-game shouts go to
 **#game-chat** under the player's name, and what people write in #game-chat shows in game as **"[Discord] Name: text"**
-(a bot; bad words refused); announcements, players entering / leaving and the guard's "Hear ye, hear ye!" (a new rank; since Nov 14 also arching: Arch-Templar, Arch-Harakim, Warrior, Sorcerer, Seyan'Du) go to **#system**;
+(a bot; bad words refused; the name is the server nickname, else the Discord display name, else the account name); announcements, players entering / leaving and the guard's "Hear ye, hear ye!" (a new rank; since Nov 14 also arching: Arch-Templar, Arch-Harakim, Warrior, Sorcerer, Seyan'Du) go to **#system**;
 **#status** has two messages kept up to date: who is online, and the **rankings** (top 10 by experience + the best 3 of
 each class), then who is online with the game time and the moon (as `#time` in game, which now also shows the moon; when a Good Moon starts, everyone in game and #system gets "A Good Moon rises!"): a game day is 80 real minutes and a
 28-day month has a **Bad Moon** (new moon) on day 1 (spells 15% weaker, regeneration halved) and a **Good Moon** (full moon) on day 15 (spells
