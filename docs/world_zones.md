@@ -192,12 +192,12 @@ Shown by `/who`, by NPCs when asked where you are, and in server logs. A spot in
 | 182 | Fenwatch Marsh | 406,835 | 494,852 | "in the Fenwatch Marsh" |
 | 183 | Fenwatch Marsh | 406,770 | 423,834 | "in the Fenwatch Marsh" |
 | 184 | Fenwatch Marsh | 477,770 | 494,834 | "in the Fenwatch Marsh" |
-| 185 | Drowned Village | 416,853 | 504,950 | "in the Drowned Village" |
-| 186 | Flooded Chapel | 454,896 | 468,912 | "in the Flooded Chapel" |
-| 187 | Flooded Chapel | 460,884 | 461,895 | "in the Flooded Chapel" |
-| 188 | King's Barrow | 327,794 | 347,818 | "in the King's Barrow" |
-| 189 | Scribe's Barrow | 346,775 | 358,789 | "in the Scribe's Barrow" |
-| 190 | Barrow Hills | 320,768 | 403,852 | "in the Barrow Hills" |
+| 185 | Sunken Temple | 504,868 | 574,992 | "in the Sunken Temple" |
+| 186 | Sunken Village | 417,853 | 504,1006 | "in the Sunken Village" |
+| 187 | Bog | 356,874 | 416,994 | "in the Bog" |
+| 188 | King's Barrow | 307,797 | 329,823 | "in the King's Barrow" |
+| 189 | Scribe's Barrow | 327,767 | 341,783 | "in the Scribe's Barrow" |
+| 190 | Barrow Hills | 299,758 | 403,862 | "in the Barrow Hills" |
 | 191 | Hatchery | 511,761 | 567,789 | "in the Hatchery" |
 | 192 | Hatchery | 539,790 | 542,791 | "in the Hatchery" |
 | 193 | Broodmother's Nest | 512,762 | 527,774 | "in the Broodmother's Nest" |

@@ -837,7 +837,7 @@ A first Wolfwood (forest, trail, Hunters' Lodge, 16 Grey Wolves, 9 Dire Wolves, 
 Thirty new looks for creatures that used to share a recoloured body, drawn with Sprite Studio from
 [openMerc](https://github.com/dylanyaga/openMerc) by Dylan Yaga. Strength, loot, quests and kill counts are unchanged.
 - **Monastery**: the five monks and their statues. **Automaton Foundry**: Automatons (plain, hammer, unfinished), Forgemaster,
-  Brass Colossus. **Drowned Village**: Drowned Sailors and deckhands, Captain Morrow, Bog-men (some with a stag's skull), Maud,
+  Brass Colossus. **Bog, Sunken Village, Sunken Temple**: Drowned Sailors and deckhands, Captain Morrow, Bog-men (some with a stag's skull), Maud,
   Sea Hag, Water Spirits, Tide Sentinel. **Barrow Hills**: Barrow Wights (plain, hooded), the Scribe, King Ulfgar. **Lizard
   Hatcheries**: Broodmother, Lizard Hatchlings. **Ashen Fields**: Ashra, Flame Lord. **Old Quarry**: Quarry Golems (pick, stone
   hammer), Prime Golem.
@@ -845,7 +845,7 @@ Thirty new looks for creatures that used to share a recoloured body, drawn with 
   pound, the Broodmother and the hatchlings claw and bite, Water Spirits lash out, the Scribe clutches and curses.
 - **They move while they stand**: Water Spirits and the Tide Sentinel ripple, Ashra smoulders, the Flame Lord burns.
 - **Names**: Iron Golem -> Automaton, Golem Core -> Automaton Core, Golem Foundry -> Automaton Foundry, Golem Forgemaster ->
-  Forgemaster, Sea Golem (Flooded Chapel only) -> Water Spirit, Sea Golem Sentinel -> Tide Sentinel. The Water Spirit is a
+  Forgemaster, Sea Golem (Sunken Temple only) -> Water Spirit, Sea Golem Sentinel -> Tide Sentinel. The Water Spirit is a
   first kill of its own. The Flame Lord has all three attacks (the plain Flame has one).
 - **How**: `tools/sprites/creatures/` (`draw_all.py`, `release_art.py`); the world changes `tools/world/golem_foundry/automatons.c`,
   `tools/world/new_looks.c`, `tools/world/drowned_village/water_spirits.c`, in this order, on a stopped game. New looks are "shelf
@@ -1461,16 +1461,25 @@ The hub town of band C (Sergeant Major to Captain), east of the Wolfwood. So far
 - **The people of Fenwatch (Nov 16)** (`tools/world/fenwatch/place_fenwatch.py`, templates 2142-2158 in `made.json`): **Joss** the fisherman (his shack), **Ilse** the priestess (chapel), **Aldous** the reeve (his hall), **Petra** the scholar (in the inn), **Rook** the alchemist (his hut) and **Bounty Master Corwin** (Bounty Office): friendly, each with a greeting that points at the area its quest will be in; no quests yet. **Marta** keeps the inn, the Heron (Astonian Ale, Dragon's Breath, Mana Lite); **Odger** the store (torch, lock pick, flask, healing and mana potions, the greater ones too); **Brigit** the smithy (steel, golden and crystal weapons, greataxes, golden armor): `merchants.dat` has their stock. Eight **Fenwatch Guards**, two inside each gate. **Waypoint 6 "Fenwatch"** on the market square (no picture yet). The innkeeper's and Petra's corners of the inn are not tavern tiles (an NPC can't stand on one).
 - **The border to the Wolfwood (Nov 16)** (`blend_wolfwood.py`): wavy instead of a straight line at y 731/732, the marsh's tree wall there thinned to a loose mix of forest trees, willows and dead trees, with edge tiles where the forest floor creeps into the marsh grass (sprites 35650-35695; the editor places them too). A no-monster strip (y 732-733) keeps the wolves in the wood and, later, the marsh's monsters in the marsh.
 
-## Drowned Village (Nov 16)
+## The Drowned Village: Bog, Sunken Village, Sunken Temple (Nov 16; three areas since Dec 30)
 
-East of Fenwatch (zone "Drowned Village", x 416-504, y 853-950), for Sergeant Major to Second Lieutenant; reached by the east gate's road.
-- **The sunken village**: nine ruined houses (mossy stone and timber, half their walls gone, dark plank floors), a broken road, many murky pools, reeds, dead trees.
-- **Maud's bog** (north-east): a wide bog with an island (433,906) reached by a mud causeway; a mossy hut (430,903 - 436,909), a campfire, piles of bones.
-- **The Flooded Chapel** (zone, yard 454,896 - 468,912, nave 457,899 - 465,910, and the sunken lane at x 460-461, y 884-896): under water (the game's "under water" tiles: you can walk there, breath runs out), a low fieldstone wall around the yard, graves, an altar with candles.
-- **The shore** (east): a sand beach, the sea (can't be walked on) and the wreck of Captain Morrow's ship (a plank deck with rails at 487-493, 910-924), barrels and a broken wagon.
-- The Fenwatch marsh's east tree wall is thinned; a no-monster strip (y 849-850) keeps the village's monsters out of the town's marsh.
-- Built with `tools/world/drowned_village/build_village.py`.
-- **Monsters** (group 34; `tools/world/drowned_village/place_village.py`, numbers in `made.json`; looks: [New creature looks](#new-creature-looks-dec-29)): 22 **Drowned Sailors** (Sergeant Major, a few Second Lieutenant; sprites 50000+, 9 of them deckhands) in the village and around the wreck; 14 **Bog-men** (Second Lieutenant; 50500+, 5 with a stag's skull) around Maud's bog; 5 **Water Spirits** and the **Tide Sentinel** (Second / First Lieutenant; until Dec 29 Sea Golems and the Sea Golem Sentinel) under water in the Flooded Chapel; **Captain Morrow** (Second Lieutenant) on his wreck; **Maud the Bog Witch** (Second Lieutenant) in her hut. Sailors and Bog-men carry their heads.
+East of Fenwatch, for Sergeant Major to Second Lieutenant; reached by the east gate's road, which leads into the village. The bog lies north of
+it, the temple south.
+- **The Sunken Village** (zone, x 417-503, y 853-1006): eighteen ruined houses (mossy stone and timber, half their walls gone), roads that cross in
+  the middle, back lanes, many murky pools. In the east a beach, the sea (can't be walked on), an old pier and the wreck of
+  Captain Morrow's ship (486,974).
+- **The Bog** (zone, x 356-416, y 874-994): ponds, mud paths and a trail around the edge; Maud's hut (381,937 - 387,943) on an island, reached by a causeway.
+- **The Sunken Temple** (zone, x 504-574, y 868-992): under water (the game's "under water" tiles: you can walk there, breath runs out) except for the
+  bank and a few dry ledges; a pillared hall (530,915 - 552,950) with the altar at its east end, two side chapels, graves.
+- A no-monster strip (y 849-850) keeps the village's monsters out of the town's marsh.
+- Built with `tools/world/bigger_areas/build.py` (shapes `layout.py`, ground `plan.py`, monsters' spots `mobs.json`), light with `relight.py`. The first,
+  smaller version: `tools/world/drowned_village/build_village.py`.
+- **Monsters** (group 34; looks: [New creature looks](#new-creature-looks-dec-29)): village: 28 **Drowned Sailors** (Sergeant Major, a few Second
+  Lieutenant; 11 of them deckhands), the **Sea Hag** and **Captain Morrow** (Second Lieutenant) on his wreck; bog: 16 **Bog-men** (Second
+  Lieutenant) and **Maud the Bog Witch** in her hut; temple: 14 **Water Spirits** and the **Tide Sentinel** (Second / First
+  Lieutenant) at the altar. Sailors and Bog-men wander, at most 5 tiles from their spot. Everybody is placed with the server's own sight rule
+  (`guard.py`, `final.py`), so that a careful player is noticed by one or two at a time. Sailors and Bog-men carry their heads.
+- **Area clears**: Sunken Village 21,000 exp (30 monsters), Sunken Temple 40,000 (15), Bog 40,000 (17).
 - **Quests** (item quests, `#quest`; no gold except the bounty):
   - **Joss**: Captain Morrow's Compass -> **teaches Swimming**, 16,000 exp (from Sergeant Major). The Silver Net (the Sentinel carries it) -> **Fisher-King's Belt** (+8 Swimming, +25 hitpoints, Second Lieutenant), 25,000 exp (from Second Lieutenant).
   - **Ilse**: Maud's Hex-Doll -> **Ring of Tides** (+15 mana, +4 Meditate, Sergeant Major), 16,000 exp. Maud's Herb Pouch (Maud carries it too) -> 3 **Draughts of Clear Water** (mana back to full), no exp: two hand-ins, because an item quest gives one kind of item.
@@ -1480,17 +1489,16 @@ East of Fenwatch (zone "Drowned Village", x 416-504, y 853-950), for Sergeant Ma
 
 ## Barrow Hills (Nov 17)
 
-North of Fenwatch (zone "Barrow Hills", x 320-403, y 768-852), for First Lieutenant; a dead end reached by Fenwatch's
-north gate road (the North Road, y ~800-802), which ends at a ring of standing stones (366,805) with trails on.
-- **Tombs**: the **King's Barrow** (zone, 327,794 - 347,818; door 347,806; three fire bowls, bones) and the **Scribe's
-  Barrow** (zone, 346,775 - 358,789; door 352,789; a candle, bones) in mossy stone; two medium tombs (334,836 and
-  368,779, room for a few monsters each) in mossy stone; six small ones in fieldstone. Dirt floors, dark inside (indoors).
+North of Fenwatch (zone "Barrow Hills", x 300-403, y 759-861; half again as big since Dec 30), for First Lieutenant; a dead end reached by Fenwatch's
+north gate road (the North Road, y ~800-802), which ends at a ring of standing stones (359,811) with trails on.
+- **Tombs**: the **King's Barrow** (zone, 307,797 - 329,823; the king in a chamber behind his two guards) and the **Scribe's
+  Barrow** (zone, 327,767 - 341,783) in mossy stone; medium and small ones in fieldstone. Dirt floors, dark inside (indoors).
 - Grass upland, dead and old trees, stumps, tombstones; a pine / old-tree rim. Fenwatch's marsh north tree wall is opened
   at the road and thinned; a no-monster strip (x 407-408) keeps the hills' monsters out of the marsh.
-- Built with `tools/world/barrow_hills/build_barrow.py` (uses `tools/world/arealib.py`).
+- Built with `tools/world/bigger_areas/build.py`; the first, smaller version: `tools/world/barrow_hills/build_barrow.py`.
 - **Monsters** (group 35; `tools/world/barrow_hills/place_barrow.py`, numbers in `made.json`): 15 **Barrow Skeletons**
   (the Skeleton's own look; Sergeant Major and Second Lieutenant), 17 **Barrow Wights** (First Lieutenant; sprites 52000+, 6 of them
-  hooded), two wights and a skeleton in each medium tomb, two wight guards in the King's
+  hooded), a wight and a skeleton in each medium tomb, two wight guards in the King's
   Barrow; the **Barrow Wight Scribe** in the Scribe's Barrow (a strong First Lieutenant; carries the **Rune-Carved
   Tablet**) and **Barrow King Ulfgar** in the King's Barrow (Captain; carries **Ulfgar's Torc**).
 - **Undead regenerate less here** (and in the Drowned Village): undead in monster groups 34 and 35 heal like Lab 11's,
