@@ -894,8 +894,8 @@ along you are. **#ranks**: all 24 ranks and the experience each starts at (yours
 
 ## Discord (Nov 14)
 
-The game and Discord are linked through the editor (setup: `docs/HOSTING.md` "Discord links"): in-game shouts go to
-**#game-chat** under the player's name, and what people write in #game-chat shows in game as **"[Discord] Name: text"**
+The game and Discord are linked through the editor (setup: `docs/HOSTING.md` "Discord links"): in-game shouts (free, they cost no endurance) go to
+**#game-chat** under the player's name ("Somebody" for an invisible admin, as in game), and what people write in #game-chat shows in game as **"[Discord] Name: text"**
 (a bot; bad words refused; the name is the server nickname, else the Discord display name, else the account name); announcements, players entering / leaving and the guard's "Hear ye, hear ye!" (a new rank; since Nov 14 also arching: Arch-Templar, Arch-Harakim, Warrior, Sorcerer, Seyan'Du) go to **#system**;
 **#status** has two messages kept up to date: who is online, and the **rankings** (top 10 by experience + the best 3 of
 each class), then who is online with the game time and the moon (as `#time` in game, which now also shows the moon; when a Good Moon starts, everyone in game and #system gets "A Good Moon rises!"): a game day is 80 real minutes and a
