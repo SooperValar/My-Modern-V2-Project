@@ -1183,7 +1183,7 @@ void plr_cmd_input8(int nr)
 
 void plr_cmd_setuser(int nr)
 {
-        int n,cn,pos,flag;
+        int n,cn,pos,flag,named=0;
         char *reason = NULL;
 		char *race_name;
 
@@ -1248,8 +1248,16 @@ void plr_cmd_setuser(int nr)
                                         strcpy(ch[cn].name,ch[cn].text[0]);
                                         strcpy(ch[cn].reference,ch[cn].text[0]);
                                         ch[cn].flags&=~CF_NEWUSER;
+                                        named=1;
                                 }
                             }
+                          // MyV2: no description typed: a character that has one keeps it; a new name gets the plain one, without a complaint
+                          if (!ch[cn].text[1][0] && !named && ch[cn].description[0]) {
+                                  do_char_log(cn,1,"Account data received.\n");
+                                  plog(nr,"Account data received");
+                                  do_update_char(cn);
+                                  break;
+                          }
                           strcpy(ch[cn].description,ch[cn].text[1]);
                           if (strlen(ch[cn].description)>77) strcat(ch[cn].description,ch[cn].text[2]);
                           reason = NULL;
@@ -1272,7 +1280,7 @@ void plr_cmd_setuser(int nr)
 				else if (ch[cn].kindred&KIN_WARRIOR) race_name = "a Warrior";
 				else if (ch[cn].kindred&KIN_SORCERER) race_name = "a Sorcerer";
 				else race_name = "a strange figure";
-                                do_char_log(cn,0,"The description you entered for your character %s, so it has been rejected.\n", reason);
+                                if (ch[cn].text[1][0]) do_char_log(cn,0,"The description you entered for your character %s, so it has been rejected.\n", reason);
 				sprintf(ch[cn].description,"%s is %s. %s looks somewhat nondescript.", ch[cn].name, race_name, HE_SHE_CAPITAL(cn));
                           }
 
