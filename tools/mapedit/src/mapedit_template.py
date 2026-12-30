@@ -3368,6 +3368,8 @@ class DiscordLink:
             self.state = {}
         self.feed_next = None         # the editor starts at the newest line: nothing old is posted again
         self.board_t = self.rank_t = self.bot_t = 0
+        self.guild = ''               # our Discord server's id, asked once
+        self.nicks = {}               # account id -> (server nickname, when to ask again)
         self.last = {}
 
     def start(self):
@@ -3538,6 +3540,33 @@ class DiscordLink:
         text += '```\n-# updated <t:%d:R>' % (int(time.time()) // 60 * 60)
         self._board('rankings', hook, text[:1990])
 
+    NICK_KEEP = 300                   # seconds a nickname is remembered before Discord is asked again
+
+    def _nick(self, tok, cid, uid):
+        """the name someone goes by on our Discord server ('' = none set). The channel's messages don't carry it."""
+        known = self.nicks.get(uid)
+        if known and time.time() < known[1]:
+            return known[0]
+        if not self.guild:
+            self.guild = (self._http('GET', '%s/channels/%s' % (self.API, cid), bot=tok) or {}).get('guild_id') or ''
+        r = self._http('GET', '%s/guilds/%s/members/%s' % (self.API, self.guild, uid), bot=tok) if self.guild else {'_error': 'no server'}
+        if r.get('_error'):
+            print('Discord bot: nickname:', r)
+            nick, keep = (known[0] if known else ''), 60
+        else:
+            nick, keep = r.get('nick') or '', self.NICK_KEEP
+        self.nicks[uid] = (nick, time.time() + keep)
+        return nick
+
+    def _shown_name(self, tok, cid, author):
+        """as Discord shows it: the server nickname, else the display name, else the account name (first with usable letters)"""
+        nick = self._nick(tok, cid, author['id']) if author.get('id') else ''
+        for name in (nick, author.get('global_name'), author.get('username')):
+            name = re.sub(r'[^A-Za-z0-9 \'-]', '', name or '').strip()[:30].strip()
+            if name:
+                return name
+        return 'someone'
+
     def _bot(self):
         cfg = self._file('discord-bot.txt')
         if len(cfg) < 2 or not cfg[1].isdigit():
@@ -3568,8 +3597,7 @@ class DiscordLink:
             text = text.encode('latin-1', 'replace').decode('latin-1')[:200]
             if not text:
                 continue
-            name = ((m.get('member') or {}).get('nick') or a.get('global_name') or a.get('username') or 'someone')
-            name = re.sub(r'[^A-Za-z0-9 \'-]', '', name.encode('latin-1', 'replace').decode('latin-1')).strip()[:30] or 'someone'
+            name = self._shown_name(tok, cid, a)
             if server_running():
                 self.ctl.console('dshout %s %s' % (name.replace(' ', '_'), text), 3)
         self._save()
