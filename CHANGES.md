@@ -1775,8 +1775,8 @@ A summit of rock spires over a misty chasm, east of the new Bastion Road (Cody: 
 spread out... the main objectives... one on the south end and the other to the north end... so it takes time to do it all").
 From the gate off the road, 18 rock islands are joined by snow ridges and old stone bridges: a north branch to the Bell
 Spire, a south branch to Shrike's Eyrie, a middle loop, dead ends, and three broken bridges that look like shortcuts and
-end over the drop. About 120 steps to the Bell Spire, 175 to the Eyrie. Some 25 lone rock pillars stand in the gorge,
-and a granite rim closes it in. Zones: Bastion Road, Gargoyle Spires, Broken Causeway, Bell Spire, Shrike's Eyrie.
+end over the drop. Stretched east to y 1022 on Dec 30 (2.3 times the walking room): about 165 steps to the Bell Spire (north-east), 215 to
+the Eyrie (south-east). Lone rock pillars stand in the gorge, and a granite rim closes it in, 26 tiles or more from the islands. Zones: Bastion Road, Gargoyle Spires, Broken Causeway, Bell Spire, Shrike's Eyrie.
 - **Bastion Road**: the pass from Stonehold's south-east gate south past Elysium (still walled off) to an open gap at
   x 834, where the Last Bastion will go. A snowy canyon; no monsters on it.
 - **Chasm ground** (`tools/sprites/world_chasm.py`, 37400-37527): each tile works out which land lies behind it and
@@ -1786,13 +1786,14 @@ and a granite rim closes it in. Zones: Bastion Road, Gargoyle Spires, Broken Cau
   granite, 62000) and 12 **Gargoyle Mages** (dark slate, a pale blue glow, 62500) - the game's own two use the plain
   red Gargoyle look. **Gargoyle Bellkeeper** (verdigris bronze, 63000) in the ruined tower of the Bell Spire beside the
   fallen bell and the broken timber frame it hung from (objects 38463-38466), with the Spire Bell Clapper. **Shrike,
-  the Gargoyle Matriarch** (Major General; the gargoyle 1.3x in storm-cloud purple, 63500) with four Knights on her
-  Eyrie, with Shrike's Eye.
+  the Gargoyle Matriarch** (Major General; the gargoyle 1.3x in storm-cloud purple, 63500) on her Eyrie, with Shrike's Eye. Each boss has two
+  Knights close by; the rest are placed with the server's sight rule, so that a careful player is noticed by one or two at a time.
 - **Quests, Commander Rhea (Stonehold)**, rank Brigadier General+, no gold: Spire Bell Clapper -> **Warden's Girdle**
   (+6 Bravery, +70 hitpoints) 160,000 exp; Shrike's Eye -> **Shrike's Eye Amulet** (+6 Agility, +12 Perception)
   230,000 exp. Her greeting points to whichever is left ("what next" lines). **Watch Sergeant Brann** now also pays
   for **Gargoyle Horns**: 16,000 exp + 80G each, any number (his Automaton Cores unchanged). Item pictures 44551-44555.
-- Scripts: `tools/world/gargoyle_spires/build_spires.py` (terrain; it also opens any spot walled in by accident),
+- Scripts: `tools/world/bigger_areas_2/build_ash_spires.py` (today's shape, from `spires.json`); the first, smaller version:
+  `tools/world/gargoyle_spires/build_spires.py` (terrain; it also opens any spot walled in by accident),
   `place_spires.py` (made.json); quest_next.py and quest_order.py read Rhea's templates from it. Client files:
   client-dist 9c67f2c (published with the new `tools/release/publish_client_inc.py`: only the new files; the player zip
   is not rebuilt by it).
@@ -1803,7 +1804,7 @@ and a granite rim closes it in. Zones: Bastion Road, Gargoyle Spires, Broken Cau
 
 An ash canyon high on the mountain, south-west of Stonehold (Cody: "stick to the whole mountain top theme"; "more maze
 like... don't want it to be so easy to find the bosses"). From Stonehold's south-west gate road a maze of narrow ravines
-winds between 16 small chambers - one loop, false turns and six dead-end pockets - to the bosses at the far ends.
+winds between 16 chambers (stretched west to y 605 on Dec 30: 2.2 times the walking room) - one loop, false turns and six dead-end pockets - to the bosses at the far ends.
 Snow lingers near the mouth; the ground grows darker and hotter deeper in. Cliffs only round the ravines (no blocks
 nobody sees). Zones: Ashen Fields, Ashra's Hollow, the Ember Cavern, the Smoking Steps.
 - **New ground** (`tools/sprites/world_ash.py`, 37100-37337): ash and cinders, soft edges on ash (cinders, snow, snowy
@@ -1814,14 +1815,16 @@ nobody sees). Zones: Ashen Fields, Ashra's Hollow, the Ember Cavern, the Smoking
   and ember veins (items 2071-2073; Cody's pick "G").
 - **Monsters** (group 38): Flames (the game's Flame) and Ash Gargoyles (charcoal gargoyle, 59000), Colonels.
   **Ashra the Cinder Witch** (her skin smouldering, a veil turning to ash) in Ashra's Hollow at the end of the long north-west
-  branch, with 3 Flames; **the Flame Lord** (Brigadier General; a charred king with a burning sword) in the
-  Ember Cavern among pools of molten iron, reached only through the Smoking Steps, with 4 Flames.
+  branch, with 2 Flames; **the Flame Lord** (Brigadier General; a charred king with a burning sword) in the
+  Ember Cavern among pools of molten iron, reached only through the Smoking Steps, with 2 Flames. The others are placed with the server's sight
+  rule (one or two notice a careful player at a time); Ash Gargoyles wander at most 5 tiles from their spot.
   Two more fire looks Cody liked are kept for later: `recolor_creature.py` MULTI ramps fireL1 (full fire), fireL3 (hellfire).
 - **Quests, Varo the priest (Stonehold)**, rank Colonel+: Ember of the First Flame -> 3 **Fireward Draughts** (+15
   Resistance for 10 minutes) 130,000 exp; Ashra's Ash-Veil -> **Ring of Embers** (+5 Intuition, +10 Blast) 130,000 exp.
   No gold. "What next" lines point to the other boss; both quests sit after Stonehold's in the quest order.
   Item pictures 44547-44550 (`tools/sprites/quest_items/ashen_fields.py`).
-- Scripts: `tools/world/ashen_fields/build_ashen.py`, `place_ashen.py` (made.json); quest_next.py and quest_order.py read
+- Scripts: `tools/world/bigger_areas_2/build_ash_spires.py` (today's shape, from `ashen.json`); the first, smaller version:
+  `tools/world/ashen_fields/build_ashen.py`, `place_ashen.py` (made.json); quest_next.py and quest_order.py read
   Varo's templates from made.json. Client files: client-dist e9281d8.
 
 **Leftover map flags cleared (Nov 18, live):** Cody died to a death trap in the Lizard Hatcheries. The space the new areas

@@ -226,22 +226,21 @@ Shown by `/who`, by NPCs when asked where you are, and in server logs. A spot in
 | 216 | Fenwatch Chapel | 428,806 | 440,818 | "in Fenwatch Chapel" |
 | 217 | Reeves Hall | 428,821 | 439,831 | "in the Reeves Hall" |
 | 218 | Courtyard | 665,732 | 714,764 | "in the Courtyard" |
-| 219 | Ashen Fields | 725,690 | 815,787 | "in the Ashen Fields" |
-| 220 | Ashra's Hollow | 741,689 | 756,704 | "in Ashra's Hollow" |
-| 221 | Ember Cavern | 793,691 | 815,713 | "in the Ember Cavern" |
-| 222 | Smoking Steps | 788,720 | 800,732 | "in the Smoking Steps" |
+| 219 | Ashen Fields | 725,605 | 829,787 | "in the Ashen Fields" |
+| 220 | Ashra's Hollow | 736,608 | 760,632 | "in Ashra's Hollow" |
+| 221 | Ember Cavern | 795,618 | 827,650 | "in the Ember Cavern" |
+| 222 | Smoking Steps | 793,665 | 811,683 | "in the Smoking Steps" |
 | 223 | Bastion Road | 726,828 | 834,844 | "in the Bastion Road" |
-| 224 | Gargoyle Spires | 724,845 | 812,940 | "in the Gargoyle Spires" |
-| 225 | Broken Causeway | 753,880 | 775,937 | "in the Broken Causeway" |
-| 226 | Bell Spire | 730,920 | 744,934 | "in the Bell Spire" |
-| 227 | Shrike's Eyrie | 789,921 | 805,937 | "in Shrike's Eyrie" |
-| 228 | Monastery of the Still Hand | 608,855 | 698,950 | "in the Monastery of the Still Hand" |
-| 229 | Pilgrims' Stair | 634,855 | 661,887 | "in Pilgrims' Stair" |
-| 230 | Cloister | 642,888 | 672,920 | "in the Cloister" |
-| 231 | Training Yard | 610,860 | 628,884 | "in the Training Yard" |
-| 232 | Hall of the Silent Hand | 609,918 | 622,946 | "in the Hall of the Silent Hand" |
-| 233 | Burial Terrace | 680,861 | 696,885 | "in the Burial Terrace" |
-| 234 | Still Pond | 679,895 | 695,915 | "in the Still Pond" |
-| 235 | Abbot's Sanctum | 684,925 | 697,948 | "in the Abbot's Sanctum" |
-| 236 | Library | 658,932 | 670,946 | "in the Library" |
-| 237 | Gargoyle Spires | 699,845 | 834,965 | "in the Gargoyle Spires" |
+| 224 | Broken Causeway | 751,902 | 774,991 | "in the Broken Causeway" |
+| 225 | Bell Spire | 728,969 | 748,989 | "in the Bell Spire" |
+| 226 | Shrike's Eyrie | 785,970 | 807,992 | "in Shrike's Eyrie" |
+| 227 | Monastery of the Still Hand | 608,855 | 698,950 | "in the Monastery of the Still Hand" |
+| 228 | Pilgrims' Stair | 634,855 | 661,887 | "in Pilgrims' Stair" |
+| 229 | Cloister | 642,888 | 672,920 | "in the Cloister" |
+| 230 | Training Yard | 610,860 | 628,884 | "in the Training Yard" |
+| 231 | Hall of the Silent Hand | 609,918 | 622,946 | "in the Hall of the Silent Hand" |
+| 232 | Burial Terrace | 680,861 | 696,885 | "in the Burial Terrace" |
+| 233 | Still Pond | 679,895 | 695,915 | "in the Still Pond" |
+| 234 | Abbot's Sanctum | 684,925 | 697,948 | "in the Abbot's Sanctum" |
+| 235 | Library | 658,932 | 670,946 | "in the Library" |
+| 236 | Gargoyle Spires | 699,845 | 834,1022 | "in the Gargoyle Spires" |
