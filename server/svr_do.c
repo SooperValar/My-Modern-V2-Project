@@ -550,17 +550,11 @@ void do_shout(int cn,char *text)
                 return;
         }
 
-        if (ch[cn].a_end<50000) {
-                do_char_log(cn,0,"You're too exhausted to shout!\n");
-                return;
-        }
-
+        // MyV2: shouting costs no endurance
         if (ch[cn].flags&CF_SHUTUP) {
                 do_char_log(cn,0,"You try to shout, but you only produce a croaking sound.\n");
                 return;
         }
-
-        ch[cn].a_end-=50000;
 
         if (ch[cn].flags&CF_INVISIBLE) sprintf(buf,"Somebody shouts: \"%.200s\"\n",text);
         else sprintf(buf,"%.30s shouts: \"%.200s\"\n",ch[cn].name,text);
@@ -573,7 +567,7 @@ void do_shout(int cn,char *text)
         }
 
         if (ch[cn].flags&(CF_PLAYER)) chlog(cn,"Shouts \"%s\"",text);
-        if ((ch[cn].flags&CF_PLAYER) && !(ch[cn].flags&CF_INVISIBLE)) discord_feed('C',"%.30s: %.200s",ch[cn].name,text);     // MyV2: to Discord #game-chat
+        if (ch[cn].flags&CF_PLAYER) discord_feed('C',"%.30s: %.200s",(ch[cn].flags&CF_INVISIBLE) ? "Somebody" : ch[cn].name,text);     // MyV2: to Discord #game-chat; invisible: no name, as in game
         else if (!(ch[cn].flags&(CF_PLAYER|CF_USURP))) discord_feed('S',"%.30s: %.200s",ch[cn].name,text);    // an NPC's shout (the guard's "Hear ye") to #system
 
 }
