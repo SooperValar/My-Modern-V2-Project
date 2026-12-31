@@ -1621,7 +1621,7 @@ static void help_item_stats(int t)
 	for (k=0; k<5; k++) if (it_temp[t].attrib[k][0]) { sprintf(v,"%+d",it_temp[t].attrib[k][0]); help_stat(1,2,info_attr[k],v); }
 	for (k=0; k<3; k++) if (hem[k][0]) { sprintf(v,"%+d",hem[k][0]); help_stat(1,2,pool[k],v); }
 	for (k=0; k<SKILLS; k++) if (it_temp[t].skill[k][0] && skilltab[k].name[0]) { sprintf(v,"%+d",it_temp[t].skill[k][0]); help_stat(1,2,skilltab[k].name,v); }
-	for (k=0; k<STATS; k++) if (IT_STAT(&it_temp[t],k,0)) { sprintf(v,"%+d%%",IT_STAT(&it_temp[t],k,0)); help_stat(1,2,stat_name[k],v); }
+	for (k=0; k<STATS; k++) if (IT_STAT(&it_temp[t],k,0)) { sprintf(v,STAT_PCT(k) ? "%+d%%" : "%+d",IT_STAT(&it_temp[t],k,0)); help_stat(1,2,stat_name[k],v); }
 	if (it_temp[t].light[0]>0) { sprintf(v,"%d",it_temp[t].light[0]); help_stat(1,2,"Light",v); }
 	if (!act) return;
 	for (k=0; k<5; k++) if (it_temp[t].attrib[k][1]) { snprintf(lab,sizeof(lab),"%s while used",info_attr[k]); sprintf(v,"%+d",it_temp[t].attrib[k][1]); help_stat(1,3,lab,v); }
@@ -4153,7 +4153,7 @@ static void frost_armor(int co,int cn,int dam)
 
 /* does player cn wield a two-handed axe (axe=1) or two-handed sword (axe=0)?
  * Only players get the weapon specials, so monsters stay as they were. */
-static int wields_2h(int cn,int axe)
+int wields_2h(int cn,int axe)
 {
         int in;
         unsigned long long f;
@@ -6748,7 +6748,7 @@ int armor_mastery(int cn)
 void meta_stats(int cn,int *val,unsigned char *show)
 {
         static int stat_rows[]={META_ACCURACY,META_SPELLPOWER,META_SPELLCRIT,META_SPELLLEN,META_ATTUNE,META_ARMORM,META_DODGE,
-                META_PARRYC,META_BLOCK,META_BLOCKAMT,META_HEALING,META_POTPOWER,META_POTLEN};
+                META_PARRYC,META_BLOCK,META_BLOCKAMT,META_DMGBONUS,META_HEALING,META_POTPOWER,META_POTLEN};
         int n,in,str,extra,avg,hit,moonmult=20,ahp,aend,amana,hp=0,end=0,mana=0;
 
         memset(val,0,META_COUNT*sizeof(int));
@@ -6833,6 +6833,7 @@ void meta_stats(int cn,int *val,unsigned char *show)
         val[META_SPELLPOWER]=ch_stat[cn][ST_SPELLPOWER];
         val[META_SPELLCRIT]=ch_stat[cn][ST_SPELLCRIT];
         val[META_SPELLLEN]=ch_stat[cn][ST_SPELLLEN];
+        val[META_DMGBONUS]=ch_stat[cn][ST_DMGBONUS];
         val[META_ATTUNE]=ch_stat[cn][ST_ATTUNE];
         val[META_ARMORM]=armor_mastery(cn);
         val[META_DODGE]=ch_stat[cn][ST_DODGE];
@@ -6847,7 +6848,7 @@ void meta_stats(int cn,int *val,unsigned char *show)
         val[META_RESIST]=ch[cn].skill[SK_RESIST][0] ? ch[cn].skill[SK_RESIST][5] : 0;
 
         for (n=0; n<=META_PARRY; n++) show[n]=1;
-        for (n=META_PASSIVE; n<=META_LUCKY2; n++) show[n]=1;
+        for (n=META_PASSIVE; n<=META_STRBONUS; n++) show[n]=1;   // the two lucky hits: not listed (Cody, Dec 30), still rolled
         show[META_CRIT]=show[META_CRITMULT]=val[META_CRIT]>0;
         for (n=0; n<(int)(sizeof(stat_rows)/sizeof(stat_rows[0])); n++) show[stat_rows[n]]=val[stat_rows[n]]>0;
         show[META_ATTUNE]=1;                                    // a top row: always there

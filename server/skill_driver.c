@@ -1001,7 +1001,7 @@ void item_info(int cn,int in,int look)
         }
 
         for (n=0; n<STATS; n++) if (IT_STAT(&it[in],n,0) || IT_STAT(&it[in],n,1))
-                do_char_log(cn,1,"%-12.12s %+3d%% %+3d%%\n",stat_name[n],IT_STAT(&it[in],n,0),IT_STAT(&it[in],n,1));
+                do_char_log(cn,1,STAT_PCT(n) ? "%-12.12s %+3d%% %+3d%%\n" : "%-12.12s %+4d %+4d\n",stat_name[n],IT_STAT(&it[in],n,0),IT_STAT(&it[in],n,1));
 
         if (it[in].weapon[0] || it[in].weapon[1])
                 do_char_log(cn,1,"%-12.12s %+4d %+4d\n",

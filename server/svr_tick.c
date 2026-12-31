@@ -758,7 +758,7 @@ static void cmp_name(int in,char *buf)
 
 /* ---- the Godot client's tooltip (client version 3.0.0 and up): the item's stats as a table -------
  * one font 15 line per row, cells split by tabs, each cell starting with its colour letter
- * (r red, y yellow, g green, b blue, t teal, w white, d grey); the first row is the header.
+ * (r red, y yellow, g green, b blue, t teal, w white, d grey, o orange, p pink); the first row is the header.
  * Font 16 is a grey line. merc.exe never gets either. Rows use the compare vector's order:
  * WV, AV, 5 attributes, hp/end/mana, the skills, the bonus stats (k), and Light (k=-1) after AV */
 #define TIP_TABLE	15
@@ -803,6 +803,33 @@ static char *tip_stat(int k)
 	if (k>=10+SKILLS) return stat_name[k-10-SKILLS];
 	if (k>=10) return skilltab[k-10].name;
 	return vn[k];
+}
+
+static int tip_pct(int k) { return k>=10+SKILLS && STAT_PCT(k-10-SKILLS); }
+
+/* MyV2 (Dec 31, Cody): the colours say what a stat is about: orange damage, blue staying alive, pink magic, green healing,
+ * regeneration and potions, yellow speed, white the rest. The client's Offenses / Defenses lists use the same. */
+static char skill_colour(int sk)
+{
+	switch(sk) {
+		case SK_SURROUND: case SK_WARCRY:			return 'o';
+		case SK_RESIST: case SK_IMMUN: case SK_ARMORM:		return 'b';
+		case SK_REGEN: case SK_REST: case SK_MEDIT:		return 'g';
+		case SK_CONCEN: case SK_SENSE:				return 'p';
+	}
+	if (skilltab[sk].sortkey=='C') return 'o';
+	if (skilltab[sk].sortkey=='R') return 'p';
+	return 'w';
+}
+
+static char tip_colour(int k)
+{
+	static char *sc="ooobbppppgggbbo";	// ST_*
+	if (k==0) return 'o';
+	if (k==1) return 'b';
+	if (k<10) return 'w';
+	if (k<10+SKILLS) return skill_colour(k-10);
+	return sc[k-10-SKILLS];
 }
 
 static void tip_cell(char *row,char colour,char *text)
@@ -870,10 +897,10 @@ static void tip_table(int nr,int where,int slot,int *line,int cn,int in,int act)
 		for (c=0; c<ncmp && k>=0; c++) if (v[c][k]) shown=1;
 		if (!shown) continue;
 		row[0]=0;
-		tip_cell(row,'w',tip_stat(k));
-		tip_num(row,tip_val(in,k,a),'g',k>=10+SKILLS);
-		if (useact) tip_num(row,tip_val(in,k,1),'t',k>=10+SKILLS);
-		for (c=0; c<ncmp; c++) tip_num(row,k>=0 ? v[c][k] : 0,'g',k>=10+SKILLS);
+		tip_cell(row,tip_colour(k),tip_stat(k));
+		tip_num(row,tip_val(in,k,a),'g',tip_pct(k));
+		if (useact) tip_num(row,tip_val(in,k,1),'t',tip_pct(k));
+		for (c=0; c<ncmp; c++) tip_num(row,k>=0 ? v[c][k] : 0,'g',tip_pct(k));
 		if (need) {
 			if (tip_need(in,k)) {
 				ok=tip_has(cn,k)>=tip_need(in,k) && (k<10 || tip_has(cn,k));
@@ -933,6 +960,151 @@ static void tip_desc(int nr,int where,int slot,int *line,int in)
 	}
 }
 
+/* ---- MyV2 (Dec 31, Cody): what an attribute, hitpoints / endurance / mana or a skill gives right now, for the client's
+ * hover box over its name. Asked for like an item, with where=3 and slot = 0-4 attributes, 5-7 pools, 8 and up skills. */
+#define TIP_WHITE	10
+static void si_row(int nr,int slot,int *line,char colour,char *what,char *format,...)
+{
+	va_list args;
+	char v[60],row[80];
+	va_start(args,format); vsnprintf(v,sizeof(v),format,args); va_end(args);
+	row[0]=0; tip_cell(row,colour,what); tip_cell(row,colour,v);
+	tip_line(nr,3,slot,line,TIP_TABLE,"%s",row);
+}
+
+static void si_head(int nr,int slot,int *line)
+{
+	tip_sep();
+	tip_line(nr,3,slot,line,TIP_TABLE,"dGives you now\t");
+}
+
+/* a text of any length, cut into lines the client can hold */
+static void si_text(int nr,int slot,int *line,int font,char *s)
+{
+	char buf[60]; int n;
+	while (*s) {
+		while (*s==' ') s++;
+		n=strlen(s);
+		if (n>44) { for (n=44; n>10 && s[n]!=' '; n--) ; if (n==10) n=44; }
+		memcpy(buf,s,n); buf[n]=0; s+=n;
+		if (buf[0]) tip_line(nr,3,slot,line,font,"%s",buf);
+	}
+}
+
+#define HUND(v)	(v)/100,abs(v)%100
+/* what a spell costs, after Concentrate (skill_driver.c: the numbers given to spellcost()) */
+static void si_cost(int nr,int cn,int slot,int *line,int cost)
+{
+	if (ch[cn].skill[SK_CONCEN][0]) cost-=cost*ch[cn].skill[SK_CONCEN][5]/300;
+	si_row(nr,slot,line,'p',"Costs","%d mana",max(1,cost));
+}
+static void stat_info(int nr,int cn,int slot,int *line)
+{
+	static char *adesc[5]={"Courage. It feeds many skills.","The power of your mind over magic.","Your feeling for magic.","How quick and nimble you are.","How hard you hit."};
+	static char *pdesc[3]={"How much you can take before you die.","Fast mode, fighting and some skills use it up.","Spells use it up."};
+	int val[META_COUNT],n,k,v,base,moon=20,st=ch[cn].attrib[AT_STREN][5],wi=ch[cn].attrib[AT_WILL][5],ghost=ch[cn].skill[SK_GHOST][0]!=0;
+	unsigned char show[META_COUNT];
+	char buf[600];
+
+	tip_div=0;
+	meta_stats(cn,val,show);
+	if (((globs->flags&GF_MAYHEM) || globs->newmoon)) moon=10;
+	if (globs->fullmoon) moon=40;
+
+	if (slot<5) {
+		v=ch[cn].attrib[slot][5];
+		tip_line(nr,3,slot,line,TIP_WHITE,"%s  %d",at_name[slot],v);
+		tip_sep(); si_text(nr,slot,line,1,adesc[slot]);
+		si_head(nr,slot,line);
+		if (slot==AT_STREN) si_row(nr,slot,line,'o',"Strength Damage","0 to %d",val[META_STRBONUS]);
+		if (slot==AT_STREN || slot==AT_AGIL) si_row(nr,slot,line,'y',"Attack Speed","%d.%02d/s",HUND(val[META_SPEED]));
+		if (slot==AT_AGIL || slot==AT_INT) si_row(nr,slot,line,'y',"Cast Speed","%d.%02d/s",HUND(val[META_CASTSPEED]));
+		if (slot==AT_AGIL || (slot==AT_STREN && st>=wi) || (slot==AT_WILL && wi>st)) si_row(nr,slot,line,'y',"Move Speed","%d.%02d/s",HUND(val[META_MOVESPEED]));
+		if (slot==AT_STREN && wields_2h(cn,1)) { k=wp2h_chance(cn,1); si_row(nr,slot,line,'o',"Greataxe crits","%d.%d%%",k/10,k%10); }
+		if (slot==AT_AGIL && wields_2h(cn,0)) { k=wp2h_chance(cn,0); si_row(nr,slot,line,'b',"Sword deflects","%d.%d%%",k/10,k%10); }
+		if (slot==AT_INT && ghost) si_row(nr,slot,line,'p',"Ghost Companion","+%d.%d%% strength",v/10,v%10);
+		if (slot==AT_WILL && ghost) si_row(nr,slot,line,'p',"Ghost Companion","+%d hitpoints",GC_HP_PER_WIL*v);
+		si_row(nr,slot,line,'p',"Spell Capacity","%d of %d",ch[cn].attrib[slot][0],val[META_COMPAT]);
+		strcpy(buf,"");
+		for (n=0; n<SKILLS; n++) {
+			if (!ch[cn].skill[n][0] || !skilltab[n].name[0] || ch[cn].skill[n][2]<=1) continue;
+			for (k=0; k<3 && skilltab[n].attrib[k]!=slot; k++) ;
+			if (k<3 && strlen(buf)<sizeof(buf)-60) { strcat(buf,buf[0] ? ", " : "Raises: "); strcat(buf,skilltab[n].name); }
+		}
+		tip_sep();
+		if (buf[0]) si_text(nr,slot,line,TIP_DIM,buf);
+		base=ch[cn].attrib[slot][0]+ch[cn].attrib[slot][1];
+		sprintf(buf,"Base %d, gear and spells %+d",base,v-base);
+		si_text(nr,slot,line,TIP_DIM,buf);
+		return;
+	}
+	if (slot<8) {
+		static char *pn[3]={"Hitpoints","Endurance","Mana"};
+		unsigned short *p=slot==5 ? ch[cn].hp : slot==6 ? ch[cn].end : ch[cn].mana;
+		int reg=val[slot==5 ? META_HPREG : slot==6 ? META_ENDREG : META_MANAREG];
+		tip_line(nr,3,slot,line,TIP_WHITE,"%s  %d",pn[slot-5],p[5]);
+		tip_sep(); si_text(nr,slot,line,1,pdesc[slot-5]);
+		si_head(nr,slot,line);
+		si_row(nr,slot,line,'g',"Back while standing","%d.%02d/s",HUND(reg));
+		tip_sep();
+		sprintf(buf,"Base %d, gear and spells %+d",p[0]+p[1],p[5]-p[0]-p[1]);
+		si_text(nr,slot,line,TIP_DIM,buf);
+		return;
+	}
+	k=slot-8;
+	if (k>=SKILLS || !skilltab[k].name[0]) return;
+	v=ch[cn].skill[k][5];
+	tip_line(nr,3,slot,line,TIP_WHITE,"%s  %d",skilltab[k].name,v);
+	tip_sep(); si_text(nr,slot,line,1,skilltab[k].desc);
+	if (ch[cn].skill[k][0]) switch(k) {
+		case SK_CONCEN:	si_head(nr,slot,line); n=min(100,v*100/300); si_row(nr,slot,line,'p',"Mana cost","-%d%%",n); break;
+		case SK_REGEN:	case SK_REST: case SK_MEDIT:
+				n=(v*moon/30)*TICKS/10;		// do_regenerate(): a tick, thousandths
+				si_head(nr,slot,line); si_row(nr,slot,line,'g',"From this skill","+%d.%02d/s",HUND(n));
+				n=val[k==SK_REGEN ? META_HPREG : k==SK_REST ? META_ENDREG : META_MANAREG];
+				si_row(nr,slot,line,'g',"All together","%d.%02d/s",HUND(n));
+				si_text(nr,slot,line,TIP_DIM,"while standing still"); break;
+		case SK_IMMUN:	si_head(nr,slot,line); si_row(nr,slot,line,'b',"Harmful spells","-%d power",v/2); break;
+		case SK_RESIST:	si_head(nr,slot,line); si_row(nr,slot,line,'b',"To resist a spell","%d",v); si_text(nr,slot,line,TIP_DIM,"against the caster's skill"); break;
+		case SK_ARMORM:	si_head(nr,slot,line); si_row(nr,slot,line,'b',"Damage through armor","-%d%%",armor_mastery(cn)); break;
+		case SK_SURROUND: si_head(nr,slot,line); si_row(nr,slot,line,'o',"Around you","75%% of your hit"); si_text(nr,slot,line,TIP_DIM,"when this skill + 1-20 beats their weapon skill"); break;
+		case SK_BLESS:	si_head(nr,slot,line); si_row(nr,slot,line,'p',"On yourself","+%d attributes",val[META_BLESS]); si_cost(nr,cn,slot,line,35); break;
+		case SK_ENHANCE: si_head(nr,slot,line); si_row(nr,slot,line,'p',"On yourself","+%d Weapon Value",val[META_ENHANCE]); si_cost(nr,cn,slot,line,15); break;
+		case SK_PROTECT: si_head(nr,slot,line); si_row(nr,slot,line,'p',"On yourself","+%d Armor Value",val[META_PROTECT]); si_cost(nr,cn,slot,line,15); break;
+		case SK_MSHIELD: si_head(nr,slot,line); si_row(nr,slot,line,'p',"Shield","+%d Armor Value",val[META_MSHIELD]);
+				si_row(nr,slot,line,'p',"Lasts","%d seconds",val[META_MSHIELDTIME]/100); si_cost(nr,cn,slot,line,25); break;
+		case SK_HEAL:	si_head(nr,slot,line); si_row(nr,slot,line,'p',"Heals","%d hitpoints",val[META_HEAL]); si_cost(nr,cn,slot,line,25); break;
+		case SK_CURSE:	si_head(nr,slot,line); si_row(nr,slot,line,'p',"On an enemy","%d attributes",val[META_CURSE]); si_cost(nr,cn,slot,line,35); si_text(nr,slot,line,TIP_DIM,"before its Immunity"); break;
+		case SK_STUN:	si_head(nr,slot,line); si_row(nr,slot,line,'p',"Holds","%d.%d seconds",val[META_STUNTIME]/100,val[META_STUNTIME]%100/10); si_cost(nr,cn,slot,line,20); si_text(nr,slot,line,TIP_DIM,"before its Immunity"); break;
+		case SK_BLAST:	si_head(nr,slot,line); si_row(nr,slot,line,'p',"Damage","%d",val[META_BLAST]); si_row(nr,slot,line,'p',"Costs","%d mana",val[META_BLASTCOST]);
+				si_text(nr,slot,line,TIP_DIM,"before its Immunity and armor"); break;
+		case SK_GHOST:	si_head(nr,slot,line); si_row(nr,slot,line,'p',"Strength","%d",val[META_GHOST]); si_cost(nr,cn,slot,line,45); break;
+		case SK_LIGHT:	si_head(nr,slot,line); si_cost(nr,cn,slot,line,5); break;
+		case SK_RECALL:	si_head(nr,slot,line); si_cost(nr,cn,slot,line,15); break;
+		case SK_IDENT: case SK_DISPEL: si_head(nr,slot,line); si_cost(nr,cn,slot,line,25); break;
+		case SK_BARTER:	si_head(nr,slot,line); n=max(100,400-v*2); si_row(nr,slot,line,'w',"You pay","%d.%02d x the value",HUND(n));
+				n=min(100,25+v/2); si_row(nr,slot,line,'w',"You get","%d.%02d x the value",HUND(n)); break;
+		default:	if (skilltab[k].sortkey=='C' && k==val[META_WEAPONSKILL]) {
+					si_head(nr,slot,line); si_row(nr,slot,line,'o',"Hit Score","%d",val[META_HIT]); si_row(nr,slot,line,'b',"Parry Score","%d",val[META_PARRY]);
+				}
+				break;
+	}
+	tip_sep();
+	if (ch[cn].skill[k][2]>1 || !(ch[cn].flags&CF_PLAYER)) {
+		int at=(ch[cn].attrib[skilltab[k].attrib[0]][5]+ch[cn].attrib[skilltab[k].attrib[1]][5]+ch[cn].attrib[skilltab[k].attrib[2]][5])/5;
+		strcpy(buf,"Raised by: ");
+		for (n=0; n<3; n++) {
+			if (n && (skilltab[k].attrib[n]==skilltab[k].attrib[n-1] || skilltab[k].attrib[n]==skilltab[k].attrib[0])) continue;
+			if (n) strcat(buf,", ");
+			strcat(buf,at_name[skilltab[k].attrib[n]]);
+		}
+		si_text(nr,slot,line,TIP_DIM,buf);
+		base=ch[cn].skill[k][0]+ch[cn].skill[k][1];
+		sprintf(buf,"Base %d, attributes %+d, gear and spells %+d",base,at,v-base-at);
+		si_text(nr,slot,line,TIP_DIM,buf);
+	}
+}
+
 void plr_cmd_iteminfo(int nr)
 {
 	int cn,co,where,slot,in=0,line=0,n,act,ok,first,flag;
@@ -956,6 +1128,7 @@ void plr_cmd_iteminfo(int nr)
 		else if (slot<40) { merch_fill(cn,co); in=INV(co,slot); }
 	}
 	if (in&0x80000000) in=0;
+	if (where==3 && slot<8+SKILLS) stat_info(nr,cn,slot,&line);
 	if (where==0 && slot<40 && IS_BUILDING(cn)) { tip_build(nr,cn,slot,&line); in=0; }	// build pieces, not items
 
 	if (in>0 && in<MAXITEM && it[in].used!=USE_EMPTY) {

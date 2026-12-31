@@ -106,6 +106,7 @@ struct cmap
 #define META_SPELLPOWER		33
 #define META_SPELLCRIT		34
 #define META_SPELLLEN		35
+#define META_DMGBONUS		36	// a score: 10 = 1 %
 #define META_ATTUNE		47	// the client's 8th top row
 
 #define META_DPASSIVE		48

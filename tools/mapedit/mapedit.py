@@ -7610,14 +7610,15 @@ const SKILLS = ['Hand to Hand', 'Karate', 'Dagger', 'Sword', 'Axe', 'Staff', 'Tw
   'Curse', 'Bless', 'Identify', 'Resistance', 'Blast', 'Dispel Magic', 'Heal', 'Ghost Companion', 'Regenerate', 'Rest',
   'Meditate', 'Sense Magic', 'Immunity', 'Surround Hit', 'Concentrate', 'Warcry', 'Greataxe', 'Armor Mastery'];
 // MyV2 (Dec 31): the bonus stats of an item, in percent (server data.h ST_*, IT_STAT): name, the most a character can have, what it does.
-// They sit in the skill places from 38 on (worn / active); the last two in the third byte of places 38 and 39 (worn and active alike).
+// They sit in the skill places from 38 on (worn / active); the last three in the third byte of places 38 to 40 (worn and active alike).
 const STAT0 = 38, STATN = 12, STATS = [
   ['Accuracy', 50, 'takes this share off the misses'], ['Crit Chance', 25, 'a blow does 1.5 times damage, after armor'], ['Crit Damage', 50, 'on top of the 150%'],
   ['Dodge', 20, 'blows miss, from any side; at most 20 together with Parry'], ['Parry', 20, 'blows turned, weapon in hand and facing the attacker; at most 20 together with Dodge'],
   ['Spell Crit', 20, 'Blast and Heal do 1.5 times'], ['Spell Power', 20, 'stronger spells; at most 35 together with the target\'s Attunement'], ['Spell Length', 50, 'helpful spells last longer'],
   ['Attunement', 20, 'Bless, Protection, Enhance Weapon and Magic Shield on the wearer are stronger'], ['Healing Received', 30, 'heals and healing potions give more'],
   ['Potion Strength', 30, 'stronger potion effects'], ['Potion Length', 100, 'potion effects last longer'],
-  ['Block Chance', 30, 'a shield stops part of a blow'], ['Block Amount', 25, 'on top of the 50% a block stops']];
+  ['Block Chance', 30, 'a shield stops part of a blow'], ['Block Amount', 25, 'on top of the 50% a block stops'],
+  ['Damage Bonus', 100, 'a score, not percent: every 10 of it is 1% more damage, after armor']];
 const WEAR_PL = [1, 2, 4, 8, 32, 64, 128, 512, 256 | 2048, 1024, 4096, 4096];   // what fits each worn slot (PL_ bits)
 const WEAR = ['Head', 'Neck', 'Body', 'Arms', 'Belt', 'Legs', 'Feet', 'Left hand (shield)', 'Right hand (weapon)', 'Cloak', 'Left ring', 'Right ring'];
 const CTEXT = [
@@ -8552,7 +8553,7 @@ const ITEM_TABS = {
     const h2 = document.createElement('div'); h2.innerHTML = '<h4>Skills</h4>'; h2.append(t2);
     const t5 = document.createElement('table'); t5.className = 'st'; t5.innerHTML = `<tr><th></th><th>${H[0]}</th><th>${H[1]}</th><th>Limit</th></tr>`;
     STATS.forEach(([name, max, tip], k) => {
-      const r = t5.insertRow(); const l = r.insertCell(); l.textContent = name + ' %'; l.title = tip;
+      const r = t5.insertRow(); const l = r.insertCell(); l.textContent = name === 'Damage Bonus' ? name : name + ' %'; l.title = tip;
       if (k < STATN) for (let a = 0; a < 2; a++) {
         const i = num(() => c.skill[(STAT0 + k) * 3 + a], v => c.skill[(STAT0 + k) * 3 + a] = v, -128, 127); if (a === 0 && drink) { i.style.opacity = '.35'; i.title = 'Does nothing for a drink'; } r.insertCell().append(i);
       } else { const at = (STAT0 + k - STATN) * 3 + 2, d = r.insertCell(); d.colSpan = 2; d.append(num(() => c.skill[at], v => c.skill[at] = v, -128, 127)); d.title = 'the same worn and active'; }

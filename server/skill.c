@@ -13,10 +13,10 @@ All rights reserved.
 struct s_skilltab skilltab[MAXSKILL]={
         {0,     'C',    "Hand to Hand", "Fighting without weapons.",                    {AT_BRAVE,AT_AGIL,AT_STREN}},
 /*u*/   {1,     'C',    "Karate",       "Fighting without weapons and doing damage.",   {AT_BRAVE,AT_AGIL,AT_STREN}},
-        {2,     'C',    "Dagger",       "Fighting with daggers or similiar weapons.",   {AT_BRAVE,AT_AGIL,AT_INT}},
-        {3,     'C',    "Sword",        "Fighting with swords or similiar weapons.",    {AT_BRAVE,AT_AGIL,AT_STREN}},
-/*u*/   {4,     'C',    "Axe",          "Fighting with axes or similiar weapons.",      {AT_BRAVE,AT_STREN,AT_STREN}},
-/*u*/   {5,     'C',    "Staff",        "Fighting with staffs or similiar weapons.",    {AT_AGIL,AT_STREN,AT_STREN}},
+        {2,     'C',    "Dagger",       "Fighting with daggers or similar weapons.",   {AT_BRAVE,AT_AGIL,AT_INT}},
+        {3,     'C',    "Sword",        "Fighting with swords or similar weapons.",    {AT_BRAVE,AT_AGIL,AT_STREN}},
+/*u*/   {4,     'C',    "Axe",          "Fighting with axes or similar weapons.",      {AT_BRAVE,AT_STREN,AT_STREN}},
+/*u*/   {5,     'C',    "Staff",        "Fighting with staffs or similar weapons.",    {AT_AGIL,AT_STREN,AT_STREN}},
         {6,     'C',    "Two-Handed",   "Fighting with two-handed weapons.",            {AT_AGIL,AT_AGIL,AT_STREN}},	// MyV2: Agility (was Agi/Str/Str)
 
         {7,     'G',    "Lock-Picking", "Opening doors without keys.",                  {AT_INT,AT_WILL,AT_AGIL}},
@@ -62,5 +62,5 @@ struct s_skilltab skilltab[MAXSKILL]={
 /* MyV2: the bonus stats (ST_* in data.h) */
 unsigned char ch_stat[MAXCHARS][STATS];
 char *stat_name[STATS]={"Accuracy","Crit Chance","Crit Damage","Dodge","Parry","Spell Crit","Spell Power","Spell Length",
-	"Attunement","Healing Received","Potion Strength","Potion Length","Block Chance","Block Amount"};
-int stat_max[STATS]={50,25,50,20,20,20,20,50,20,30,30,100,30,25};
+	"Attunement","Healing Received","Potion Strength","Potion Length","Block Chance","Block Amount","Damage Bonus"};
+int stat_max[STATS]={50,25,50,20,20,20,20,50,20,30,30,100,30,25,100};

@@ -798,8 +798,9 @@ extern struct s_skilltab skilltab[MAXSKILL];
 #define ST_POTLEN	11
 #define ST_BLOCK	12
 #define ST_BLOCKAMT	13	// on top of BLOCK_BASE
-#define STATS		14
-#define STATS_EXTRA	2
+#define ST_DMGBONUS	14	// a score, not percent: 10 of it = 1 % more damage, after armor
+#define STATS		15
+#define STATS_EXTRA	3
 #define STATS_PLACED	(STATS-STATS_EXTRA)
 #define AVOID_MAX	20	// Dodge and Parry together
 #define SPELLBOOST_MAX	35	// Spell Power and Attunement together
@@ -810,6 +811,7 @@ extern struct s_skilltab skilltab[MAXSKILL];
 extern unsigned char ch_stat[MAXCHARS][STATS];
 extern char *stat_name[STATS];
 extern int stat_max[STATS];
+#define STAT_PCT(s)	((s)!=ST_DMGBONUS)	// shown with a %
 int armor_mastery(int cn);
 extern struct global *globs;
 extern struct map *map;
