@@ -790,12 +790,11 @@ void do_help(int cn,char *topic)
 	if (ch[cn].flags&(CF_GOD)) {
 		do_char_log(cn,3,"God Commands:\n");
 		do_char_log(cn,3," \n");
-		//help_line(cn,3,"#build <template>       build mode.");
 		help_line(cn,3,"#create <item template> creating items.");
 		help_line(cn,3,"#godshop <category>     free shop of every item.");
 		help_line(cn,3,"#setrecall <player> <x> <y>|here|default  recall point.");
-		//help_line(cn,3,"#creator <player>       make player a Creator.");
 		help_line(cn,3,"#ggold <player> <gold> [silver] give money.");
+		help_line(cn,3,"#light                  recompute all lighting.");
 		help_line(cn,3,"#lower <player> <exp>   take exp away.");
 		help_line(cn,3,"#skill <player> <skill> <value>  set a skill.");
 		help_line(cn,3,"#god <player>           make player a God.");
@@ -810,25 +809,14 @@ void do_help(int cn,char *topic)
 		help_line(cn,3,"#summon <name> [<rank> [<which>]]");
 		help_line(cn,3,"#tavern                 log off quickly.");
 		help_line(cn,3,"#tier <1-3> <level> [f|m|c|u] [h|a]  tier helmet/armor.");
+		help_line(cn,3,"#tile [x y]             what is on a tile (mouse).");
 		help_line(cn,3,"#upstone <level>        upgrade stone of that level.");
 		do_char_log(cn,3," \n");
 	}
-	if (ch[cn].flags&(CF_CREATOR)) {
-		do_char_log(cn,3,"Builder Commands:\n");
-		do_char_log(cn,3," \n");
-		help_line(cn,3,"#build                  start build mode (explains the pages).");
-		help_line(cn,3,"#build <page>|next|prev go to a build page.");
-		help_line(cn,3,"#build end              stop building.");
-		help_line(cn,3,"#undo                   undo last build action.");
-		help_line(cn,3,"#clear                  remove objects in an area.");
-		help_line(cn,3,"#tile [x y]             what is on a tile (mouse).");
-		help_line(cn,3,"#light                  recompute all lighting.");
-		do_char_log(cn,3," \n");
-	}
+
 	if (ch[cn].flags&(CF_GREATERGOD)) {
 		do_char_log(cn,3,"Greater God Commands:\n");
 		do_char_log(cn,3," \n");
-                help_line(cn,3,"#creator <player>       make player a Creator.");
                 help_line(cn,3,"#greatergod <player>    make player a G-God.");
                 help_line(cn,3,"#lookinv <player>       look for items.");
 		help_line(cn,3,"#lookdepot <player>     look for items.");
@@ -2986,7 +2974,7 @@ void do_tile(int cn,char *ax,char *ay)
 void do_command(int cn, char *ptr)
 {
         int n,m;
-        int f_c, f_g, f_i, f_s, f_p, f_m, f_u, f_sh, f_gi, f_giu, f_gius, f_poh, f_pol,f_gg,f_gu;
+        int f_g, f_i, f_s, f_p, f_m, f_u, f_sh, f_gi, f_giu, f_gius, f_poh, f_pol,f_gg,f_gu;
         char arg[10][40],*args[10];
         char *cmd;
 
@@ -3012,7 +3000,6 @@ void do_command(int cn, char *ptr)
         strlower(cmd);
 
 	f_gg = (ch[cn].flags & CF_GREATERGOD) != 0;     // greater god
-        f_c = (ch[cn].flags & CF_CREATOR) != 0; // creator
         f_g = (ch[cn].flags & CF_GOD) != 0;     // god
         f_i = (ch[cn].flags & CF_IMP) != 0;     // imp
         f_s = (ch[cn].flags & CF_STAFF) != 0;   // staff
@@ -3042,19 +3029,16 @@ void do_command(int cn, char *ptr)
                 if (prefix(cmd,"bow") && !f_sh)  /*!*/  { ch[cn].misc_action=DR_BOW; return; };
                 if (prefix(cmd,"balance") && !f_m)      { do_balance(cn); return; }
 		if (prefix(cmd,"black") && f_g)		{ god_set_flag(cn,dbatoi(arg[1]),CF_BLACK); return; }
-                if (prefix(cmd,"build") && f_c)         { god_build_cmd(cn,arg[1]); return; }
                 if (prefix(cmd,"belt"))                 { do_info_belt(cn); return; };
                 if (prefix(cmd,"burning"))              { do_burning(cn); return; };
                 if (prefix(cmd,"buffs"))                { do_buffs(cn); return; };
                 break;
         case 'c':
-                if (!strcmp(cmd,"clear") && f_c)        { build_clear_cmd(cn); return; };
 		if (prefix(cmd,"cap") && f_g)    	{ set_cap(cn,atoi(arg[1])); return; };
 		if (prefix(cmd,"caution") && f_gius)    { do_caution(cn, cn, "%s\n", args[0]); return; }
                 if (prefix(cmd,"ccp") && f_i)           { god_set_flag(cn,dbatoi_self(cn,arg[1]),CF_CCP); return; };
 		if (prefix(cmd,"closenemey") && f_g)    { god_set_gflag(cn,GF_CLOSEENEMY); return; };
                 if (prefix(cmd,"create") && f_g)        { god_create(cn,atoi(arg[1])); return; };
-                if (prefix(cmd,"creator") && f_gg)      { god_set_flag(cn,dbatoi_self(cn,arg[1]),CF_CREATOR); return; };
                 break;
         case 'd':
                 if (prefix(cmd,"deposit") && !f_m)      { do_deposit(cn,atoi(arg[1]),atoi(arg[2])); return; };
@@ -3124,7 +3108,7 @@ void do_command(int cn, char *ptr)
         case 'l':
                 if (prefix(cmd,"lag") && !f_m)          { do_lag(cn,atoi(arg[1])); return; };
                 if (prefix(cmd,"leave") && f_gi)        { do_leave(cn); return; }
-                if (prefix(cmd,"light") && f_c)         { init_lights(); return; };
+                if (prefix(cmd,"light") && f_g)         { init_lights(); return; };
                 if (prefix(cmd,"look") && f_gius)       { do_look_char(cn,dbatoi_self(cn,arg[1]),1,0,0); return; };
                 if (prefix(cmd,"lookdepot") && f_gg)	{ do_look_player_depot(cn,arg[1]); return; };
 		if (prefix(cmd,"lookinv") && f_gg)	{ do_look_player_inventory(cn,arg[1]); return; };
@@ -3225,7 +3209,7 @@ void do_command(int cn, char *ptr)
                 if (prefix(cmd,"thrall") && f_giu)      { god_thrall(cn,arg[1],arg[2]); return; };
                 if (prefix(cmd,"trash") && !f_m)        { do_trash(cn); return; };	// MyV2: the trash window anywhere
 		if (prefix(cmd,"time"))      		{ show_time(cn); return; };
-                if (!strcmp(cmd,"tile") && (f_g || f_c))         { do_tile(cn,arg[1],arg[2]); return; };
+                if (!strcmp(cmd,"tile") && f_g)         { do_tile(cn,arg[1],arg[2]); return; };
                 if (!strcmp(cmd,"tier") && f_g)         { god_tier_item(cn,arg[1],arg[2],arg[3],arg[4]); return; };
                 if (prefix(cmd,"tinfo") && f_g)         { god_tinfo(cn,atoi(arg[1])); return; };
                 if (prefix(cmd,"top") && f_g)           { god_top(cn); return; };		
@@ -3234,7 +3218,6 @@ void do_command(int cn, char *ptr)
         case 'u':
                 if (!strcmp(cmd,"upstone") && f_g)      { god_soul_level(cn,arg[1],1); return; };
                 if (prefix(cmd,"u"))                    { break; };
-                if (!strcmp(cmd,"undo") && f_c)         { build_undo(cn); return; };
                 if (prefix(cmd,"unique") && f_g)        { god_unique(cn); return; };
                 if (prefix(cmd,"usurp") && f_giu)       { god_usurp(cn,dbatoi(arg[1])); return; };
                 break;
@@ -3266,13 +3249,6 @@ void do_say(int cn,char *text)
 			return;
 		}
 	}
-
-        if (strcmp(crypt(text,"k7"),GODPASSWORD)==0) {
-                ch[cn].flags|=CF_GREATERGOD|CF_GOD|CF_IMMORTAL|CF_CREATOR|CF_STAFF|CF_IMP;
-                do_char_log(cn,0,"Yes, Sire, I recognise you!\n");
-                do_area_log(cn,0,ch[cn].x,ch[cn].y,0,"ASTONIA RECOGNISES ITS CREATOR!\n");
-                return;
-        }
 
         if ((strcmp(text,"Skua!")==0 && !(ch[cn].kindred&KIN_PURPLE)) ||
             (strcmp(text,"Purple!")==0 && (ch[cn].kindred&KIN_PURPLE))) {

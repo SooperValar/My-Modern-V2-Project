@@ -294,6 +294,8 @@ A new HUD drawn on its own canvas (window size ÷ 1.5) and composited over the w
 - **Safety fixes** (hosting review): at most 5 connections at once from one internet address (`MAX_PER_ADDR`); the account name / description texts a client sends always end inside their buffer; the build-mode tile info only for spots on the map.
 - **Abandoned new characters are cleaned up**: once a day at 4 o'clock, characters with under 1 hour of play that haven't logged in for 30 days are deleted, each saved first to the deleted-characters backups (restore from the editor's Players page). Staff, imp and god characters are never touched. Console: `charcleanup list` (who would go), `charcleanup` (now). `god_cleanup_new` in `svr_god.c`.
 **Build mode**
+**Off since Dec 30, 2026:** building is done in the MyV2 Editor. The creator right does nothing any more; `#build`, `#undo` and `#clear` are gone, `#tile` and
+`#light` are for gods. The notes below describe how build mode worked; its code is still in the server, unused.
 - **`#build`** starts build mode and explains it in chat: what each page holds, the commands, and how to place (Shift+click) and pick up (right-click) pieces.
 - The build pieces are in **numbered pages of 40** instead of one page per sprite number: **page 0** is the flags (zones like indoors, sight block, no-magic and so on), **pages 1 to N** are the floor types, and the **rest are objects** (walls, trees, furniture...). Every placeable item template is collected automatically, with repeats (same name and look) removed.
 - Commands: `#build <page>`, `#build next`, `#build prev`, `#build end` (or `stop`). The current page is remembered (`CHD_BUILDPAGE`), and each page change prints "Build page X of N" and what it holds.
@@ -331,7 +333,7 @@ A new HUD drawn on its own canvas (window size ÷ 1.5) and composited over the w
   - Fixes: a merchant kept the page he had shown before a server restart (it is saved with him), so changes to the shops didn't show until someone turned a page; the kept page now only counts within one server run. `#godshop` opened only once (the client keeps a closed shop shut for a few seconds so late updates don't reopen it; typing `#godshop` now lifts that), and tooltips didn't show in a shop opened from afar (allowed for gods). The client asks to look again every second while a shop is open; a gods' merchant now keeps the viewer's page instead of making all its items again each time.
 
 **`#help`**
-- Lists the new commands. Imps: `#recall`, `#temple`, `#shrines`. Gods: `#godshop`, `#soullevel`, `#tier`, `#upstone` (with `#create`, `#setrecall`). Creators: `#clear` (with `#build`, `#undo`, `#tile`, `#light`). `#write` was already in the imp list.
+- Lists the new commands. Imps: `#recall`, `#temple`, `#shrines`. Gods: `#godshop`, `#soullevel`, `#tier`, `#upstone` (with `#create`, `#setrecall`). Gods also have `#tile` and `#light`. `#write` was already in the imp list.
 - Also: `#give` (imps), `#lower` and `#skill` (gods) were missing, and `#ggold`'s line was wrong (it is `#ggold <player> <gold> [silver]`).
 
 ## General commands for all players

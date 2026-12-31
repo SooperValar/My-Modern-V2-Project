@@ -4188,7 +4188,7 @@ async function itemCopy(r) {
 }
 
 // ---------------------------------------------------------------- player characters
-const PFLAGS = [[11, 'Staff'], [23, 'Imp (can impersonate monsters)'], [1, 'God'], [45, 'Greater god'], [2, 'Creator (#build)'], [0, 'Immortal'],
+const PFLAGS = [[11, 'Staff'], [23, 'Imp (can impersonate monsters)'], [1, 'God'], [45, 'Greater god'], [0, 'Immortal'],
   [9, 'No shout'], [8, 'No tell'], [24, 'Muted until tomorrow'], [25, "Can't change description"], [40, 'Golden list'], [41, 'Black list'], [30, 'Hidden in #who']];
 const fmtDate = t => t ? new Date(t * 1000).toLocaleString() : '–';
 const fmtDur = ticks => { const s = Math.floor(ticks / 18), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} h ${m} min` : `${m} min`; };

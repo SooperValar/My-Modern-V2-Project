@@ -21,7 +21,7 @@
 
 #define CHARSIZE (sizeof(struct character)*MAXCHARS)
 
-#define GODFLAGS (CF_GOD|CF_CREATOR|CF_STAFF|CF_IMP|CF_GREATERGOD|CF_SAFE)
+#define GODFLAGS (CF_GOD|CF_STAFF|CF_IMP|CF_GREATERGOD|CF_SAFE)
 
 int main(int argc,char *args[])
 {

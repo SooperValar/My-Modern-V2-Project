@@ -190,7 +190,7 @@ extern unsigned int mapmarker;
 
 #define CF_IMMORTAL     (1ull<<0)       // will not suffer any damage
 #define CF_GOD          (1ull<<1)       // may issue #god commands
-#define CF_CREATOR      (1ull<<2)       // may use #build
+#define CF_CREATOR      (1ull<<2)       // was: may use #build. Off since Dec 30, 2026: building is done in the editor
 #define CF_BUILDMODE    (1ull<<3)       // does use #build
 #define CF_RESPAWN      (1ull<<4)       // will respawn after death - not for players
 #define CF_PLAYER       (1ull<<5)       // is a player
