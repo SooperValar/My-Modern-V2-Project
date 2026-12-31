@@ -605,7 +605,7 @@ New stats in percent that come from gear and spells: Accuracy, Crit Chance, Crit
 Attunement (helpful spells on you are stronger), Healing Received, Potion Strength, Potion Length; Damage Bonus, a score of which every 10 is 1%
 more damage after armor; and a new skill, Armor Mastery. They show in the
 Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips and the Help window, and can be set in the editor (Items, Stats & requirements, "Bonus stats").
-**All of them work except the two Block stats (no shields yet); the spell and potion ones roll on magic gear** (below), the fighting ones don't yet, and no NPC teaches Armor Mastery yet.
+**All of them work and roll on magic gear, except the two Block stats (no shields yet).** No NPC teaches Armor Mastery yet.
 
 - **Spell Power** (caster) and **Attunement** (receiver) make Bless, Protection, Enhance Weapon and Magic Shield stronger, together by at most 35% (`SPELLBOOST_MAX`), after the race, the
   moon and the Spell Capacity (`spell_boost` in skill_driver.c). Spell Power alone also raises Blast (not its mana cost), Curse, Stun, Heal and the ghost.
@@ -614,9 +614,11 @@ Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips
 - **Potion Strength** and **Potion Length** work on everything that is used up from the hand: potions, flowers, eyes. Only the good effects get stronger, and a potion that only harms
   doesn't last longer.
 - **On magic gear** (helmets and body armor; tier.c `roll_stat`, `stat_size`): from item level 5 a stat can take the place of a skill, at most one on Magic and Rare and two on Epic.
-  Chance for each skill: Mage 25% (Spell Power, Spell Length, Attunement), Mercenary 15% (Attunement, Healing Received), Utility 50% (Healing Received, Potion Strength, Potion Length),
-  Fighter none yet. The item level gives the size, the tier doesn't. Sizes at level 5 / 10 / 15 / 20: Spell Power, Attunement 2-3 / 3-4 / 4-5 / 5-7; Healing Received, Potion Strength
-  2-3 / 4-5 / 5-6 / 6-8; Spell Length 4-5 / 6-8 / 8-10 / 9-13; Potion Length 8-11 / 12-16 / 15-20 / 19-25. An upgrade keeps a stat and its size and can add one; a reroll rolls it all again.
+  Chance for each skill: Fighter 25% (Accuracy, Crit Chance, Crit Damage, Parry, Damage Bonus), Mercenary 25% (Accuracy, Crit Chance, Dodge, Attunement, Healing Received), Mage 25%
+  (Spell Power, Spell Length, Attunement, Spell Crit, Dodge), Utility 50% (Healing Received, Potion Strength, Potion Length). Armor Mastery rolls like the other fighting skills, on
+  Fighter and Mercenary gear. The item level gives the size, the tier doesn't. Sizes at level 5 / 10 / 15 / 20: Spell Power, Attunement, Spell Crit, Dodge, Parry 2-3 / 3-4 / 4-5 / 5-7;
+  Crit Chance 3-4 / 4-5 / 5-7 / 6-8; Crit Damage 5-7 / 8-10 / 10-14 / 13-17; Damage Bonus 11-15 / 16-21 / 20-27 / 25-33; Accuracy, Spell Length 4-5 / 6-8 / 8-10 / 9-13; Healing
+  Received, Potion Strength 2-3 / 4-5 / 5-6 / 6-8; Potion Length 8-11 / 12-16 / 15-20 / 19-25. An upgrade keeps a stat and its size and can add one; a reroll rolls it all again.
   Gear made before keeps what it has.
 
 - **Fights** (`do_attack`, `do_hurt`): **Accuracy** turns that share of the misses into hits (full against equals and weaker ones, less when outmatched, `accuracy_saves`). **Dodge** works

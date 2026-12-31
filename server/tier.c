@@ -30,7 +30,7 @@ static char *cat_short[5]={"","Fighter","Merc","Mage","Utility"};
 // hitpoints / endurance / mana per item level at Magic, in tenths (halved scale)
 static int cat_hem[5][3]={{0,0,0},{15,10,5},{10,10,10},{5,10,15},{5,5,5}};
 
-static int fighter_sk[]={SK_HAND,SK_DAGGER,SK_SWORD,SK_TWOHAND,SK_AXE2H,SK_SURROUND,SK_WARCRY,SK_RESIST,SK_IMMUN,SK_REGEN,SK_REST,-1};
+static int fighter_sk[]={SK_HAND,SK_DAGGER,SK_SWORD,SK_TWOHAND,SK_AXE2H,SK_SURROUND,SK_WARCRY,SK_RESIST,SK_IMMUN,SK_ARMORM,SK_REGEN,SK_REST,-1};
 static int mage_sk[]={SK_BLESS,SK_ENHANCE,SK_PROTECT,SK_MSHIELD,SK_HEAL,SK_BLAST,SK_CURSE,SK_STUN,SK_GHOST,SK_DISPEL,SK_DAGGER,SK_RESIST,SK_CONCEN,SK_MEDIT,-1};
 static int util_sk[]={SK_PERCEPT,SK_LOCK,SK_BARTER,SK_REPAIR,SK_LIGHT,SK_IDENT,SK_SENSE,SK_SWIM,-1};
 
@@ -122,17 +122,31 @@ int tier_effect_pct(int level,int lo,int hi)
 }
 
 /* ---- bonus stats (STATS in data.h) ----
- * A stat takes the place of a skill, written as SKILLS + stat, its place on the item. The item level gives its size,
- * the tier only how many there can be. Fighter gets its own with the fighting stats. */
+ * A stat takes the place of a skill, written as SKILLS + stat (bonus_get / bonus_add find its place on the item). The item level gives its size,
+ * the tier only how many there can be. */
 
 #define STAT_FROM	5	// lowest item level with a stat: below it they are too small to notice
 
-static int mage_st[]={ST_SPELLPOWER,ST_SPELLLEN,ST_ATTUNE,-1};
-static int merc_st[]={ST_ATTUNE,ST_HEALING,-1};
+static int fighter_st[]={ST_ACCURACY,ST_CRIT,ST_CRITDMG,ST_PARRY,ST_DMGBONUS,-1};
+static int merc_st[]={ST_ACCURACY,ST_CRIT,ST_DODGE,ST_ATTUNE,ST_HEALING,-1};
+static int mage_st[]={ST_SPELLPOWER,ST_SPELLLEN,ST_ATTUNE,ST_SPELLCRIT,ST_DODGE,-1};
 static int util_st[]={ST_HEALING,ST_POTPOWER,ST_POTLEN,-1};
 static int no_st[]={-1};
-static int *cat_st[5]={no_st,no_st,merc_st,mage_st,util_st};
-static int cat_st_chance[5]={0,0,15,25,50};		// percent for each skill the item would get
+static int *cat_st[5]={no_st,fighter_st,merc_st,mage_st,util_st};
+static int cat_st_chance[5]={0,25,25,25,50};		// percent for each skill the item would get
+
+#define BONUSES	(SKILLS+STATS)
+
+// bonus n (a skill, or SKILLS + stat) the roll gave item in, and adding to it
+static int bonus_get(int in,int n)
+{
+	int t=IT_TBASE(in);
+	return n<SKILLS ? it[in].skill[n][0]-it_temp[t].skill[n][0] : IT_STAT(&it[in],n-SKILLS,0)-IT_STAT(&it_temp[t],n-SKILLS,0);
+}
+static void bonus_add(int in,int n,int v)
+{
+	if (n<SKILLS) it[in].skill[n][0]+=v; else IT_STAT(&it[in],n-SKILLS,0)+=v;
+}
 
 // a stat for the next bonus, or -1 for a skill; sk[0..n) is what the item has already
 static int roll_stat(int cat,int tier,int level,int *sk,int n)
@@ -147,18 +161,18 @@ static int roll_stat(int cat,int tier,int level,int *sk,int n)
 	return s;
 }
 
-/* the size at an item level: at 20 up to a quarter of the stat's limit (Spell Power and Attunement a third, they need
- * more to be noticed), at 5 a bit under half of that; the lowest roll is three quarters of the highest */
+/* the size at an item level: at 20 up to a third of the stat's limit (a quarter for Accuracy, which is worth more, the
+ * lengths, Healing Received and Potion Strength), at 5 a bit under half of that; the lowest roll is three quarters of the highest */
 static int stat_size(int s,int level)
 {
-	int d=(s==ST_SPELLPOWER || s==ST_ATTUNE) ? 3 : 4,v=stat_max[s]*(20+3*level),hi,lo;
+	int d=(s==ST_ACCURACY || s==ST_SPELLLEN || s==ST_HEALING || s==ST_POTPOWER || s==ST_POTLEN) ? 4 : 3,v=stat_max[s]*(20+3*level),hi,lo;
 
 	hi=(2*v+80*d)/(160*d); lo=(6*v+320*d)/(640*d);
 	return lo+RANDOM(hi-lo+1);
 }
 
 // the name in "Armor of ..."
-static char *bonus_name(int n) { if (n==SKILLS+ST_HEALING) return "Healing"; return n<SKILLS ? skilltab[n].name : (n<SKILLS+STATS_PLACED ? stat_name[n-SKILLS] : ""); }
+static char *bonus_name(int n) { if (n==SKILLS+ST_HEALING) return "Healing"; return n<SKILLS ? skilltab[n].name : (n<BONUSES ? stat_name[n-SKILLS] : ""); }
 
 /* ---- the roll ---- */
 
@@ -170,6 +184,7 @@ static void reset_to_base(int in)
 	if (t<=0 || t>=MAXTITEM) return;
 	for (n=0; n<5; n++) it[in].attrib[n][0]=it_temp[t].attrib[n][0];
 	for (n=0; n<MAXSKILL; n++) it[in].skill[n][0]=it_temp[t].skill[n][0];
+	for (n=0; n<STATS; n++) IT_STAT(&it[in],n,0)=IT_STAT(&it_temp[t],n,0);	// (three of them sit elsewhere)
 	it[in].hp[0]=it_temp[t].hp[0];
 	it[in].end[0]=it_temp[t].end[0];
 	it[in].mana[0]=it_temp[t].mana[0];
@@ -183,7 +198,7 @@ static void reset_to_base(int in)
 static void tier_roll(int in,int keep)
 {
 	int tier=IT_TIER(in),cat=IT_TCAT(in),level=IT_TLEVEL(in);
-	int budget,main=0,second=0,nsk=0,sk[8],part[8],n,k,rest,mp,base[4],nbase,*pool,ksk[8],kval[MAXSKILL],nk=0,kmain=0,ksecond=0;
+	int budget,main=0,second=0,nsk=0,sk[8],part[8],n,k,rest,mp,base[4],nbase,*pool,ksk[8],kval[BONUSES],nk=0,kmain=0,ksecond=0;
 
 	memset(kval,0,sizeof(kval));
 
@@ -191,7 +206,7 @@ static void tier_roll(int in,int keep)
 		int t=IT_TBASE(in);
 		kmain=IT_TPREFIX(in);
 		for (n=0; n<5; n++) if (n+1!=kmain && it[in].attrib[n][0]>it_temp[t].attrib[n][0] && kmain!=6) ksecond=n+1;
-		for (n=0; n<SKILLS+STATS_PLACED && nk<7; n++) if (it[in].skill[n][0]>it_temp[t].skill[n][0]) { ksk[nk++]=n; kval[n]=it[in].skill[n][0]-it_temp[t].skill[n][0]; }
+		for (n=0; n<BONUSES && nk<7; n++) if (bonus_get(in,n)>0) { ksk[nk++]=n; kval[n]=bonus_get(in,n); }
 	}
 	reset_to_base(in);
 
@@ -212,7 +227,7 @@ static void tier_roll(int in,int keep)
 		if (keep) nsk++;
 		for (n=keep ? nk : 0; n<nsk; n++) if ((sk[n]=roll_stat(cat,tier,level,sk,n))==-1) sk[n]=pick_skill(pool,sk,n);
 		split(budget,nsk,part);
-		for (n=0; n<nsk; n++) it[in].skill[sk[n]][0]+=(sk[n]<SKILLS) ? part[n] : (kval[sk[n]] ? kval[sk[n]] : stat_size(sk[n]-SKILLS,level));
+		for (n=0; n<nsk; n++) bonus_add(in,sk[n],(sk[n]<SKILLS) ? part[n] : (kval[sk[n]] ? kval[sk[n]] : stat_size(sk[n]-SKILLS,level)));
 	} else {
 		int mskill[2]={0,0};
 		if (cat==TCAT_MERC) { mskill[0]=1; }	// Mercenary pool: fighter and mage skills, and Stealth
@@ -238,7 +253,7 @@ static void tier_roll(int in,int keep)
 			if (RANDOM(2)) { add_attrib(in,main,budget); IT_TPREFIX(in)=main; }
 			else {
 				int s=roll_stat(cat,tier,level,sk,0);
-				if (s!=-1) it[in].skill[s][0]+=stat_size(s-SKILLS,level);
+				if (s!=-1) bonus_add(in,s,stat_size(s-SKILLS,level));
 				else {
 				s=(cat==TCAT_MERC) ? (RANDOM(3)==0 ? pick_skill(mage_sk,sk,0) : (RANDOM(12)==0 ? SK_STEALTH : pick_skill(fighter_sk,sk,0))) : pick_skill(pool,sk,0);
 				it[in].skill[s][0]+=budget;
@@ -266,16 +281,15 @@ static void tier_roll(int in,int keep)
 			k=nsk+(second ? 1 : 0);
 			split(rest,k,part);
 			if (second) add_attrib(in,second,part[nsk]);
-			for (n=0; n<nsk; n++) it[in].skill[sk[n]][0]+=(sk[n]<SKILLS) ? part[n] : (kval[sk[n]] ? kval[sk[n]] : stat_size(sk[n]-SKILLS,level));
+			for (n=0; n<nsk; n++) bonus_add(in,sk[n],(sk[n]<SKILLS) ? part[n] : (kval[sk[n]] ? kval[sk[n]] : stat_size(sk[n]-SKILLS,level)));
 		}
 		(void)mskill;
 	}
 
 	// the strongest skill names the suffix, a stat only when there is no skill
-	for (n=0,k=-1; n<SKILLS+STATS_PLACED; n++) {
+	for (n=0,k=-1; n<BONUSES; n++) {
 		if (n==SKILLS && k>=0) break;
-		int d=it[in].skill[n][0]-it_temp[IT_TBASE(in)].skill[n][0];
-		if (d>0 && (k==-1 || d>it[in].skill[k][0]-it_temp[IT_TBASE(in)].skill[k][0])) k=n;
+		if (bonus_get(in,n)>0 && (k==-1 || bonus_get(in,n)>bonus_get(in,k))) k=n;
 	}
 	if (k>=0) IT_TSUFFIX(in)=k+1;
 
@@ -317,6 +331,10 @@ static char *short_skill(int s)
 		case SKILLS+ST_HEALING:		return "Healing";
 		case SKILLS+ST_POTPOWER:	return "PotionStr";
 		case SKILLS+ST_POTLEN:		return "PotionLen";
+		case SKILLS+ST_CRIT:		return "CritChance";
+		case SKILLS+ST_CRITDMG:		return "CritDamage";
+		case SKILLS+ST_DMGBONUS:	return "DmgBonus";
+		case SK_ARMORM:			return "ArmorMast";
 		default:		return bonus_name(s);
 	}
 }

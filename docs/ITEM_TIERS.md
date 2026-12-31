@@ -69,7 +69,7 @@ How it shows
 Container
 18. From chests and/or bought from Damor; price open. Multi-use containers held back for now.
 
-**Bonus stats (Dec 31, 2026):** a stat such as Spell Power can take a skill's place on Mage, Mercenary and Utility gear; sizes and chances in CHANGES.md, "Bonus stats".
+**Bonus stats (Dec 31, 2026):** a stat such as Spell Power can take a skill's place on any tiered gear; sizes and chances in CHANGES.md, "Bonus stats".
 
 ## Bonus framework (built on the soulstone system)
 
