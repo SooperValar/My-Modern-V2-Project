@@ -634,7 +634,7 @@ Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips
   the skill **Shield** (skill 38, 1% for every 8 points) and up to 20% more from Block Amount. Not from behind, not while stunned; Blast isn't blocked. Requirements: the Strength of
   the same metal's armor (16 / 24 / 40 / 56 / 72 / 90) and about two thirds of it in Agility (10 / 16 / 26 / 38 / 48 / 60), so Mercenaries and Sorcerers reach Emerald, the Harakim Steel,
   the others Titanium. No armor value on shields: armor
-  is subtracted flat, so it would be far too strong. Shield's maximum / cost class: Templar 90 / 3, Arch-Templar 120 / 3, Mercenary and Sorcerer 60 / 5, Warrior 105 / 5, Seyan'Du 90 / 6,
+  is subtracted flat, so it would be far too strong. It uses Braveness, Willpower and Strength. Shield's maximum / cost class: Templar 90 / 3, Arch-Templar 120 / 3, Mercenary and Sorcerer 60 / 5, Warrior 105 / 5, Seyan'Du 90 / 6,
   Harakim and Arch-Harakim 30 / 7.
 - **Where they come from** (`tools/world/shields/build_shields.py`, templates in its `made.json`): **Osric** in the Market, beside Tabor, sells the six plain shields at the price of a sword
   of their metal (Emerald, which has none, 2,500 between Golden and Crystal). No magic ones; soulstones don't work on shields. The **Astonian Shield** (the old town guard's, blue and gold; Strength 32, Agility 21, Staff Sergeant; Block Chance 30%, Braveness +5) is

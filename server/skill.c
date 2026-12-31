@@ -57,7 +57,7 @@ struct s_skilltab skilltab[MAXSKILL]={
         {35,    'G',    "Warcry", 	"Frighten all enemies in hearing distance.",    {AT_BRAVE,AT_BRAVE,AT_STREN}},
         {36,    'C',    "Greataxe",     "Fighting with greataxes (two-handed axes).",  {AT_STREN,AT_STREN,AT_AGIL}},
         {37,    'G',    "Armor Mastery","Your armor lets less of a blow through.",       {AT_BRAVE,AT_AGIL,AT_STREN}},
-        {38,    'G',    "Shield",       "Your shield stops more of a blow it blocks.",   {AT_BRAVE,AT_AGIL,AT_STREN}}
+        {38,    'G',    "Shield",       "Your shield stops more of a blow it blocks.",   {AT_BRAVE,AT_WILL,AT_STREN}}
 };
 
 /* MyV2: the bonus stats (ST_* in data.h) */
