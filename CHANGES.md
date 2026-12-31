@@ -605,7 +605,7 @@ New stats in percent that come from gear and spells: Accuracy, Crit Chance, Crit
 Attunement (helpful spells on you are stronger), Healing Received, Potion Strength, Potion Length; Damage Bonus, a score of which every 10 is 1%
 more damage after armor; and two new skills, Armor Mastery and Shield. They show in the
 Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips and the Help window, and can be set in the editor (Items, Stats & requirements, "Bonus stats").
-**All of them work, and all but the two Block stats roll on magic gear.** There are no shields to buy or find yet, and no NPC teaches Armor Mastery or Shield yet.
+**All of them work, and all but the two Block stats roll on magic gear.** Bertram in Aston teaches Shield, Brigit in Fenwatch Armor Mastery (below).
 
 - **Spell Power** (caster) and **Attunement** (receiver) make Bless, Protection, Enhance Weapon and Magic Shield stronger, together by at most 35% (`SPELLBOOST_MAX`), after the race, the
   moon and the Spell Capacity (`spell_boost` in skill_driver.c). Spell Power alone also raises Blast (not its mana cost), Curse, Stun, Heal and the ghost.
@@ -626,15 +626,23 @@ Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips
   Agility, as before): it comes on top of the 20% from gear, together at most 30% (`AVOID_ALL`), and no longer works from behind. **Critical hits** count after the armor: 150% plus Crit Damage;
   a **greataxe** 250% (was double, before the armor), with its own chance from Strength. A critical hit's surround hits are critical too. **Damage Bonus** and **Armor Mastery** also count
   after the armor. **Spell Crit**: Blast (after the armor) and Heal do half as much again.
-- **Armor Mastery** (skill 37): takes skill / 16 percent off melee damage that gets through the armor, at most 15%. Maximum / cost class: Templar 90 / 3, Arch-Templar 120 / 3, Warrior
+- **Armor Mastery** (skill 37): takes a part off the melee damage that gets through the armor, on a gentle curve: 4.5% at skill 30, 7.5% at 60, 10.2% at 100, 13% at
+  165, at most 15% at 240 (`armor_mastery`). Maximum / cost class: Templar 90 / 3, Arch-Templar 120 / 3, Warrior
   105 / 5, Mercenary and Sorcerer 60 / 5, Seyan'Du 90 / 6, set in `really_update_char`; Harakim and Arch-Harakim can't learn it.
 - **Shields** (`shield_of`, `block_chance`, `block_amount`): anything for the left hand with a Block Chance of its own (so not torches, candles or spell books). Its own chance counts in
-  full (planned: Bronze 25, Steel 28, Golden 31, Emerald 34, Crystal 37, Titanium 40%), other gear adds at most 15%. A block stops 30% of what gets through the armor, up to 30% more with
-  the skill **Shield** (skill 38, 1% for every 8 points) and up to 20% more from Block Amount. Not from behind, not while stunned; Blast isn't blocked. Planned requirements: the Strength of
+  full (Bronze 25, Steel 28, Golden 31, Emerald 34, Crystal 37, Titanium 40%), other gear adds at most 15%. A block stops 30% of what gets through the armor, up to 30% more with
+  the skill **Shield** (skill 38, 1% for every 8 points) and up to 20% more from Block Amount. Not from behind, not while stunned; Blast isn't blocked. Requirements: the Strength of
   the same metal's armor (16 / 24 / 40 / 56 / 72 / 90) and about two thirds of it in Agility (10 / 16 / 26 / 38 / 48 / 60), so Mercenaries and Sorcerers reach Emerald, the Harakim Steel,
   the others Titanium. No armor value on shields: armor
   is subtracted flat, so it would be far too strong. Shield's maximum / cost class: Templar 90 / 3, Arch-Templar 120 / 3, Mercenary and Sorcerer 60 / 5, Warrior 105 / 5, Seyan'Du 90 / 6,
   Harakim and Arch-Harakim 30 / 7.
+- **Where they come from** (`tools/world/shields/build_shields.py`, templates in its `made.json`): **Osric** in the Market, beside Tabor, sells the six plain shields at the price of a piece of
+  their metal's armor. No magic ones; soulstones don't work on shields. **Bertram's Shield** (blue and gold; Strength 36, Agility 24, Staff Sergeant; Block Chance 34%, Block Amount +5%) is
+  worn by **Argha**, the robber chief in the Strange Forest, who blocks with it and drops it.
+- **Shield quest**: **Bertram**, a retired guard in his own house beside the Market, wants that shield from Staff Sergeants up; he teaches Shield, gives 3,200 exp, and gives the shield back.
+- **Armor Mastery quest**: **Ulfgar's Champion** (Captain, group 35, with an Emerald Shield) lies in the stone tomb at the north end of the Barrow Hills. Brigit, Fenwatch's smith, takes the
+  Champion's Breastplate from First Lieutenants up: Armor Mastery and 76,000 exp; Harakim and Arch-Harakim get the Barrow Belt (Magic Shield +6, 25 mana) instead.
+- Fixed with it: a quest that teaches a skill and also gives an item gave the item again to someone who knew the skill already (`npc_give`).
 - The lists show the hit chance against an equal; the Deflect row is part of Parry Chance.
 - **Limits** for everything a character wears and has cast on him (`stat_max[]` in skill.c): Accuracy 50, Crit Chance 25, Crit Damage +50, Dodge and Parry 20 together, Spell Crit 20,
   Spell Power 20, Spell Length 50, Attunement 20, Healing Received 30, Potion Strength 30, Potion Length 100, Block Chance +15 and Block Amount +20 (on top of the shield), Damage Bonus 100.

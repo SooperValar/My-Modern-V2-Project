@@ -6811,7 +6811,8 @@ void remember_pvp(int cn, int co)
 /* MyV2: Armor Mastery, how much less of a blow gets through the armor, in tenths of a percent */
 int armor_mastery(int cn)
 {
-        return ch[cn].skill[SK_ARMORM][0] ? max(0,min(ARMORM_MAX*10,ch[cn].skill[SK_ARMORM][5]*10/ARMORM_DIV)) : 0;
+        int z=max(0,ch[cn].skill[SK_ARMORM][5]);        // a gentle curve: the first points do the most
+        return ch[cn].skill[SK_ARMORM][0] ? min(ARMORM_MAX*10,ARMORM_MAX*10*z*(ARMORM_FULL+ARMORM_BEND)/(ARMORM_FULL*(z+ARMORM_BEND))) : 0;
 }
 
 /* MyV2 (Nov 25, Cody): the numbers of the Godot client's top rows, Offenses and Defenses lists (SV_META; slots in

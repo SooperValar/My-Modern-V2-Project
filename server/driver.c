@@ -569,6 +569,7 @@ int npc_give(int cn,int co,int in,int money)
                                 god_take_from_char(in,cn);
                                 god_receive(in,co);
                                 do_char_log(co,1,"%s did not accept the %s.\n",ch[cn].reference,it[in].name);
+                                return 0;       // (MyV2: else a quest that teaches and gives an item gave it on top)
                         } else {
                                 ch[co].skill[nr][0]=1;
                                 do_char_log(co,0,"You learned %s!\n",skilltab[nr].name);
