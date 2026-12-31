@@ -805,7 +805,7 @@ extern struct s_skilltab skilltab[MAXSKILL];
 #define AVOID_MAX	20	// Dodge and Parry together
 #define AVOID_ALL	300	// ... and with a two-handed sword's own parry, tenths of a percent
 #define CRIT_BASE	150	// a critical hit, percent of the damage after armor
-#define CRIT_AXE2H	300	// ... with a greataxe
+#define CRIT_AXE2H	250	// ... with a greataxe
 #define SPELLBOOST_MAX	35	// Spell Power and Attunement together
 #define BLOCK_BASE	50	// a block stops this much of a blow
 #define ARMORM_DIV	16	// Armor Mastery: the skill / this = percent

@@ -624,7 +624,7 @@ Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips
 - **Fights** (`do_attack`, `do_hurt`): **Accuracy** turns that share of the misses into hits (full against equals and weaker ones, less when outmatched, `accuracy_saves`). **Dodge** works
   from every side, **Parry** with a weapon in hand and not from behind; a stunned character does neither. **A two-handed sword's deflect is now its own Parry** (8% to nearly 25% from
   Agility, as before): it comes on top of the 20% from gear, together at most 30% (`AVOID_ALL`), and no longer works from behind. **Critical hits** count after the armor: 150% plus Crit Damage;
-  a **greataxe** 300% (was double, before the armor), with its own chance from Strength. A critical hit's surround hits are critical too. **Damage Bonus** and **Armor Mastery** also count
+  a **greataxe** 250% (was double, before the armor), with its own chance from Strength. A critical hit's surround hits are critical too. **Damage Bonus** and **Armor Mastery** also count
   after the armor. **Spell Crit**: Blast (after the armor) and Heal do half as much again.
 - **Armor Mastery** (skill 37): takes skill / 16 percent off melee damage that gets through the armor, at most 15%. Maximum / cost class: Templar 90 / 3, Arch-Templar 120 / 3, Warrior
   105 / 5, Mercenary and Sorcerer 60 / 5, Seyan'Du 90 / 6, set in `really_update_char`; Harakim and Arch-Harakim can't learn it.

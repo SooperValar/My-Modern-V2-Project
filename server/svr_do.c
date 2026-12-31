@@ -1778,7 +1778,7 @@ void do_info_twohand(int cn)
 void do_info_greataxe(int cn)
 {
 	info_weapon_table(cn,"greataxes","GrAxe",SK_AXE2H,info_greataxes,5);
-	{ int c=wp2h_chance(cn,1); do_char_log(cn,2,"* Greataxes take both hands: no shield. Critical hits: some of your hits do three times the damage, after armor: %d%% to %d%%, more with Strength (you: %d.%d%%).\n",WP2H_MIN/10,WP2H_MAX/10,c/10,c%10); }
+	{ int c=wp2h_chance(cn,1); do_char_log(cn,2,"* Greataxes take both hands: no shield. Critical hits: some of your hits do 2.5 times the damage, after armor: %d%% to %d%%, more with Strength (you: %d.%d%%).\n",WP2H_MIN/10,WP2H_MAX/10,c/10,c%10); }
 }
 
 void do_info_axe(int cn)
@@ -2027,7 +2027,7 @@ void help_weapons(int cn,int type)
 	}
 	if (type==4) {
 		c=wp2h_chance(cn,1);
-		do_char_log(cn,2,"* Greataxes take both hands: no shield. Critical hits: some of your hits do three times the damage, after armor: %d%% to %d%%, more with Strength (you: %d.%d%%).\n",WP2H_MIN/10,WP2H_MAX/10,c/10,c%10);
+		do_char_log(cn,2,"* Greataxes take both hands: no shield. Critical hits: some of your hits do 2.5 times the damage, after armor: %d%% to %d%%, more with Strength (you: %d.%d%%).\n",WP2H_MIN/10,WP2H_MAX/10,c/10,c%10);
 	}
 }
 
