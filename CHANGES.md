@@ -631,8 +631,8 @@ Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips
 - **Shields** (`shield_of`, `block_chance`, `block_amount`): anything for the left hand with a Block Chance of its own (so not torches, candles or spell books). Its own chance counts in
   full (planned: Bronze 25, Steel 28, Golden 31, Emerald 34, Crystal 37, Titanium 40%), other gear adds at most 15%. A block stops 40% of what gets through the armor, up to 20% more with
   the skill **Shield** (skill 38, 1% for every 6 points) and up to 20% more from Block Amount. Not from behind, not while stunned; Blast isn't blocked. No armor value on shields: armor
-  is subtracted flat, so it would be far too strong. Shield's maximum / cost class: Mercenary and Sorcerer 90 / 5, Warrior 120 / 5, Seyan'Du 90 / 6, Templar 60 / 5, Arch-Templar 75 / 5;
-  Harakim and Arch-Harakim can't learn it.
+  is subtracted flat, so it would be far too strong. Shield's maximum / cost class: Templar 90 / 3, Arch-Templar 120 / 3, Mercenary and Sorcerer 60 / 5, Warrior 105 / 5, Seyan'Du 90 / 6,
+  Harakim and Arch-Harakim 30 / 7.
 - The lists show the hit chance against an equal; the Deflect row is part of Parry Chance.
 - **Limits** for everything a character wears and has cast on him (`stat_max[]` in skill.c): Accuracy 50, Crit Chance 25, Crit Damage +50, Dodge and Parry 20 together, Spell Crit 20,
   Spell Power 20, Spell Length 50, Attunement 20, Healing Received 30, Potion Strength 30, Potion Length 100, Block Chance +15 and Block Amount +20 (on top of the shield), Damage Bonus 100.

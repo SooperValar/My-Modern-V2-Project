@@ -4771,10 +4771,10 @@ void really_update_char(int cn)
         }
 
         // MyV2: maximum and cost by class. Armor Mastery: as Immunity / Surround Hit; the Harakim have Magic Shield instead.
-        // Shield: the Mercenaries' and their arch classes' own
+        // Shield: the usual maximums for a fighting skill, 30 for the Harakim (Cody, Dec 31)
         if (ch[cn].flags&CF_PLAYER) {
-                static const struct { int kin,am,amc,sh,shc; } mx[]={{KIN_ARCHTEMPLAR,120,3,75,5},{KIN_WARRIOR,105,5,120,5},{KIN_ARCHHARAKIM,0,0,0,0},{KIN_SORCERER,60,5,90,5},
-                        {KIN_SEYAN_DU,90,6,90,6},{KIN_TEMPLAR,90,3,60,5},{KIN_HARAKIM,0,0,0,0},{KIN_MERCENARY,60,5,90,5}};
+                static const struct { int kin,am,amc,sh,shc; } mx[]={{KIN_ARCHTEMPLAR,120,3,120,3},{KIN_WARRIOR,105,5,105,5},{KIN_ARCHHARAKIM,0,0,30,7},{KIN_SORCERER,60,5,60,5},
+                        {KIN_SEYAN_DU,90,6,90,6},{KIN_TEMPLAR,90,3,90,3},{KIN_HARAKIM,0,0,30,7},{KIN_MERCENARY,60,5,60,5}};
                 for (n=0; n<8; n++) if (ch[cn].kindred&mx[n].kin) {
                         ch[cn].skill[SK_ARMORM][2]=mx[n].am; ch[cn].skill[SK_ARMORM][3]=mx[n].amc;
                         ch[cn].skill[SK_SHIELD][2]=mx[n].sh; ch[cn].skill[SK_SHIELD][3]=mx[n].shc;
