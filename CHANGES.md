@@ -636,8 +636,8 @@ Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips
   the others Titanium. No armor value on shields: armor
   is subtracted flat, so it would be far too strong. Shield's maximum / cost class: Templar 90 / 3, Arch-Templar 120 / 3, Mercenary and Sorcerer 60 / 5, Warrior 105 / 5, Seyan'Du 90 / 6,
   Harakim and Arch-Harakim 30 / 7.
-- **Where they come from** (`tools/world/shields/build_shields.py`, templates in its `made.json`): **Osric** in the Market, beside Tabor, sells the six plain shields at the price of a piece of
-  their metal's armor. No magic ones; soulstones don't work on shields. **Bertram's Shield** (blue and gold; Strength 36, Agility 24, Staff Sergeant; Block Chance 34%, Block Amount +5%) is
+- **Where they come from** (`tools/world/shields/build_shields.py`, templates in its `made.json`): **Osric** in the Market, beside Tabor, sells the six plain shields at the price of a sword
+  of their metal (Emerald, which has none, 2,500 between Golden and Crystal). No magic ones; soulstones don't work on shields. The **Astonian Shield** (the old town guard's, blue and gold; Strength 32, Agility 21, Staff Sergeant; Block Chance 30%, Braveness +5) is
   worn by **Argha**, the robber chief in the Strange Forest, who blocks with it and drops it.
 - **Shield quest**: **Bertram**, a retired guard in his own house beside the Market, wants that shield from Staff Sergeants up; he teaches Shield, gives 3,200 exp, and gives the shield back.
 - **Armor Mastery quest**: **Ulfgar's Champion** (Captain, group 35, with an Emerald Shield) lies in the stone tomb at the north end of the Barrow Hills. Brigit, Fenwatch's smith, takes the

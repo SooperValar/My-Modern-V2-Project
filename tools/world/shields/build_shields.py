@@ -3,9 +3,9 @@
 
     build_shields.py <.dat folder>          (tools/world/arealib.py)  -> made.json
 
-- Six plain shields (left hand; the third byte of skill place 40 is a shield's own Block Chance, data.h IT_STAT), sold by
+- Six plain shields (at the price of the same metal's sword; left hand; the third byte of skill place 40 is a shield's own Block Chance, data.h IT_STAT), sold by
   Osric in Aston's Market beside Tabor.
-- Bertram, a retired town guard, in a new house beside the Market (next to Gideon's): his old shield, which Argha (399, the
+- Bertram, a retired town guard, in a new house beside the Market (next to Gideon's): his Astonian Shield, which Argha (399, the
   robber chief in the Strange Forest) now carries and blocks with. He teaches Shield and gives the shield back.
 - Ulfgar's Champion in the medium tomb at the north end of the Barrow Hills, with an Emerald Shield; his breastplate goes to
   Brigit, Fenwatch's smith, who teaches Armor Mastery (the Harakim can't learn it and get a belt).
@@ -22,15 +22,15 @@ def names(t): return A.tc(t)['name']
 assert names(399) == 'Argha' and names(2015) == 'Tabor' and names(336), 'not the world this was written for'
 
 # ---------------------------------------------------------------- the shields
-def shield(name, desc, sprite, st, ag, chance, value, amount=0, rank=0):
-    a = [0] * 15; a[3 * 3 + 2] = ag; a[4 * 3 + 2] = st
+def shield(name, desc, sprite, st, ag, chance, value, amount=0, rank=0, brave=0):
+    a = [0] * 15; a[0] = brave; a[3 * 3 + 2] = ag; a[4 * 3 + 2] = st
     s = [0] * 150; s[BLOCK * 3 + 2] = chance; s[BLOCKAMT * 3 + 2] = amount
     return A.item(65, name, desc, sprite=[sprite, 0], attrib=a, skill=s, armor=[0, 0], value=value, min_rank=rank, placement=512)
 M['shields'] = [shield('%s Shield' % n, 'A round shield %s. It goes in the left hand and stops part of some blows.' % d, 44560 + i, st, ag, c, v)
     for i, (n, d, st, ag, c, v) in enumerate((
-        ('Bronze', 'with a rim of bronze', 16, 10, 25, 40), ('Steel', 'rimmed with steel', 24, 16, 28, 80), ('Golden', 'with a golden rim', 40, 26, 31, 300),
-        ('Emerald', 'of green emerald', 56, 38, 34, 1000), ('Crystal', 'of clear crystal', 72, 48, 37, 2000), ('Titanium', 'of dark titanium', 90, 60, 40, 5000)))]
-M['bertram_shield'] = shield("Bertram's Shield", 'A blue shield with a golden rim, the kind Aston\'s town guard once carried. A name is scratched inside: Bertram.', 44566, 36, 24, 34, 600, amount=5, rank=5)
+        ('Bronze', 'with a rim of bronze', 16, 10, 25, 40), ('Steel', 'rimmed with steel', 24, 16, 28, 200), ('Golden', 'with a golden rim', 40, 26, 31, 1000),
+        ('Emerald', 'of green emerald', 56, 38, 34, 2500), ('Crystal', 'of clear crystal', 72, 48, 37, 5000), ('Titanium', 'of dark titanium', 90, 60, 40, 25000)))]
+M['astonian'] = shield('Astonian Shield', 'The blue and gold shield of Aston\'s town guard, from the days when every guard carried one. It gives heart to whoever bears it.', 44566, 32, 21, 30, 800, rank=5, brave=5)
 
 # ---------------------------------------------------------------- Osric, in the Market
 def merchant(name, src, look, x, y, d, stock, greet, desc):
@@ -55,10 +55,10 @@ A.run('house'); A.place((TORCH, 556, 484), (BARREL, 552, 488))
 A.zone(x0, y0, x1, y1, "Bertram's House", 0)
 G1 = "I guarded Aston thirty years, %s, till Argha of the Strange Forest took my shield. Bring it back and I'll teach you to use one."
 M['bertram'] = b = A.person('Bertram', 7, 554, 485, A.tc(2137)['dir'], G1, 'A retired guard of Aston, grey and a little stiff in the left arm. He still stands as if on watch.')
-A.quest(b, M['bertram_shield'], 3200, give=M['bertram_shield'], skill=SK_SHIELD, rmin=5)
+A.quest(b, M['astonian'], 3200, give=M['astonian'], skill=SK_SHIELD, rmin=5)
 
 # ---------------------------------------------------------------- Argha carries it
-w = list(A.tc(399)['worn']); w[7] = M['bertram_shield']
+w = list(A.tc(399)['worn']); w[7] = M['astonian']
 W.apply([{'op': 'ctempset', 't': 399, 'fields': {'worn': w}, 'respawn': True}], 'Argha')
 
 # ---------------------------------------------------------------- the Champion and Brigit
