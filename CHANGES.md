@@ -605,7 +605,7 @@ New stats in percent that come from gear and spells: Accuracy, Crit Chance, Crit
 Attunement (helpful spells on you are stronger), Healing Received, Potion Strength, Potion Length; Damage Bonus, a score of which every 10 is 1%
 more damage after armor; and two new skills, Armor Mastery and Shield. They show in the
 Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips and the Help window, and can be set in the editor (Items, Stats & requirements, "Bonus stats").
-**All of them work, and all but the two Block stats roll on magic gear.** Bertram in Aston teaches Shield, Brigit in Fenwatch Armor Mastery (below).
+**All of them work and roll on magic gear.** Bertram in Aston teaches Shield, Brigit in Fenwatch Armor Mastery (below).
 
 - **Spell Power** (caster) and **Attunement** (receiver) make Bless, Protection, Enhance Weapon and Magic Shield stronger, together by at most 35% (`SPELLBOOST_MAX`), after the race, the
   moon and the Spell Capacity (`spell_boost` in skill_driver.c). Spell Power alone also raises Blast (not its mana cost), Curse, Stun, Heal and the ghost.
@@ -614,9 +614,10 @@ Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips
 - **Potion Strength** and **Potion Length** work on everything that is used up from the hand: potions, flowers, eyes. Only the good effects get stronger, and a potion that only harms
   doesn't last longer.
 - **On magic gear** (helmets and body armor; tier.c `roll_stat`, `stat_size`): from item level 5 a stat can take the place of a skill, at most one on Magic and Rare and two on Epic.
-  Chance for each skill: Fighter 25% (Accuracy, Crit Chance, Crit Damage, Parry, Damage Bonus), Mercenary 25% (Accuracy, Crit Chance, Dodge, Attunement, Healing Received), Mage 25%
+  Chance for each skill: Fighter 25% (Accuracy, Crit Chance, Crit Damage, Parry, Damage Bonus, Block Chance, Block Amount), Mercenary 25% (Accuracy, Crit Chance, Dodge, Attunement, Healing Received, Block Chance, Block Amount), Mage 25%
   (Spell Power, Spell Length, Attunement, Spell Crit, Dodge), Utility 50% (Healing Received, Potion Strength, Potion Length). Armor Mastery rolls like the other fighting skills, on
-  Fighter and Mercenary gear. The item level gives the size, the tier doesn't. Sizes at level 5 / 10 / 15 / 20: Spell Power, Attunement, Spell Crit, Dodge, Parry 2-3 / 3-4 / 4-5 / 5-7;
+  Fighter and Mercenary gear from item level 13. The item level gives the size, the tier doesn't. Sizes at level 5 / 10 / 15 / 20: Spell Power, Attunement, Spell Crit, Dodge, Parry, Block Amount 2-3 / 3-4 / 4-5 / 5-7;
+  Block Chance 2 / 2-3 / 3-4 / 4-5;
   Crit Chance 3-4 / 4-5 / 5-7 / 6-8; Crit Damage 5-7 / 8-10 / 10-14 / 13-17; Damage Bonus 11-15 / 16-21 / 20-27 / 25-33; Accuracy, Spell Length 4-5 / 6-8 / 8-10 / 9-13; Healing
   Received, Potion Strength 2-3 / 4-5 / 5-6 / 6-8; Potion Length 8-11 / 12-16 / 15-20 / 19-25. An upgrade keeps a stat and its size and can add one; a reroll rolls it all again.
   Gear made before keeps what it has.
@@ -626,9 +627,9 @@ Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips
   Agility, as before): it comes on top of the 20% from gear, together at most 30% (`AVOID_ALL`), and no longer works from behind. **Critical hits** count after the armor: 150% plus Crit Damage;
   a **greataxe** 250% (was double, before the armor), with its own chance from Strength. A critical hit's surround hits are critical too. **Damage Bonus** and **Armor Mastery** also count
   after the armor. **Spell Crit**: Blast (after the armor) and Heal do half as much again.
-- **Armor Mastery** (skill 37): takes a part off the melee damage that gets through the armor, on a gentle curve: 4.5% at skill 30, 7.5% at 60, 10.2% at 100, 13% at
-  165, at most 15% at 240 (`armor_mastery`). Maximum / cost class: Templar 90 / 3, Arch-Templar 120 / 3, Warrior
-  105 / 5, Mercenary and Sorcerer 60 / 5, Seyan'Du 90 / 6, set in `really_update_char`; Harakim and Arch-Harakim can't learn it.
+- **Armor Mastery** (skill 37): takes a part off the melee damage that gets through the armor, on a gentle curve that starts where the attributes alone bring the skill: nothing up to 50, 6.2% at 100,
+  10.3% at 150, 13.2% at 200, at most 15% at 240 (`armor_mastery`). Only Seyan'Du (maximum / cost class 90 / 6), Warriors (105 / 5) and Arch-Templars (120 / 3) can learn it
+  (`really_update_char`).
 - **Shields** (`shield_of`, `block_chance`, `block_amount`): anything for the left hand with a Block Chance of its own (so not torches, candles or spell books). Its own chance counts in
   full (Bronze 25, Steel 28, Golden 31, Emerald 34, Crystal 37, Titanium 40%), other gear adds at most 15%. A block stops 30% of what gets through the armor, up to 30% more with
   the skill **Shield** (skill 38, 1% for every 8 points) and up to 20% more from Block Amount. Not from behind, not while stunned; Blast isn't blocked. Requirements: the Strength of
@@ -640,8 +641,9 @@ Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips
   of their metal (Emerald, which has none, 2,500 between Golden and Crystal). No magic ones; soulstones don't work on shields. The **Astonian Shield** (the old town guard's, blue and gold; Strength 32, Agility 21, Staff Sergeant; Block Chance 30%, Braveness +5) is
   worn by **Argha**, the robber chief in the Strange Forest, who blocks with it and drops it.
 - **Shield quest**: **Bertram**, a retired guard in his own house beside the Market, wants that shield from Staff Sergeants up; he teaches Shield, gives 3,200 exp, and gives the shield back.
-- **Armor Mastery quest**: **Ulfgar's Champion** (Captain, group 35, with an Emerald Shield) lies in the stone tomb at the north end of the Barrow Hills. Brigit, Fenwatch's smith, takes the
-  Champion's Breastplate from First Lieutenants up: Armor Mastery and 76,000 exp; Harakim and Arch-Harakim get the Barrow Belt (Magic Shield +6, 25 mana) instead.
+- **Armor Mastery quest**: **Ulfgar's Champion** (Lieutenant Colonel, group 35, Crystal gear and shield; he never attacks first) stands in the stone tomb at the north end of the Barrow Hills. Brigit, Fenwatch's smith, takes the
+  Champion's Breastplate from Lieutenant Colonels up: Armor Mastery and 144,000 exp; Sorcerers, Harakim and Arch-Harakim get the Barrow Belt (Magic Shield +6, Willpower +3, 25 mana)
+  instead; Templars and Mercenaries come back once they have arched.
 - Fixed with it: a quest that teaches a skill and also gives an item gave the item again to someone who knew the skill already (`npc_give`).
 - The lists show the hit chance against an equal; the Deflect row is part of Parry Chance.
 - **Limits** for everything a character wears and has cast on him (`stat_max[]` in skill.c): Accuracy 50, Crit Chance 25, Crit Damage +50, Dodge and Parry 20 together, Spell Crit 20,

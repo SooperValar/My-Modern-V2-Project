@@ -50,6 +50,9 @@ static struct { char *metal; int helm,body,from,to,spr_helm,spr_body; } metals[]
 
 /* ---- helpers ---- */
 
+#define ARMORM_LEVEL	13	// Armor Mastery rolls from this item level on: nobody can have the skill before
+static int pick_level;		// (the item level of the roll going on)
+
 static int pick_skill(int *pool,int *used,int nused)
 {
 	int n,cnt,k,s,tries;
@@ -58,7 +61,7 @@ static int pick_skill(int *pool,int *used,int nused)
 	for (tries=0; tries<50; tries++) {
 		s=pool[RANDOM(cnt)];
 		for (k=0; k<nused; k++) if (used[k]==s) break;
-		if (k==nused) return s;
+		if (k==nused && (s!=SK_ARMORM || pick_level>=ARMORM_LEVEL)) return s;
 	}
 	for (n=0; n<cnt; n++) {		// all taken? take the first free one
 		for (k=0; k<nused; k++) if (used[k]==pool[n]) break;
@@ -127,8 +130,8 @@ int tier_effect_pct(int level,int lo,int hi)
 
 #define STAT_FROM	5	// lowest item level with a stat: below it they are too small to notice
 
-static int fighter_st[]={ST_ACCURACY,ST_CRIT,ST_CRITDMG,ST_PARRY,ST_DMGBONUS,-1};
-static int merc_st[]={ST_ACCURACY,ST_CRIT,ST_DODGE,ST_ATTUNE,ST_HEALING,-1};
+static int fighter_st[]={ST_ACCURACY,ST_CRIT,ST_CRITDMG,ST_PARRY,ST_DMGBONUS,ST_BLOCK,ST_BLOCKAMT,-1};
+static int merc_st[]={ST_ACCURACY,ST_CRIT,ST_DODGE,ST_ATTUNE,ST_HEALING,ST_BLOCK,ST_BLOCKAMT,-1};
 static int mage_st[]={ST_SPELLPOWER,ST_SPELLLEN,ST_ATTUNE,ST_SPELLCRIT,ST_DODGE,-1};
 static int util_st[]={ST_HEALING,ST_POTPOWER,ST_POTLEN,-1};
 static int no_st[]={-1};
@@ -210,6 +213,7 @@ static void tier_roll(int in,int keep)
 	}
 	reset_to_base(in);
 
+	pick_level=level;
 	budget=max(level,8)*tier_mult[tier];
 
 	switch(cat) {
@@ -333,6 +337,8 @@ static char *short_skill(int s)
 		case SKILLS+ST_POTLEN:		return "PotionLen";
 		case SKILLS+ST_CRIT:		return "CritChance";
 		case SKILLS+ST_CRITDMG:		return "CritDamage";
+		case SKILLS+ST_BLOCK:		return "BlockCh";
+		case SKILLS+ST_BLOCKAMT:	return "BlockAmt";
 		case SKILLS+ST_DMGBONUS:	return "DmgBonus";
 		case SK_ARMORM:			return "ArmorMast";
 		default:		return bonus_name(s);

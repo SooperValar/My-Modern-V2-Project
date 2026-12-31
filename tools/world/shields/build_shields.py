@@ -7,8 +7,9 @@
   Osric in Aston's Market beside Tabor.
 - Bertram, a retired town guard, in a new house beside the Market (next to Gideon's): his Astonian Shield, which Argha (399, the
   robber chief in the Strange Forest) now carries and blocks with. He teaches Shield and gives the shield back.
-- Ulfgar's Champion in the medium tomb at the north end of the Barrow Hills, with an Emerald Shield; his breastplate goes to
-  Brigit, Fenwatch's smith, who teaches Armor Mastery (the Harakim can't learn it and get a belt).
+- Ulfgar's Champion in the medium tomb at the north end of the Barrow Hills, with a Crystal Shield; his breastplate goes to
+  Brigit, Fenwatch's smith, who teaches Armor Mastery (Seyan'Du, Warriors, Arch-Templars; Sorcerers and Harakim get a
+  belt). He is far stronger than the hills around him and never attacks first.
 Pictures 44560-44568. Afterwards: ./server light on a copy, map.dat back."""
 import sys, os, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -63,15 +64,15 @@ W.apply([{'op': 'ctempset', 't': 399, 'fields': {'worn': w}, 'respawn': True}], 
 
 # ---------------------------------------------------------------- the Champion and Brigit
 M['breastplate'] = A.quest_item("Champion's Breastplate", "The battered breastplate of King Ulfgar's champion. Not one blade ever went through it. Brigit of Fenwatch wants it.", 44567)
-M['belt'] = A.worn(2004, "Barrow Belt", 'A dark blue belt from the barrows, mended by Brigit of Fenwatch. It steadies a mage\'s shield.', 44568, rank=10, value=6000, skill={SK_MSHIELD: 6}, mana=25)
-c = A.monster(336, "Ulfgar's Champion", 'Captain', 325, 846, d=4, items=[M['breastplate']], group=35,
+M['belt'] = A.worn(2004, "Barrow Belt", 'A dark blue belt from the barrows, mended by Brigit of Fenwatch. It steadies the mind and a mage\'s shield.', 44568, rank=13, value=9000, skill={SK_MSHIELD: 6}, attrib={1: 3}, mana=25)
+c = A.monster(336, "Ulfgar's Champion", 'Lieutenant Colonel', 325, 846, d=4, items=[M['breastplate']], group=35, passive=True,
               text=['The king is safe.', 'You will not pass to my king, %s. No blade has ever moved me!'],
-              desc='The champion of King Ulfgar, still in the armor he was buried in, a green shield on his arm.')
-w = list(A.tc(c)['worn']); w[7] = M['shields'][3]
+              desc='The champion of King Ulfgar, still in the armor he was buried in, a crystal shield on his arm. He guards his king and nothing else.')
+w = list(A.tc(c)['worn']); w[7] = M['shields'][4]; w[0], w[2], w[3], w[5], w[6], w[9] = 75, 76, 79, 78, 80, 77      # Crystal, as fits his rank
 W.apply([{'op': 'ctempset', 't': c, 'fields': {'worn': w}, 'respawn': True}], 'champion'); M['champion'] = c
 BR = A.by_name('Brigit')
 G2 = "No blade ever got through the armor of Ulfgar's champion, %s. He lies in the north barrow. Bring me his breastplate and I'll teach you why."
-A.quest(BR, M['breastplate'], 76000, give=0, skill=SK_ARMORM, greet=G2, rmin=10)
+A.quest(BR, M['breastplate'], 144000, give=0, skill=SK_ARMORM, greet=G2, rmin=13)
 A.save(M, HERE)
 
 # ---------------------------------------------------------------- merchants.dat, npctalk.dat
@@ -87,9 +88,9 @@ def move(t, after):                             # the quest list (#quest): right
         w = l.split()
         if w and w[0] in ('order', 'corder') and int(w[2]) >= pos and k != get(t): w[2] = str(int(w[2]) + 1); L[k] = ' '.join(w)
     k = get(t); w = L[k].split(); w[2] = str(pos); L[k] = ' '.join(w)
-move(b, 2036); move(BR, 2145)                   # Bertram after Wynn (Staff Sergeant), Brigit after Petra (First Lieutenant)
+move(b, 2036); move(BR, 2445)                   # Bertram after Wynn (Staff Sergeant), Brigit after Brother Anselm (Lieutenant Colonel)
 i = max(k for k, l in enumerate(L) if l.startswith('qclass '))
-L.insert(i + 1, 'qclass %d harakim|archharakim 0 %d' % (BR, M['belt']))
+L.insert(i + 1, 'qclass %d sorcerer|harakim|archharakim 0 %d' % (BR, M['belt']))
 L += ['', 'npc %d Bertram' % b, 'when near', 'if skill 38 >= 1', "answer Keep that shield up, %s, and keep your feet under it. The guard could use more like you.", 'end']
 open(p, 'w', encoding='latin-1').write('\n'.join(L) + '\n')
 print(M)

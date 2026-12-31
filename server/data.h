@@ -813,7 +813,8 @@ extern struct s_skilltab skilltab[MAXSKILL];
 #define BLOCK_DIV	8	// full at 240: the best shield class at its maximum, blessed and in top gear (as Armor Mastery)
 #define ARMORM_MAX	15	// Armor Mastery: at most this many percent,
 #define ARMORM_FULL	240	// ... at this skill (blessed and in top gear)
-#define ARMORM_BEND	120	// ... and how gentle its curve is (bigger = straighter)
+#define ARMORM_START	50	// ... counted from here: about what the attributes give without raising it
+#define ARMORM_BEND	190	// ... and how gentle its curve is (bigger = straighter)
 #define IT_STAT(x,s,act)	(*((s)<STATS_PLACED ? &(x)->skill[SKILLS+(s)][(act) ? 1 : 0] : &(x)->skill[SKILLS+(s)-STATS_PLACED][2]))
 extern unsigned char ch_stat[MAXCHARS][STATS];
 extern char *stat_name[STATS];

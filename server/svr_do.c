@@ -4770,11 +4770,11 @@ void really_update_char(int cn)
                 if (ch[cn].skill[SK_TWOHAND][0] && !ch[cn].skill[SK_AXE2H][0]) ch[cn].skill[SK_AXE2H][0]=4;	// the class templates start Two-Handed at 4
         }
 
-        // MyV2: maximum and cost by class. Armor Mastery: as Immunity / Surround Hit; the Harakim have Magic Shield instead.
+        // MyV2: maximum and cost by class. Armor Mastery: only Seyan'Du, Warriors and Arch-Templars (Cody, Dec 31).
         // Shield: the usual maximums for a fighting skill, 30 for the Harakim (Cody, Dec 31)
         if (ch[cn].flags&CF_PLAYER) {
-                static const struct { int kin,am,amc,sh,shc; } mx[]={{KIN_ARCHTEMPLAR,120,3,120,3},{KIN_WARRIOR,105,5,105,5},{KIN_ARCHHARAKIM,0,0,30,7},{KIN_SORCERER,60,5,60,5},
-                        {KIN_SEYAN_DU,90,6,90,6},{KIN_TEMPLAR,90,3,90,3},{KIN_HARAKIM,0,0,30,7},{KIN_MERCENARY,60,5,60,5}};
+                static const struct { int kin,am,amc,sh,shc; } mx[]={{KIN_ARCHTEMPLAR,120,3,120,3},{KIN_WARRIOR,105,5,105,5},{KIN_ARCHHARAKIM,0,0,30,7},{KIN_SORCERER,0,0,60,5},
+                        {KIN_SEYAN_DU,90,6,90,6},{KIN_TEMPLAR,0,0,90,3},{KIN_HARAKIM,0,0,30,7},{KIN_MERCENARY,0,0,60,5}};
                 for (n=0; n<8; n++) if (ch[cn].kindred&mx[n].kin) {
                         ch[cn].skill[SK_ARMORM][2]=mx[n].am; ch[cn].skill[SK_ARMORM][3]=mx[n].amc;
                         ch[cn].skill[SK_SHIELD][2]=mx[n].sh; ch[cn].skill[SK_SHIELD][3]=mx[n].shc;
@@ -6811,8 +6811,8 @@ void remember_pvp(int cn, int co)
 /* MyV2: Armor Mastery, how much less of a blow gets through the armor, in tenths of a percent */
 int armor_mastery(int cn)
 {
-        int z=max(0,ch[cn].skill[SK_ARMORM][5]);        // a gentle curve: the first points do the most
-        return ch[cn].skill[SK_ARMORM][0] ? min(ARMORM_MAX*10,ARMORM_MAX*10*z*(ARMORM_FULL+ARMORM_BEND)/(ARMORM_FULL*(z+ARMORM_BEND))) : 0;
+        int z=max(0,ch[cn].skill[SK_ARMORM][5]-ARMORM_START),full=ARMORM_FULL-ARMORM_START;     // a gentle curve: the first points do the most
+        return ch[cn].skill[SK_ARMORM][0] ? min(ARMORM_MAX*10,ARMORM_MAX*10*z*(full+ARMORM_BEND)/(full*(z+ARMORM_BEND))) : 0;
 }
 
 /* MyV2 (Nov 25, Cody): the numbers of the Godot client's top rows, Offenses and Defenses lists (SV_META; slots in
