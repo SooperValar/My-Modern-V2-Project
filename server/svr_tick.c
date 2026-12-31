@@ -813,7 +813,7 @@ static char skill_colour(int sk)
 {
 	switch(sk) {
 		case SK_SURROUND: case SK_WARCRY:			return 'o';
-		case SK_RESIST: case SK_IMMUN: case SK_ARMORM:		return 'b';
+		case SK_RESIST: case SK_IMMUN: case SK_ARMORM: case SK_SHIELD:		return 'b';
 		case SK_REGEN: case SK_REST: case SK_MEDIT:		return 'g';
 		case SK_CONCEN: case SK_SENSE:				return 'p';
 	}
@@ -1067,6 +1067,7 @@ static void stat_info(int nr,int cn,int slot,int *line)
 		case SK_IMMUN:	si_head(nr,slot,line); si_row(nr,slot,line,'b',"Harmful spells","-%d power",v/2); break;
 		case SK_RESIST:	si_head(nr,slot,line); si_row(nr,slot,line,'b',"To resist a spell","%d",v); si_text(nr,slot,line,TIP_DIM,"against the caster's skill"); break;
 		case SK_ARMORM:	si_head(nr,slot,line); si_row(nr,slot,line,'b',"Damage through armor","-%d.%d%%",armor_mastery(cn)/10,armor_mastery(cn)%10); break;
+		case SK_SHIELD:	si_head(nr,slot,line); si_row(nr,slot,line,'b',"A block stops","%d%% of a blow",block_amount(cn)); if (shield_of(cn)) si_row(nr,slot,line,'b',"Block Chance","%d%%",block_chance(cn)); else si_text(nr,slot,line,TIP_DIM,"with a shield in the left hand"); break;
 		case SK_SURROUND: si_head(nr,slot,line); si_row(nr,slot,line,'o',"Around you","75%% of your hit"); si_text(nr,slot,line,TIP_DIM,"when this skill + 1-20 beats their weapon skill"); break;
 		case SK_BLESS:	si_head(nr,slot,line); si_row(nr,slot,line,'p',"On yourself","+%d attributes",val[META_BLESS]); si_cost(nr,cn,slot,line,35); break;
 		case SK_ENHANCE: si_head(nr,slot,line); si_row(nr,slot,line,'p',"On yourself","+%d Weapon Value",val[META_ENHANCE]); si_cost(nr,cn,slot,line,15); break;

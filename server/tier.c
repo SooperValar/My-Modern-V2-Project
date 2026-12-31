@@ -745,6 +745,10 @@ int tier_soulstone(int cn,int in,int in2)
 		do_char_log(cn,0,"Soulstones can't be used on weapons yet.\n");
 		return 0;
 	}
+	if (IT_STAT(&it[in2],ST_BLOCK,0) && (it[in2].placement&PL_SHIELD)) {	// shields stay out of the soulstones (Cody, Dec 31: undecided)
+		do_char_log(cn,0,"Soulstones can't be used on shields.\n");
+		return 0;
+	}
 	if (IT_TIER(in2)==TIER_LEGEND) {
 		do_char_log(cn,0,"This item is too powerful to change.\n");
 		return 0;

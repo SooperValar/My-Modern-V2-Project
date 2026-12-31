@@ -603,9 +603,9 @@ NPCs can now hold real conversations and run quests made in the editor (see [Que
 
 New stats in percent that come from gear and spells: Accuracy, Crit Chance, Crit Damage, Dodge, Parry, Block Chance, Block Amount, Spell Crit, Spell Power, Spell Length,
 Attunement (helpful spells on you are stronger), Healing Received, Potion Strength, Potion Length; Damage Bonus, a score of which every 10 is 1%
-more damage after armor; and a new skill, Armor Mastery. They show in the
+more damage after armor; and two new skills, Armor Mastery and Shield. They show in the
 Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips and the Help window, and can be set in the editor (Items, Stats & requirements, "Bonus stats").
-**All of them work and roll on magic gear, except the two Block stats (no shields yet).** No NPC teaches Armor Mastery yet.
+**All of them work, and all but the two Block stats roll on magic gear.** There are no shields to buy or find yet, and no NPC teaches Armor Mastery or Shield yet.
 
 - **Spell Power** (caster) and **Attunement** (receiver) make Bless, Protection, Enhance Weapon and Magic Shield stronger, together by at most 35% (`SPELLBOOST_MAX`), after the race, the
   moon and the Spell Capacity (`spell_boost` in skill_driver.c). Spell Power alone also raises Blast (not its mana cost), Curse, Stun, Heal and the ghost.
@@ -628,11 +628,16 @@ Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips
   after the armor. **Spell Crit**: Blast (after the armor) and Heal do half as much again.
 - **Armor Mastery** (skill 37): takes skill / 16 percent off melee damage that gets through the armor, at most 15%. Maximum / cost class: Templar 90 / 3, Arch-Templar 120 / 3, Warrior
   105 / 5, Mercenary and Sorcerer 60 / 5, Seyan'Du 90 / 6, set in `really_update_char`; Harakim and Arch-Harakim can't learn it.
+- **Shields** (`shield_of`, `block_chance`, `block_amount`): anything for the left hand with a Block Chance of its own (so not torches, candles or spell books). Its own chance counts in
+  full (planned: Bronze 25, Steel 28, Golden 31, Emerald 34, Crystal 37, Titanium 40%), other gear adds at most 15%. A block stops 40% of what gets through the armor, up to 20% more with
+  the skill **Shield** (skill 38, 1% for every 6 points) and up to 20% more from Block Amount. Not from behind, not while stunned; Blast isn't blocked. No armor value on shields: armor
+  is subtracted flat, so it would be far too strong. Shield's maximum / cost class: Mercenary and Sorcerer 90 / 5, Warrior 120 / 5, Seyan'Du 90 / 6, Templar 60 / 5, Arch-Templar 75 / 5;
+  Harakim and Arch-Harakim can't learn it.
 - The lists show the hit chance against an equal; the Deflect row is part of Parry Chance.
 - **Limits** for everything a character wears and has cast on him (`stat_max[]` in skill.c): Accuracy 50, Crit Chance 25, Crit Damage +50, Dodge and Parry 20 together, Spell Crit 20,
-  Spell Power 20, Spell Length 50, Attunement 20, Healing Received 30, Potion Strength 30, Potion Length 100, Block Chance 30, Block Amount +25 (on the 50 a block stops), Damage Bonus 100.
-- **Where they are kept:** in the unused skill places 38-49 of an item (`IT_STAT` in data.h), the two Block stats and Damage Bonus in the third byte of places 38-40; the files keep their
-  layout. A character's totals are worked out in `really_update_char` (`ch_stat[]`) and not saved. Nothing past `SKILLS` (38) counts as a requirement.
+  Spell Power 20, Spell Length 50, Attunement 20, Healing Received 30, Potion Strength 30, Potion Length 100, Block Chance +15 and Block Amount +20 (on top of the shield), Damage Bonus 100.
+- **Where they are kept:** in the unused skill places 39-49 of an item (`IT_STAT` in data.h), Potion Length, the two Block stats and Damage Bonus in the third byte of places 39-42; the files keep their
+  layout. A character's totals are worked out in `really_update_char` (`ch_stat[]`) and not saved. Nothing past `SKILLS` (39) counts as a requirement.
 
 **Hover boxes:** resting the mouse on an attribute, on hitpoints / endurance / mana or on a skill shows what it does, what it gives right now and what raises it. The server
 writes them (`stat_info` in svr_tick.c; asked for like an item's tooltip, place 3), so new lines need no client. In the Offenses / Defenses lists the box holds the line's

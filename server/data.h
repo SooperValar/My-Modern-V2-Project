@@ -285,6 +285,7 @@ extern unsigned int mapmarker;
 #define SK_WARCRY2	(SK_WARCRY+100)
 #define SK_AXE2H	36	// two-handed axes (items with IF_WP_AXE and IF_WP_TWOHAND)
 #define SK_ARMORM               37      // MyV2: Armor Mastery
+#define SK_SHIELD               38      // MyV2: Shield (how much of a blow a block stops)
 #define AXE2H_SLOW	0	// was 3 (attacked slower); now the same speed as two-handed swords
 #define WP2H_SPECIAL	8	// (old: a flat 1 in 8; now wp2h_chance in svr_do.c)
 // MyV2 rebalance (docs/REBALANCE.md): the 2H sword's deflect (from Agility) and the 2H axe's critical hit (from
@@ -783,7 +784,7 @@ extern struct s_skilltab skilltab[MAXSKILL];
  * would (worn / active or spell). The last STATS_EXTRA don't fit there and use the "needed" byte of the first of
  * these places, the same worn or active: nothing past SKILLS may be read as a requirement. A character's totals are
  * worked out by really_update_char() into ch_stat[], held to stat_max[], and not saved. */
-#define SKILLS		38	// real skills: 0-37
+#define SKILLS		39	// real skills: 0-38
 #define ST_ACCURACY	0
 #define ST_CRIT		1
 #define ST_CRITDMG	2	// on top of 150 %
@@ -800,14 +801,16 @@ extern struct s_skilltab skilltab[MAXSKILL];
 #define ST_BLOCKAMT	13	// on top of BLOCK_BASE
 #define ST_DMGBONUS	14	// a score, not percent: 10 of it = 1 % more damage, after armor
 #define STATS		15
-#define STATS_EXTRA	3
+#define STATS_EXTRA	4
 #define STATS_PLACED	(STATS-STATS_EXTRA)
 #define AVOID_MAX	20	// Dodge and Parry together
 #define AVOID_ALL	300	// ... and with a two-handed sword's own parry, tenths of a percent
 #define CRIT_BASE	150	// a critical hit, percent of the damage after armor
 #define CRIT_AXE2H	250	// ... with a greataxe
 #define SPELLBOOST_MAX	35	// Spell Power and Attunement together
-#define BLOCK_BASE	50	// a block stops this much of a blow
+#define BLOCK_BASE	40	// a block stops this much of a blow, percent, after armor
+#define BLOCK_SKILL	20	// ... and up to this much more with the Shield skill, a percent for every BLOCK_DIV of it
+#define BLOCK_DIV	6
 #define ARMORM_DIV	16	// Armor Mastery: the skill / this = percent
 #define ARMORM_MAX	15
 #define IT_STAT(x,s,act)	(*((s)<STATS_PLACED ? &(x)->skill[SKILLS+(s)][(act) ? 1 : 0] : &(x)->skill[SKILLS+(s)-STATS_PLACED][2]))
@@ -817,6 +820,9 @@ extern int stat_max[STATS];
 #define STAT_PCT(s)	((s)!=ST_DMGBONUS)	// shown with a %
 int armor_mastery(int cn);	// tenths of a percent
 void avoid_chance(int cn,int *dodge,int *parry);
+int shield_of(int cn);		// the shield in his left hand, or 0
+int block_chance(int cn);	// percent
+int block_amount(int cn);	// percent
 int crit_chance(int cn);
 int crit_mult(int cn);
 int accuracy_saves(int cn,int chance);

@@ -4117,6 +4117,24 @@ void avoid_chance(int cn,int *dodge,int *parry)
         *parry=min(*parry,AVOID_ALL-*dodge);
 }
 
+/* MyV2: shields. Only something for the left hand with a Block Chance is one (not torches, candles, spell books). Its own
+ * chance counts in full, Block Chance from other gear comes on top (stat_max). A block stops BLOCK_BASE percent of what
+ * gets through the armor, more with the Shield skill and Block Amount. */
+int shield_of(int cn)
+{
+        int in=ch[cn].worn[WN_LHAND];
+        return (in && IS_SANEITEM(in) && (it[in].placement&PL_SHIELD) && IT_STAT(&it[in],ST_BLOCK,0)>0) ? in : 0;
+}
+int block_chance(int cn)
+{
+        int in=shield_of(cn);
+        return in ? IT_STAT(&it[in],ST_BLOCK,0)+ch_stat[cn][ST_BLOCK] : 0;
+}
+int block_amount(int cn)
+{
+        return BLOCK_BASE+(ch[cn].skill[SK_SHIELD][0] ? max(0,min(BLOCK_SKILL,ch[cn].skill[SK_SHIELD][5]/BLOCK_DIV)) : 0)+ch_stat[cn][ST_BLOCKAMT];
+}
+
 /* a critical hit's chance (tenths of a percent) and what it does (percent of the damage after armor) */
 int crit_chance(int cn) { return ch_stat[cn][ST_CRIT]*10+(wields_2h(cn,1) ? wp2h_chance(cn,1) : 0); }
 int crit_mult(int cn) { return (wields_2h(cn,1) ? CRIT_AXE2H : CRIT_BASE)+ch_stat[cn][ST_CRITDMG]; }
@@ -4199,7 +4217,7 @@ int wields_2h(int cn,int axe)
 
 void do_attack(int cn,int co,int surround)
 {
-        int hit,dam=0,die,m,odam=0,tx,ty,crit=100,dodge,parry;
+        int hit,dam=0,die,m,odam=0,tx,ty,crit=100,dodge,parry,block=0;
         int chance,s1,s2,bonus=0,diff;
 
         if (!may_attack_msg(cn,co,1)) {
@@ -4286,6 +4304,10 @@ void do_attack(int cn,int co,int surround)
                         hit=0;
                         do_char_log(co,1,"You %s %s's blow.\n",what,ch[cn].reference);
                         if (ch[cn].flags&CF_PLAYER) do_char_log(cn,1,"%s %s your blow.\n",ch[co].name,whats);
+                } else if (!is_back(co,cn) && RANDOM(100)<block_chance(co)) {   // a shield stops part of the blow, not from behind
+                        block=block_amount(co);
+                        do_char_log(co,1,"You block %s's blow.\n",ch[cn].reference);
+                        if (ch[cn].flags&CF_PLAYER) do_char_log(cn,1,"%s blocks your blow.\n",ch[co].name);
                 }
         }
 
@@ -4304,7 +4326,7 @@ void do_attack(int cn,int co,int surround)
                 if (ch[cn].flags&(CF_PLAYER)) item_damage_weapon(cn,dam);
 
                 tx=ch[co].x; ty=ch[co].y;
-                hurt_pct=crit;
+                hurt_pct=crit*(100-block)/100;
                 dam=do_hurt(cn,co,dam,0);
 
                 // Fire set, 6 pieces: the hit burns for an extra SET_BURN_PCT % (instant; not if the hit killed or moved co)
@@ -4633,7 +4655,7 @@ void really_update_char(int cn)
                         }
 
                         for (z=0; z<4; z++) spd[z]+=IT_SPD(m,z);
-                        for (z=0; z<STATS; z++) stat[z]+=IT_STAT(&it[m],z,it[m].active);
+                        for (z=0; z<STATS; z++) if (z!=ST_BLOCK || n!=WN_LHAND) stat[z]+=IT_STAT(&it[m],z,it[m].active);	// (a shield's own chance: block_chance)
                 }
 
                 if (it[m].active) {
@@ -4748,11 +4770,16 @@ void really_update_char(int cn)
                 if (ch[cn].skill[SK_TWOHAND][0] && !ch[cn].skill[SK_AXE2H][0]) ch[cn].skill[SK_AXE2H][0]=4;	// the class templates start Two-Handed at 4
         }
 
-        // MyV2: Armor Mastery's maximum and cost by class, as Immunity / Surround Hit; the Harakim have Magic Shield instead
+        // MyV2: maximum and cost by class. Armor Mastery: as Immunity / Surround Hit; the Harakim have Magic Shield instead.
+        // Shield: the Mercenaries' and their arch classes' own
         if (ch[cn].flags&CF_PLAYER) {
-                static const struct { int kin,max,cost; } am[]={{KIN_ARCHTEMPLAR,120,3},{KIN_WARRIOR,105,5},{KIN_ARCHHARAKIM,0,0},{KIN_SORCERER,60,5},
-                        {KIN_SEYAN_DU,90,6},{KIN_TEMPLAR,90,3},{KIN_HARAKIM,0,0},{KIN_MERCENARY,60,5}};
-                for (n=0; n<8; n++) if (ch[cn].kindred&am[n].kin) { ch[cn].skill[SK_ARMORM][2]=am[n].max; ch[cn].skill[SK_ARMORM][3]=am[n].cost; break; }
+                static const struct { int kin,am,amc,sh,shc; } mx[]={{KIN_ARCHTEMPLAR,120,3,75,5},{KIN_WARRIOR,105,5,120,5},{KIN_ARCHHARAKIM,0,0,0,0},{KIN_SORCERER,60,5,90,5},
+                        {KIN_SEYAN_DU,90,6,90,6},{KIN_TEMPLAR,90,3,60,5},{KIN_HARAKIM,0,0,0,0},{KIN_MERCENARY,60,5,90,5}};
+                for (n=0; n<8; n++) if (ch[cn].kindred&mx[n].kin) {
+                        ch[cn].skill[SK_ARMORM][2]=mx[n].am; ch[cn].skill[SK_ARMORM][3]=mx[n].amc;
+                        ch[cn].skill[SK_SHIELD][2]=mx[n].sh; ch[cn].skill[SK_SHIELD][3]=mx[n].shc;
+                        break;
+                }
         }
 
         // MyV2: the bonus stats, each held to its limit; Dodge and Parry share one
@@ -6881,8 +6908,8 @@ void meta_stats(int cn,int *val,unsigned char *show)
         avoid_chance(cn,&val[META_DODGE],&val[META_PARRYC]);
         val[META_DODGE]/=10;
         val[META_PARRYC]*=10;
-        val[META_BLOCK]=ch_stat[cn][ST_BLOCK];
-        if (val[META_BLOCK]) val[META_BLOCKAMT]=BLOCK_BASE+ch_stat[cn][ST_BLOCKAMT];
+        val[META_BLOCK]=block_chance(cn);
+        if (val[META_BLOCK]) val[META_BLOCKAMT]=block_amount(cn);
         val[META_HEALING]=ch_stat[cn][ST_HEALING];
         val[META_POTPOWER]=ch_stat[cn][ST_POTPOWER];
         val[META_POTLEN]=ch_stat[cn][ST_POTLEN];

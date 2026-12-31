@@ -1910,6 +1910,8 @@ void skill_driver(int cn,int nr)
                 case    SK_AXE:
                 case    SK_STAFF:
                 case    SK_TWOHAND:
+                case    SK_ARMORM:
+                case    SK_SHIELD:
                 case    SK_SURROUND:    do_char_log(cn,0,"You use this skill automatically when you fight.\n");
                                         break;
 
