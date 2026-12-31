@@ -735,8 +735,8 @@ static void tip_build(int nr,int cn,int slot,int *line)
 }
 
 /* ---- equipment compare: what wearing this item would change ---------------
- * stats as one vector: WV, AV, 5 attributes, hp/end/mana, thorns, 50 skills */
-#define CMP_N	(10+50)
+ * stats as one vector: WV, AV, 5 attributes, hp/end/mana, the skills, the bonus stats */
+#define CMP_N	(10+SKILLS+STATS)	// (MyV2: the bonus stats after the skills)
 static void cmp_vec(int in,int *v,int add)
 {
 	int act,n;
@@ -746,7 +746,8 @@ static void cmp_vec(int in,int *v,int add)
 	v[1]+=add*it[in].armor[act];
 	for (n=0; n<5; n++) v[2+n]+=add*it[in].attrib[n][act];
 	v[7]+=add*it[in].hp[act]; v[8]+=add*it[in].end[act]; v[9]+=add*it[in].mana[act];
-	for (n=0; n<50; n++) v[10+n]+=add*it[in].skill[n][act];
+	for (n=0; n<SKILLS; n++) v[10+n]+=add*it[in].skill[n][act];
+	for (n=0; n<STATS; n++) v[10+SKILLS+n]+=add*IT_STAT(&it[in],n,act);
 }
 
 static void cmp_name(int in,char *buf)
@@ -759,7 +760,7 @@ static void cmp_name(int in,char *buf)
  * one font 15 line per row, cells split by tabs, each cell starting with its colour letter
  * (r red, y yellow, g green, b blue, t teal, w white, d grey); the first row is the header.
  * Font 16 is a grey line. merc.exe never gets either. Rows use the compare vector's order:
- * WV, AV, 5 attributes, hp/end/mana, 50 skills (k), and Light (k=-1) after AV */
+ * WV, AV, 5 attributes, hp/end/mana, the skills, the bonus stats (k), and Light (k=-1) after AV */
 #define TIP_TABLE	15
 #define TIP_DIM		16
 
@@ -772,6 +773,7 @@ static int tip_val(int in,int k,int a)
 	if (k==7) return it[in].hp[a];
 	if (k==8) return it[in].end[a];
 	if (k==9) return it[in].mana[a];
+	if (k>=10+SKILLS) return a<2 ? IT_STAT(&it[in],k-10-SKILLS,a) : 0;
 	return it[in].skill[k-10][a];
 }
 
@@ -798,6 +800,7 @@ static char *tip_stat(int k)
 	static char *vn[10]={"Weapon Value","Armor Value",0,0,0,0,0,"Hitpoints","Endurance","Mana"};
 	if (k==-1) return "Light";
 	if (k>=2 && k<7) return at_name[k-2];
+	if (k>=10+SKILLS) return stat_name[k-10-SKILLS];
 	if (k>=10) return skilltab[k-10].name;
 	return vn[k];
 }
@@ -811,11 +814,11 @@ static void tip_cell(char *row,char colour,char *text)
 	snprintf(row+l,64-l,"%s",text);
 }
 
-static void tip_num(char *row,int v,char plus)
+static void tip_num(char *row,int v,char plus,int pct)
 {
 	char b[16];
 	if (!v) { tip_cell(row,0,""); return; }
-	sprintf(b,"%+d",v);
+	sprintf(b,pct ? "%+d%%" : "%+d",v);
 	tip_cell(row,v>0 ? plus : 'r',b);
 }
 
@@ -868,9 +871,9 @@ static void tip_table(int nr,int where,int slot,int *line,int cn,int in,int act)
 		if (!shown) continue;
 		row[0]=0;
 		tip_cell(row,'w',tip_stat(k));
-		tip_num(row,tip_val(in,k,a),'g');
-		if (useact) tip_num(row,tip_val(in,k,1),'t');
-		for (c=0; c<ncmp; c++) tip_num(row,k>=0 ? v[c][k] : 0,'g');
+		tip_num(row,tip_val(in,k,a),'g',k>=10+SKILLS);
+		if (useact) tip_num(row,tip_val(in,k,1),'t',k>=10+SKILLS);
+		for (c=0; c<ncmp; c++) tip_num(row,k>=0 ? v[c][k] : 0,'g',k>=10+SKILLS);
 		if (need) {
 			if (tip_need(in,k)) {
 				ok=tip_has(cn,k)>=tip_need(in,k) && (k<10 || tip_has(cn,k));

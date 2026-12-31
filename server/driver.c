@@ -1403,7 +1403,7 @@ int npc_can_wear_item(int cn,int in)
         for (m=0; m<5; m++)
                 if (it[in].attrib[m][2]>ch[cn].attrib[m][0]) return 0;
 
-        for (m=0; m<50; m++)
+        for (m=0; m<SKILLS; m++)
                 if (it[in].skill[m][2]>ch[cn].skill[m][0])return 0;
 
         if (it[in].hp[2]>ch[cn].hp[0]) return 0;

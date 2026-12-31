@@ -226,6 +226,7 @@ void spell_from_item(int cn,int in2)
                 it[in].attrib[n][1]=it[in2].attrib[n][1];
         for (n=0; n<50; n++)
                 it[in].skill[n][1]=it[in2].skill[n][1];
+        for (n=STATS_PLACED; n<STATS; n++) IT_STAT(&it[in],n,1)=IT_STAT(&it[in2],n,1);
 
         if (it[in2].data[0]) it[in].sprite[1]=it[in2].data[0];
         else it[in].sprite[1]=93;
@@ -993,11 +994,14 @@ void item_info(int cn,int in,int look)
                 do_char_log(cn,1,"%-12.12s %+4d %+4d %3d\n",
                         "Mana",it[in].mana[0],it[in].mana[1],it[in].mana[2]);
 
-        for (n=0; n<50; n++) {
+        for (n=0; n<SKILLS; n++) {
                 if (!it[in].skill[n][0] && !it[in].skill[n][1] && !it[in].skill[n][2]) continue;
                 do_char_log(cn,1,"%-12.12s %+4d %+4d %3d\n",
                         skilltab[n].name,it[in].skill[n][0],it[in].skill[n][1],it[in].skill[n][2]);
         }
+
+        for (n=0; n<STATS; n++) if (IT_STAT(&it[in],n,0) || IT_STAT(&it[in],n,1))
+                do_char_log(cn,1,"%-12.12s %+3d%% %+3d%%\n",stat_name[n],IT_STAT(&it[in],n,0),IT_STAT(&it[in],n,1));
 
         if (it[in].weapon[0] || it[in].weapon[1])
                 do_char_log(cn,1,"%-12.12s %+4d %+4d\n",
@@ -1798,7 +1802,7 @@ int skill_lookup(char *name)
         if (!SANESKILL(n)) return -1;                   // bad numeric
         if (n > 0) return n;                            // good numeric
                                                         // try alpha
-        for (j=0; j<MAXSKILL; j++) {
+        for (j=0; j<SKILLS; j++) {
                 for (p=name,q=skilltab[j].name; 1; p++,q++)
                 {
                         if (*p=='\0' || *q=='\0' || *q==' ') return j;

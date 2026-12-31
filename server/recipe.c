@@ -77,7 +77,7 @@ int use_needs_ok(int cn,int in)
 	int n;
 
 	for (n=0; n<5; n++) if (it[in].attrib[n][2]>0 && !need_ok(cn,100+n,it[in].attrib[n][2],"use")) return 0;
-	for (n=0; n<MAXSKILL && n<50; n++) if (it[in].skill[n][2]>0 && !need_ok(cn,n,it[in].skill[n][2],"use")) return 0;
+	for (n=0; n<SKILLS; n++) if (it[in].skill[n][2]>0 && !need_ok(cn,n,it[in].skill[n][2],"use")) return 0;
 	if (it[in].hp[2]>0 && ch[cn].hp[5]<it[in].hp[2]) { do_char_log(cn,0,"You need %d hit points to use that.\n",it[in].hp[2]); return 0; }
 	if (it[in].end[2]>0 && ch[cn].end[5]<it[in].end[2]) { do_char_log(cn,0,"You need %d endurance to use that.\n",it[in].end[2]); return 0; }
 	if (it[in].mana[2]>0 && ch[cn].mana[5]<it[in].mana[2]) { do_char_log(cn,0,"You need %d mana to use that.\n",it[in].mana[2]); return 0; }

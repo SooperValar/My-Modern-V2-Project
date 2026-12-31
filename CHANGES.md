@@ -599,6 +599,18 @@ NPCs can now hold real conversations and run quests made in the editor (see [Que
 - **Chests can be turned** between the game's own two looks: lock facing south or west.
 - **Reward lines with no chest are gone** (live Dec 6, 09:40): 15 chest reward blocks in `npctalk.dat` stood on tiles with no chest (8 by the temple at 523-527,497-500, and 558,917/919/921, 560,920, 570,786, 579,812, 588,758) and did nothing; removed with `tools/world/stale_chests.c` (lists them; `--write` drops them). The 7 real chests' rewards are unchanged.
 
+### Bonus stats (needs client 3.8.0)
+
+New stats in percent that come from gear and spells: Accuracy, Crit Chance, Crit Damage, Dodge, Parry, Block Chance, Block Amount, Spell Crit, Spell Power, Spell Length,
+Attunement (helpful spells on you are stronger), Healing Received, Potion Strength, Potion Length; and a new skill, Armor Mastery. **So far they are only shown:** in the
+Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips and the Help window, and they can be set in the editor (Items, Stats & requirements, "Bonus
+stats"). No item has them, nobody can learn Armor Mastery yet, and fights, spells and potions don't use them.
+
+- **Limits** for everything a character wears and has cast on him (`stat_max[]` in skill.c): Accuracy 50, Crit Chance 25, Crit Damage +50, Dodge and Parry 20 together, Spell Crit 20,
+  Spell Power 20, Spell Length 50, Attunement 20, Healing Received 30, Potion Strength 30, Potion Length 100, Block Chance 30, Block Amount +25 (on the 50 a block stops).
+- **Where they are kept:** in the unused skill places 38-49 of an item (`IT_STAT` in data.h), the two Block stats in the third byte of places 38 and 39; the files keep their
+  layout. A character's totals are worked out in `really_update_char` (`ch_stat[]`) and not saved. Nothing past `SKILLS` (38) counts as a requirement.
+
 ### Speed, move speed, attack speed and cast speed (live Nov 27, 01:34; client 3.1.0)
 
 One speed used to drive every action, and it could not go faster than one animation frame a tick. Now (Cody, Nov 27; the

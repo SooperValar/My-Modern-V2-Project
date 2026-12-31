@@ -284,6 +284,7 @@ extern unsigned int mapmarker;
 #define SK_WARCRY	35
 #define SK_WARCRY2	(SK_WARCRY+100)
 #define SK_AXE2H	36	// two-handed axes (items with IF_WP_AXE and IF_WP_TWOHAND)
+#define SK_ARMORM               37      // MyV2: Armor Mastery
 #define AXE2H_SLOW	0	// was 3 (attacked slower); now the same speed as two-handed swords
 #define WP2H_SPECIAL	8	// (old: a flat 1 in 8; now wp2h_chance in svr_do.c)
 // MyV2 rebalance (docs/REBALANCE.md): the 2H sword's deflect (from Agility) and the 2H axe's critical hit (from
@@ -776,6 +777,40 @@ struct see_map
 };
 
 extern struct s_skilltab skilltab[MAXSKILL];
+
+/* MyV2 (Dec 31): bonus stats in percent, from gear and spells only (never learned or raised; CHANGES.md "Bonus stats"). They
+ * live in the skill places past the last skill, which no older item uses: an item's bonus sits where a skill bonus
+ * would (worn / active or spell). The last STATS_EXTRA don't fit there and use the "needed" byte of the first of
+ * these places, the same worn or active: nothing past SKILLS may be read as a requirement. A character's totals are
+ * worked out by really_update_char() into ch_stat[], held to stat_max[], and not saved. */
+#define SKILLS		38	// real skills: 0-37
+#define ST_ACCURACY	0
+#define ST_CRIT		1
+#define ST_CRITDMG	2	// on top of 150 %
+#define ST_DODGE	3
+#define ST_PARRY	4
+#define ST_SPELLCRIT	5
+#define ST_SPELLPOWER	6
+#define ST_SPELLLEN	7
+#define ST_ATTUNE	8
+#define ST_HEALING	9
+#define ST_POTPOWER	10
+#define ST_POTLEN	11
+#define ST_BLOCK	12
+#define ST_BLOCKAMT	13	// on top of BLOCK_BASE
+#define STATS		14
+#define STATS_EXTRA	2
+#define STATS_PLACED	(STATS-STATS_EXTRA)
+#define AVOID_MAX	20	// Dodge and Parry together
+#define SPELLBOOST_MAX	35	// Spell Power and Attunement together
+#define BLOCK_BASE	50	// a block stops this much of a blow
+#define ARMORM_DIV	16	// Armor Mastery: the skill / this = percent
+#define ARMORM_MAX	15
+#define IT_STAT(x,s,act)	(*((s)<STATS_PLACED ? &(x)->skill[SKILLS+(s)][(act) ? 1 : 0] : &(x)->skill[SKILLS+(s)-STATS_PLACED][2]))
+extern unsigned char ch_stat[MAXCHARS][STATS];
+extern char *stat_name[STATS];
+extern int stat_max[STATS];
+int armor_mastery(int cn);
 extern struct global *globs;
 extern struct map *map;
 extern struct character *ch;

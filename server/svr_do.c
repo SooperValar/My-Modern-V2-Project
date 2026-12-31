@@ -1613,14 +1613,15 @@ static void help_item_stats(int t)
 	for (k=0; k<3; k++) { hem[0][k]=it_temp[t].hp[k]; hem[1][k]=it_temp[t].end[k]; hem[2][k]=it_temp[t].mana[k]; }
 	for (k=0; k<5; k++) if (it_temp[t].attrib[k][2]>1) { sprintf(v,"%d",it_temp[t].attrib[k][2]); help_stat(0,1,info_attr[k],v); }
 	for (k=0; k<3; k++) if (hem[k][2]>1) { sprintf(v,"%d",hem[k][2]); help_stat(0,1,pool[k],v); }
-	for (k=0; k<MAXSKILL && k<50; k++) if (it_temp[t].skill[k][2]>1 && skilltab[k].name[0]) { sprintf(v,"%d",it_temp[t].skill[k][2]); help_stat(0,1,skilltab[k].name,v); }
+	for (k=0; k<SKILLS; k++) if (it_temp[t].skill[k][2]>1 && skilltab[k].name[0]) { sprintf(v,"%d",it_temp[t].skill[k][2]); help_stat(0,1,skilltab[k].name,v); }
 	if (it_temp[t].min_rank>0) help_stat(0,1,"Rank",rank_name[(int)it_temp[t].min_rank]);
 
 	if (it_temp[t].weapon[0]) { sprintf(v,"%d",it_temp[t].weapon[0]); help_stat(1,2,"Weapon value",v); }
 	if (it_temp[t].armor[0]) { sprintf(v,"%d",it_temp[t].armor[0]); help_stat(1,2,"Armor value",v); }
 	for (k=0; k<5; k++) if (it_temp[t].attrib[k][0]) { sprintf(v,"%+d",it_temp[t].attrib[k][0]); help_stat(1,2,info_attr[k],v); }
 	for (k=0; k<3; k++) if (hem[k][0]) { sprintf(v,"%+d",hem[k][0]); help_stat(1,2,pool[k],v); }
-	for (k=0; k<MAXSKILL && k<50; k++) if (it_temp[t].skill[k][0] && skilltab[k].name[0]) { sprintf(v,"%+d",it_temp[t].skill[k][0]); help_stat(1,2,skilltab[k].name,v); }
+	for (k=0; k<SKILLS; k++) if (it_temp[t].skill[k][0] && skilltab[k].name[0]) { sprintf(v,"%+d",it_temp[t].skill[k][0]); help_stat(1,2,skilltab[k].name,v); }
+	for (k=0; k<STATS; k++) if (IT_STAT(&it_temp[t],k,0)) { sprintf(v,"%+d%%",IT_STAT(&it_temp[t],k,0)); help_stat(1,2,stat_name[k],v); }
 	if (it_temp[t].light[0]>0) { sprintf(v,"%d",it_temp[t].light[0]); help_stat(1,2,"Light",v); }
 	if (!act) return;
 	for (k=0; k<5; k++) if (it_temp[t].attrib[k][1]) { snprintf(lab,sizeof(lab),"%s while used",info_attr[k]); sprintf(v,"%+d",it_temp[t].attrib[k][1]); help_stat(1,3,lab,v); }
@@ -4522,7 +4523,7 @@ void really_update_char(int cn)
         int n,m,oldlight,z,sublight=0,spd[4]={0,0,0,0};
         int hp=0,end=0,mana=0,weapon=0,armor=0,light=0,gethit=0,infra=0;
         int attrib[5];
-        int skill[50];
+        int skill[50],stat[STATS]={0};
         unsigned long long prof;
 	
         prof=prof_start();
@@ -4594,6 +4595,7 @@ void really_update_char(int cn)
                         }
 
                         for (z=0; z<4; z++) spd[z]+=IT_SPD(m,z);
+                        for (z=0; z<STATS; z++) stat[z]+=IT_STAT(&it[m],z,it[m].active);
                 }
 
                 if (it[m].active) {
@@ -4635,6 +4637,7 @@ void really_update_char(int cn)
                         for (z=0; z<50; z++) skill[z]+=it[m].skill[z][1];
 
                         for (z=0; z<4; z++) spd[z]+=IT_SPD(m,z);
+                        for (z=0; z<STATS; z++) stat[z]+=IT_STAT(&it[m],z,1);
 
                         armor+=it[m].armor[1];
                         weapon+=it[m].weapon[1];
@@ -4707,7 +4710,16 @@ void really_update_char(int cn)
                 if (ch[cn].skill[SK_TWOHAND][0] && !ch[cn].skill[SK_AXE2H][0]) ch[cn].skill[SK_AXE2H][0]=4;	// the class templates start Two-Handed at 4
         }
 
-        for (z=0; z<50; z++) {
+        // MyV2: the bonus stats, each held to its limit; Dodge and Parry share one
+        for (z=0; z<STATS; z++) stat[z]=max(0,min(stat_max[z],stat[z]));
+        if ((n=stat[ST_DODGE]+stat[ST_PARRY])>AVOID_MAX) {
+                stat[ST_DODGE]=(stat[ST_DODGE]*AVOID_MAX+n/2)/n;
+                stat[ST_PARRY]=AVOID_MAX-stat[ST_DODGE];
+        }
+        for (z=0; z<STATS; z++) ch_stat[cn][z]=stat[z];
+        for (z=SKILLS; z<50; z++) ch[cn].skill[z][5]=0;
+
+        for (z=0; z<SKILLS; z++) {
                 skill[z]=(int)ch[cn].skill[z][0]+(int)ch[cn].skill[z][1]+skill[z];
 
                 skill[z]+=      ((int)ch[cn].attrib[skilltab[z].attrib[0]][5]+
@@ -6378,7 +6390,7 @@ int do_swap_item(int cn,int n)
                                 return -1;
                         }
                 }
-                for (m=0; m<50; m++) {
+                for (m=0; m<SKILLS; m++) {
                         if (it[tmp].skill[m][2]>ch[cn].skill[m][0]) {
                                 do_char_log(cn,0,"You don't know how to use that.\n");
                                 return -1;
@@ -6724,11 +6736,19 @@ void remember_pvp(int cn, int co)
 }
 
 
+/* MyV2: Armor Mastery, how much less of a blow gets through the armor, in percent */
+int armor_mastery(int cn)
+{
+        return ch[cn].skill[SK_ARMORM][0] ? min(ARMORM_MAX,ch[cn].skill[SK_ARMORM][5]/ARMORM_DIV) : 0;
+}
+
 /* MyV2 (Nov 25, Cody): the numbers of the Godot client's top rows, Offenses and Defenses lists (SV_META; slots in
  * client.h, which must match the client's MyV2MetaStats.cs). Hundredths where the client shows decimals.
  * The spells' rows come from meta_spells() in skill_driver.c. */
 void meta_stats(int cn,int *val,unsigned char *show)
 {
+        static int stat_rows[]={META_ACCURACY,META_SPELLPOWER,META_SPELLCRIT,META_SPELLLEN,META_ATTUNE,META_ARMORM,META_DODGE,
+                META_PARRYC,META_BLOCK,META_BLOCKAMT,META_HEALING,META_POTPOWER,META_POTLEN};
         int n,in,str,extra,avg,hit,moonmult=20,ahp,aend,amana,hp=0,end=0,mana=0;
 
         memset(val,0,META_COUNT*sizeof(int));
@@ -6803,12 +6823,34 @@ void meta_stats(int cn,int *val,unsigned char *show)
         val[META_HPREG]=hp*TICKS/10;                            // 1000 a point, per tick
         val[META_ENDREG]=end*TICKS/10;
         val[META_MANAREG]=mana*TICKS/10;
+        // MyV2: the bonus stats and Armor Mastery. Step 1: they are shown, the fights don't use them yet
+        val[META_ACCURACY]=ch_stat[cn][ST_ACCURACY];
+        if (ch_stat[cn][ST_CRIT]) {
+                val[META_CRIT]+=ch_stat[cn][ST_CRIT]*100;
+                if (!val[META_CRITMULT]) val[META_CRITMULT]=150;
+        }
+        if (val[META_CRIT]) val[META_CRITMULT]+=ch_stat[cn][ST_CRITDMG];
+        val[META_SPELLPOWER]=ch_stat[cn][ST_SPELLPOWER];
+        val[META_SPELLCRIT]=ch_stat[cn][ST_SPELLCRIT];
+        val[META_SPELLLEN]=ch_stat[cn][ST_SPELLLEN];
+        val[META_ATTUNE]=ch_stat[cn][ST_ATTUNE];
+        val[META_ARMORM]=armor_mastery(cn);
+        val[META_DODGE]=ch_stat[cn][ST_DODGE];
+        val[META_PARRYC]=ch_stat[cn][ST_PARRY];
+        val[META_BLOCK]=ch_stat[cn][ST_BLOCK];
+        if (val[META_BLOCK]) val[META_BLOCKAMT]=BLOCK_BASE+ch_stat[cn][ST_BLOCKAMT];
+        val[META_HEALING]=ch_stat[cn][ST_HEALING];
+        val[META_POTPOWER]=ch_stat[cn][ST_POTPOWER];
+        val[META_POTLEN]=ch_stat[cn][ST_POTLEN];
+
         val[META_IMMUN]=ch[cn].skill[SK_IMMUN][0] ? ch[cn].skill[SK_IMMUN][5]/2 : 0;     // spell_immunity()
         val[META_RESIST]=ch[cn].skill[SK_RESIST][0] ? ch[cn].skill[SK_RESIST][5] : 0;
 
         for (n=0; n<=META_PARRY; n++) show[n]=1;
         for (n=META_PASSIVE; n<=META_LUCKY2; n++) show[n]=1;
-        show[META_CRIT]=show[META_CRITMULT]=wields_2h(cn,1);
+        show[META_CRIT]=show[META_CRITMULT]=val[META_CRIT]>0;
+        for (n=0; n<(int)(sizeof(stat_rows)/sizeof(stat_rows[0])); n++) show[stat_rows[n]]=val[stat_rows[n]]>0;
+        show[META_ATTUNE]=1;                                    // a top row: always there
         show[META_SURROUND]=val[META_SURROUND]>0;
         show[META_DPASSIVE]=show[META_ARMOR]=show[META_HPREG]=show[META_ENDREG]=1;
         show[META_MANAREG]=ch[cn].skill[SK_MEDIT][0]!=0 || mana!=0;

@@ -575,7 +575,7 @@ int pop_create_bonus_belt(int cn)
 	// never more than its class can reach
 #define BELT_CAP(a,b)	if ((a)>(b)) (a)=(b)
 	for (i=0; i<5; i++) BELT_CAP(it[n].attrib[i][2],ch_temp[cls].attrib[i][2]);
-	for (i=0; i<50; i++) BELT_CAP(it[n].skill[i][2],ch_temp[cls].skill[i][2]);
+	for (i=0; i<SKILLS; i++) BELT_CAP(it[n].skill[i][2],ch_temp[cls].skill[i][2]);
 	BELT_CAP(it[n].hp[2],ch_temp[cls].hp[2]);
 	BELT_CAP(it[n].end[2],ch_temp[cls].end[2]);
 	BELT_CAP(it[n].mana[2],ch_temp[cls].mana[2]);

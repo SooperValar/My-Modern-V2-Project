@@ -55,5 +55,12 @@ struct s_skilltab skilltab[MAXSKILL]={
         {33,    'G',    "Surround Hit", "Hit all your enemies at once.",                {AT_BRAVE,AT_AGIL,AT_STREN}},
         {34,    'G',    "Concentrate",  "Reduces mana cost for all spells.",            {AT_WILL,AT_WILL,AT_WILL}},
         {35,    'G',    "Warcry", 	"Frighten all enemies in hearing distance.",    {AT_BRAVE,AT_BRAVE,AT_STREN}},
-        {36,    'C',    "Greataxe",     "Fighting with greataxes (two-handed axes).",  {AT_STREN,AT_STREN,AT_AGIL}}
+        {36,    'C',    "Greataxe",     "Fighting with greataxes (two-handed axes).",  {AT_STREN,AT_STREN,AT_AGIL}},
+        {37,    'G',    "Armor Mastery","Your armor lets less of a blow through.",       {AT_BRAVE,AT_AGIL,AT_STREN}}
 };
+
+/* MyV2: the bonus stats (ST_* in data.h) */
+unsigned char ch_stat[MAXCHARS][STATS];
+char *stat_name[STATS]={"Accuracy","Crit Chance","Crit Damage","Dodge","Parry","Spell Crit","Spell Power","Spell Length",
+	"Attunement","Healing Received","Potion Strength","Potion Length","Block Chance","Block Amount"};
+int stat_max[STATS]={50,25,50,20,20,20,20,50,20,30,30,100,30,25};

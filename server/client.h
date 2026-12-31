@@ -102,6 +102,12 @@ struct cmap
 #define META_BLASTCOST		28
 #define META_GHOST		29
 // Defenses (48-88)
+#define META_ACCURACY		32	// MyV2 (Dec 31): the bonus stats, percent (31: free for the hit chance against an equal)
+#define META_SPELLPOWER		33
+#define META_SPELLCRIT		34
+#define META_SPELLLEN		35
+#define META_ATTUNE		47	// the client's 8th top row
+
 #define META_DPASSIVE		48
 #define META_ARMOR		49
 #define META_HPREG		50	// per second standing, hundredths
@@ -112,6 +118,14 @@ struct cmap
 #define META_DEFLECT		55	// percent, hundredths
 #define META_THORNS		56
 #define META_MOVESPEED		57	// MyV2 (Nov 27): steps a second, hundredths
+#define META_ARMORM		59	// Armor Mastery, percent
+#define META_DODGE		60
+#define META_PARRYC		61	// the chance (META_PARRY is the score)
+#define META_BLOCK		62
+#define META_BLOCKAMT		63
+#define META_HEALING		64
+#define META_POTPOWER		65
+#define META_POTLEN		66
 #define META_BASESPEED		58	// the Speed stat (speed mode + race + Speed bonuses), a plain number
 #define META_CASTSPEED		30	// casts a second, hundredths (after the spells' rows)
 // never shown: the Godot client's planner reads them
