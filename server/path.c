@@ -236,6 +236,7 @@ int astar(int fx,int fy,int cdir)
         node->cost=0;
         node->tcost=node->cost+cost(fx,fy,cdir);
         node->cdir=cdir;
+        node->prev=node->next=NULL;     // (was never set: it only worked because the memory happened to be empty)
 
         ngo=node;
         nmap[fx+fy*MAPX]=node;

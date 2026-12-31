@@ -639,9 +639,9 @@ Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips
   Harakim and Arch-Harakim 30 / 7.
 - **Where they come from** (`tools/world/shields/build_shields.py`, templates in its `made.json`): **Osric** in the Market, beside Tabor, sells the six plain shields at the price of a sword
   of their metal (Emerald, which has none, 2,500 between Golden and Crystal). No magic ones; soulstones don't work on shields. The **Astonian Shield** (the old town guard's, blue and gold; Strength 32, Agility 21, Staff Sergeant; Block Chance 30%, Braveness +5) is
-  worn by **Argha**, the robber chief in the Strange Forest, who blocks with it and drops it.
+  worn by **Argha**, the robber chief in the Strange Forest, who blocks with it and drops it (made stronger for it: 190 hitpoints, was 150, and 10 more sword skill).
 - **Shield quest**: **Bertram**, a retired guard in his own house beside the Market, wants that shield from Staff Sergeants up; he teaches Shield, gives 3,200 exp, and gives the shield back.
-- **Armor Mastery quest**: **Ulfgar's Champion** (Lieutenant Colonel, group 35, Crystal gear and shield; he never attacks first) stands in the stone tomb at the north end of the Barrow Hills. Brigit, Fenwatch's smith, takes the
+- **Armor Mastery quest**: **Ulfgar's Champion** (Lieutenant Colonel, group 35, Crystal gear and shield; he never attacks first and doesn't count for the Barrow Hills clear) stands in the stone tomb at the north end of the Barrow Hills. Brigit, Fenwatch's smith, takes the
   Champion's Breastplate from Lieutenant Colonels up: Armor Mastery and 144,000 exp; Sorcerers, Harakim and Arch-Harakim get the Barrow Belt (Magic Shield +6, Willpower +3, 25 mana)
   instead; Templars and Mercenaries come back once they have arched.
 - Fixed with it: a quest that teaches a skill and also gives an item gave the item again to someone who knew the skill already (`npc_give`).

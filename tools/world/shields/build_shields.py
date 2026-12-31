@@ -58,9 +58,12 @@ G1 = "I guarded Aston thirty years, %s, till Argha of the Strange Forest took my
 M['bertram'] = b = A.person('Bertram', 7, 554, 485, A.tc(2137)['dir'], G1, 'A retired guard of Aston, grey and a little stiff in the left arm. He still stands as if on watch.')
 A.quest(b, M['astonian'], 3200, give=M['astonian'], skill=SK_SHIELD, rmin=5)
 
-# ---------------------------------------------------------------- Argha carries it
-w = list(A.tc(399)['worn']); w[7] = M['astonian']
-W.apply([{'op': 'ctempset', 't': 399, 'fields': {'worn': w}, 'respawn': True}], 'Argha')
+# ---------------------------------------------------------------- Argha carries it, and is stronger now that he is a quest's target
+assert A.tc(399)['hp'][0] == 150, 'Argha was changed already'
+f = {k: list(A.tc(399)[k]) for k in ('hp', 'skill')}; f['hp'][0] = 190; assert f['skill'][3 * 6] == 30; f['skill'][3 * 6] = 40     # 3 = Sword; everything stronger would make him a First Sergeant
+f['worn'] = list(A.tc(399)['worn']); f['worn'][7] = M['astonian']
+W.apply([{'op': 'ctempset', 't': 399, 'fields': f, 'respawn': True}], 'Argha')
+assert A.rank_of(399) == 'Master Sergeant'
 
 # ---------------------------------------------------------------- the Champion and Brigit
 M['breastplate'] = A.quest_item("Champion's Breastplate", "The battered breastplate of King Ulfgar's champion. Not one blade ever went through it. Brigit of Fenwatch wants it.", 44567)
@@ -73,6 +76,7 @@ W.apply([{'op': 'ctempset', 't': c, 'fields': {'worn': w}, 'respawn': True}], 'c
 BR = A.by_name('Brigit')
 G2 = "No blade ever got through the armor of Ulfgar's champion, %s. He lies in the north barrow. Bring me his breastplate and I'll teach you why."
 A.quest(BR, M['breastplate'], 144000, give=0, skill=SK_ARMORM, greet=G2, rmin=13)
+# (the Champion belongs to no area clear: clears are lists of templates, "clearnpc" in npctalk.dat; Cody, Dec 31)
 A.save(M, HERE)
 
 # ---------------------------------------------------------------- merchants.dat, npctalk.dat

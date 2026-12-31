@@ -170,6 +170,7 @@ class Area:
         if group: dd[42] = dd[44] = group
         # data[43] = 0 never attacks: a passive source (a townsperson, the Lab's Grolms) made passive monsters (Dec 2 fix)
         if dd[42] and not dd[43] and not passive: dd[43] = dd[42]
+        if passive: dd[43] = 0              # ... and a copy of an attacking one kept its attack setting (Dec 31 fix)
         f = {'data': dd, 'item': list(items) + [0] * (40 - len(items)), 'class': self.fk_class(name)}
         if desc is not None: f['description'] = desc
         if sprite: f['sprite'] = sprite
