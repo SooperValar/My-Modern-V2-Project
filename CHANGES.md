@@ -605,7 +605,7 @@ New stats in percent that come from gear and spells: Accuracy, Crit Chance, Crit
 Attunement (helpful spells on you are stronger), Healing Received, Potion Strength, Potion Length; Damage Bonus, a score of which every 10 is 1%
 more damage after armor; and a new skill, Armor Mastery. They show in the
 Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips and the Help window, and can be set in the editor (Items, Stats & requirements, "Bonus stats").
-**The spell and potion stats work** (below); the fighting ones are only shown so far. No item has any yet and nobody can learn Armor Mastery yet.
+**The spell and potion stats work and roll on magic gear** (below); the fighting ones are only shown so far, and nobody can learn Armor Mastery yet.
 
 - **Spell Power** (caster) and **Attunement** (receiver) make Bless, Protection, Enhance Weapon and Magic Shield stronger, together by at most 35% (`SPELLBOOST_MAX`), after the race, the
   moon and the Spell Capacity (`spell_boost` in skill_driver.c). Spell Power alone also raises Blast (not its mana cost), Curse, Stun, Heal and the ghost.
@@ -613,6 +613,11 @@ Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips
 - **Healing Received** raises Heal spells on you and the hitpoints a potion gives at once.
 - **Potion Strength** and **Potion Length** work on everything that is used up from the hand: potions, flowers, eyes. Only the good effects get stronger, and a potion that only harms
   doesn't last longer.
+- **On magic gear** (helmets and body armor; tier.c `roll_stat`, `stat_size`): from item level 5 a stat can take the place of a skill, at most one on Magic and Rare and two on Epic.
+  Chance for each skill: Mage 25% (Spell Power, Spell Length, Attunement), Mercenary 15% (Attunement, Healing Received), Utility 50% (Healing Received, Potion Strength, Potion Length),
+  Fighter none yet. The item level gives the size, the tier doesn't. Sizes at level 5 / 10 / 15 / 20: Spell Power, Attunement 2-3 / 3-4 / 4-5 / 5-7; Healing Received, Potion Strength
+  2-3 / 4-5 / 5-6 / 6-8; Spell Length 4-5 / 6-8 / 8-10 / 9-13; Potion Length 8-11 / 12-16 / 15-20 / 19-25. An upgrade keeps a stat and its size and can add one; a reroll rolls it all again.
+  Gear made before keeps what it has.
 
 - **Limits** for everything a character wears and has cast on him (`stat_max[]` in skill.c): Accuracy 50, Crit Chance 25, Crit Damage +50, Dodge and Parry 20 together, Spell Crit 20,
   Spell Power 20, Spell Length 50, Attunement 20, Healing Received 30, Potion Strength 30, Potion Length 100, Block Chance 30, Block Amount +25 (on the 50 a block stops), Damage Bonus 100.
