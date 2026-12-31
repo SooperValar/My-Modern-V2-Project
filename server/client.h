@@ -102,7 +102,8 @@ struct cmap
 #define META_BLASTCOST		28
 #define META_GHOST		29
 // Defenses (48-88)
-#define META_ACCURACY		32	// MyV2 (Dec 31): the bonus stats, percent (31: free for the hit chance against an equal)
+#define META_ACCURACY		32	// MyV2 (Dec 31): the bonus stats, percent
+#define META_HITEQUAL		31	// percent, against an equal who fights back
 #define META_SPELLPOWER		33
 #define META_SPELLCRIT		34
 #define META_SPELLLEN		35
@@ -116,12 +117,12 @@ struct cmap
 #define META_MANAREG		52
 #define META_IMMUN		53
 #define META_RESIST		54
-#define META_DEFLECT		55	// percent, hundredths
+#define META_DEFLECT		55	// not sent any more: part of META_PARRYC
 #define META_THORNS		56
 #define META_MOVESPEED		57	// MyV2 (Nov 27): steps a second, hundredths
-#define META_ARMORM		59	// Armor Mastery, percent
+#define META_ARMORM		59	// Armor Mastery, percent, hundredths
 #define META_DODGE		60
-#define META_PARRYC		61	// the chance (META_PARRY is the score)
+#define META_PARRYC		61	// the chance, hundredths, a two-handed sword's own included (META_PARRY is the score)
 #define META_BLOCK		62
 #define META_BLOCKAMT		63
 #define META_HEALING		64

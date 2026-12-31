@@ -1772,13 +1772,13 @@ void do_info_twohand(int cn)
 {
 	info_weapon_table(cn,"two-handed swords","2Hand",SK_TWOHAND,info_twohands,5);
 	info_blessed(cn);
-	{ int c=wp2h_chance(cn,0); do_char_log(cn,2,"* Two-handed swords take both hands: no shield. Deflect: while you wield one, some melee hits against you are deflected: %d%% to %d%%, more with Agility (you: %d.%d%%).\n",WP2H_MIN/10,WP2H_MAX/10,c/10,c%10); }
+	{ int c=wp2h_chance(cn,0); do_char_log(cn,2,"* Two-handed swords take both hands: no shield. Parry: while you wield one, you parry some of the blows that would hit you, except from behind: %d%% to %d%%, more with Agility (you: %d.%d%%).\n",WP2H_MIN/10,WP2H_MAX/10,c/10,c%10); }
 }
 
 void do_info_greataxe(int cn)
 {
 	info_weapon_table(cn,"greataxes","GrAxe",SK_AXE2H,info_greataxes,5);
-	{ int c=wp2h_chance(cn,1); do_char_log(cn,2,"* Greataxes take both hands: no shield. Critical hits: some of your hits do double damage: %d%% to %d%%, more with Strength (you: %d.%d%%).\n",WP2H_MIN/10,WP2H_MAX/10,c/10,c%10); }
+	{ int c=wp2h_chance(cn,1); do_char_log(cn,2,"* Greataxes take both hands: no shield. Critical hits: some of your hits do three times the damage, after armor: %d%% to %d%%, more with Strength (you: %d.%d%%).\n",WP2H_MIN/10,WP2H_MAX/10,c/10,c%10); }
 }
 
 void do_info_axe(int cn)
@@ -2023,11 +2023,11 @@ void help_weapons(int cn,int type)
 	if (type<=2) info_blessed(cn);
 	if (type==2) {
 		c=wp2h_chance(cn,0);
-		do_char_log(cn,2,"* Two-handed swords take both hands: no shield. Deflect: while you wield one, some melee hits against you are deflected: %d%% to %d%%, more with Agility (you: %d.%d%%).\n",WP2H_MIN/10,WP2H_MAX/10,c/10,c%10);
+		do_char_log(cn,2,"* Two-handed swords take both hands: no shield. Parry: while you wield one, you parry some of the blows that would hit you, except from behind: %d%% to %d%%, more with Agility (you: %d.%d%%).\n",WP2H_MIN/10,WP2H_MAX/10,c/10,c%10);
 	}
 	if (type==4) {
 		c=wp2h_chance(cn,1);
-		do_char_log(cn,2,"* Greataxes take both hands: no shield. Critical hits: some of your hits do double damage: %d%% to %d%%, more with Strength (you: %d.%d%%).\n",WP2H_MIN/10,WP2H_MAX/10,c/10,c%10);
+		do_char_log(cn,2,"* Greataxes take both hands: no shield. Critical hits: some of your hits do three times the damage, after armor: %d%% to %d%%, more with Strength (you: %d.%d%%).\n",WP2H_MIN/10,WP2H_MAX/10,c/10,c%10);
 	}
 }
 
@@ -3920,11 +3920,15 @@ void do_give_exp(int cn,int p,int gflag,int rank)
 // Fire set, 6 pieces: the Burning Hits damage a character did to its current victim (shown when the victim dies)
 static int burn_victim[MAXCHARS],burn_total[MAXCHARS];
 
+/* MyV2: what the next do_hurt() makes of the damage that gets through the armor, percent (critical hits); 100 again after it */
+int hurt_pct=100;
+
 int do_hurt(int cn,int co,int dam,int type)
 {
-        int tmp=0,n,in,rank=0,noexp=0;
+        int tmp=0,n,in,rank=0,noexp=0,pct=hurt_pct;
         unsigned long long mf;
 
+        hurt_pct=100;
         mf=map[ch[co].x+ch[co].y*MAPX].flags;
         if (cn) mf|=map[ch[cn].x+ch[cn].y*MAPX].flags;
 
@@ -3976,6 +3980,12 @@ int do_hurt(int cn,int co,int dam,int type)
                 else dam*=750;
         }
 
+        // MyV2: all of this counts after the armor, so it is worth the same against every armor
+        if (pct!=100) dam=(long long)dam*pct/100;
+        if (type==0 && cn) {
+                dam=(long long)dam*(1000+ch_stat[cn][ST_DMGBONUS])/1000;        // Damage Bonus: 10 points are 1 %
+                dam=(long long)dam*(1000-armor_mastery(co))/1000;
+        }
         if (tier_char_effect(co,TE_ANKHPROT)) dam=dam*(100-ANKHPROT_PCT)/100;	// Ankh's Protection (Legendary effect)
 
         if (ch[co].flags&CF_IMMORTAL) dam=0;
@@ -4094,6 +4104,27 @@ int wp2h_chance(int cn,int axe)
         return WP2H_MIN+(WP2H_MAX-WP2H_MIN)*a/(a+WP2H_K)+weapon_special_bonus(cn);
 }
 
+/* MyV2: the chances of cn's to dodge and to parry a blow that would hit, tenths of a percent. Dodge and Parry from gear
+ * share AVOID_MAX (really_update_char); a two-handed sword's own parry (more with Agility) comes on top, to at most
+ * AVOID_ALL. Parrying needs a weapon. */
+void avoid_chance(int cn,int *dodge,int *parry)
+{
+        int in=ch[cn].worn[WN_RHAND];
+
+        *dodge=ch_stat[cn][ST_DODGE]*10;
+        *parry=(in && IS_SANEITEM(in)) ? ch_stat[cn][ST_PARRY]*10 : 0;
+        if (wields_2h(cn,0)) *parry+=wp2h_chance(cn,0);
+        *parry=min(*parry,AVOID_ALL-*dodge);
+}
+
+/* a critical hit's chance (tenths of a percent) and what it does (percent of the damage after armor) */
+int crit_chance(int cn) { return ch_stat[cn][ST_CRIT]*10+(wields_2h(cn,1) ? wp2h_chance(cn,1) : 0); }
+int crit_mult(int cn) { return (wields_2h(cn,1) ? CRIT_AXE2H : CRIT_BASE)+ch_stat[cn][ST_CRITDMG]; }
+
+/* Accuracy: percent of cn's misses that hit after all, against a chance to hit in twentieths. Full at 12 (an equal),
+ * less when outmatched */
+int accuracy_saves(int cn,int chance) { return ch_stat[cn][ST_ACCURACY]*min(12,chance)/12; }
+
 /* Fire / Ice sets: which set item template t belongs to (SET_FIRE, SET_ICE or 0) */
 int set_of_temp(int t)
 {
@@ -4168,7 +4199,7 @@ int wields_2h(int cn,int axe)
 
 void do_attack(int cn,int co,int surround)
 {
-        int hit,dam=0,die,m,odam=0,tx,ty;
+        int hit,dam=0,die,m,odam=0,tx,ty,crit=100,dodge,parry;
         int chance,s1,s2,bonus=0,diff;
 
         if (!may_attack_msg(cn,co,1)) {
@@ -4243,12 +4274,19 @@ void do_attack(int cn,int co,int surround)
         die=RANDOM(20)+1;
         if (die<=chance) hit=1;
         else hit=0;
+        if (!hit && RANDOM(1200)<ch_stat[cn][ST_ACCURACY]*min(12,chance)) hit=1;        // Accuracy (accuracy_saves)
 
-        // two-handed sword: a player wielding one deflects some melee hits
-        if (hit && wields_2h(co,0) && RANDOM(1000)<wp2h_chance(co,0)) {
-                hit=0;
-                do_char_log(co,1,"You deflect %s's blow.\n",ch[cn].reference);
-                if (ch[cn].flags&CF_PLAYER) do_char_log(cn,1,"%s deflects your blow.\n",ch[co].name);
+        // Dodge works from every side, Parry not from behind; a stunned character does neither
+        if (hit && !ch[co].stunned) {
+                avoid_chance(co,&dodge,&parry);
+                if (is_back(co,cn)) parry=0;
+                m=RANDOM(1000);
+                if (m<dodge+parry) {
+                        char *what=m<dodge ? "dodge" : "parry",*whats=m<dodge ? "dodges" : "parries";
+                        hit=0;
+                        do_char_log(co,1,"You %s %s's blow.\n",what,ch[cn].reference);
+                        if (ch[cn].flags&CF_PLAYER) do_char_log(cn,1,"%s %s your blow.\n",ch[co].name,whats);
+                }
         }
 
         if (hit) {
@@ -4256,9 +4294,8 @@ void do_attack(int cn,int co,int surround)
                 if (ch[cn].attrib[AT_STREN][5]>3) dam+=RANDOM(ch[cn].attrib[AT_STREN][5]/2);
                 if (die==2) dam+=RANDOM(6)+1;
                 if (die==1) dam+=RANDOM(6)+RANDOM(6)+2;
-                // two-handed axe: a player wielding one sometimes lands a critical hit
-                if (wields_2h(cn,1) && RANDOM(1000)<wp2h_chance(cn,1)) {
-                        dam*=2;
+                if (RANDOM(1000)<crit_chance(cn)) {             // after the armor, in do_hurt
+                        crit=crit_mult(cn);
                         do_char_log(cn,1,"Critical hit!\n");
                 }
                 odam=dam;
@@ -4267,6 +4304,7 @@ void do_attack(int cn,int co,int surround)
                 if (ch[cn].flags&(CF_PLAYER)) item_damage_weapon(cn,dam);
 
                 tx=ch[co].x; ty=ch[co].y;
+                hurt_pct=crit;
                 dam=do_hurt(cn,co,dam,0);
 
                 // Fire set, 6 pieces: the hit burns for an extra SET_BURN_PCT % (instant; not if the hit killed or moved co)
@@ -4294,16 +4332,16 @@ void do_attack(int cn,int co,int surround)
                 if (surround && ch[cn].skill[SK_SURROUND][0]) {
                         m=ch[cn].x+ch[cn].y*MAPX;
                         if ((co=map[m+1].ch)!=0 && ch[co].attack_cn==cn) {
-                                if (ch[cn].skill[SK_SURROUND][5]+RANDOM(20)>get_fight_skill(co)) do_hurt(cn,co,odam-odam/4,0);
+                                if (ch[cn].skill[SK_SURROUND][5]+RANDOM(20)>get_fight_skill(co)) { hurt_pct=crit; do_hurt(cn,co,odam-odam/4,0); }
                         }
                         if ((co=map[m-1].ch)!=0 && ch[co].attack_cn==cn) {
-                                if (ch[cn].skill[SK_SURROUND][5]+RANDOM(20)>get_fight_skill(co)) do_hurt(cn,co,odam-odam/4,0);
+                                if (ch[cn].skill[SK_SURROUND][5]+RANDOM(20)>get_fight_skill(co)) { hurt_pct=crit; do_hurt(cn,co,odam-odam/4,0); }
                         }
                         if ((co=map[m+MAPX].ch)!=0 && ch[co].attack_cn==cn) {
-                                if (ch[cn].skill[SK_SURROUND][5]+RANDOM(20)>get_fight_skill(co)) do_hurt(cn,co,odam-odam/4,0);
+                                if (ch[cn].skill[SK_SURROUND][5]+RANDOM(20)>get_fight_skill(co)) { hurt_pct=crit; do_hurt(cn,co,odam-odam/4,0); }
                         }
                         if ((co=map[m-MAPX].ch)!=0 && ch[co].attack_cn==cn) {
-                                if (ch[cn].skill[SK_SURROUND][5]+RANDOM(20)>get_fight_skill(co)) do_hurt(cn,co,odam-odam/4,0);
+                                if (ch[cn].skill[SK_SURROUND][5]+RANDOM(20)>get_fight_skill(co)) { hurt_pct=crit; do_hurt(cn,co,odam-odam/4,0); }
                         }
                 }
         } else {
@@ -4708,6 +4746,13 @@ void really_update_char(int cn)
                 if (ch[cn].skill[SK_AXE2H][2]<ch[cn].skill[SK_TWOHAND][2]) ch[cn].skill[SK_AXE2H][2]=ch[cn].skill[SK_TWOHAND][2];
                 ch[cn].skill[SK_AXE2H][3]=ch[cn].skill[SK_TWOHAND][3];
                 if (ch[cn].skill[SK_TWOHAND][0] && !ch[cn].skill[SK_AXE2H][0]) ch[cn].skill[SK_AXE2H][0]=4;	// the class templates start Two-Handed at 4
+        }
+
+        // MyV2: Armor Mastery's maximum and cost by class, as Immunity / Surround Hit; the Harakim have Magic Shield instead
+        if (ch[cn].flags&CF_PLAYER) {
+                static const struct { int kin,max,cost; } am[]={{KIN_ARCHTEMPLAR,120,3},{KIN_WARRIOR,105,5},{KIN_ARCHHARAKIM,0,0},{KIN_SORCERER,60,5},
+                        {KIN_SEYAN_DU,90,6},{KIN_TEMPLAR,90,3},{KIN_HARAKIM,0,0},{KIN_MERCENARY,60,5}};
+                for (n=0; n<8; n++) if (ch[cn].kindred&am[n].kin) { ch[cn].skill[SK_ARMORM][2]=am[n].max; ch[cn].skill[SK_ARMORM][3]=am[n].cost; break; }
         }
 
         // MyV2: the bonus stats, each held to its limit; Dodge and Parry share one
@@ -6736,10 +6781,10 @@ void remember_pvp(int cn, int co)
 }
 
 
-/* MyV2: Armor Mastery, how much less of a blow gets through the armor, in percent */
+/* MyV2: Armor Mastery, how much less of a blow gets through the armor, in tenths of a percent */
 int armor_mastery(int cn)
 {
-        return ch[cn].skill[SK_ARMORM][0] ? min(ARMORM_MAX,ch[cn].skill[SK_ARMORM][5]/ARMORM_DIV) : 0;
+        return ch[cn].skill[SK_ARMORM][0] ? max(0,min(ARMORM_MAX*10,ch[cn].skill[SK_ARMORM][5]*10/ARMORM_DIV)) : 0;
 }
 
 /* MyV2 (Nov 25, Cody): the numbers of the Godot client's top rows, Offenses and Defenses lists (SV_META; slots in
@@ -6774,11 +6819,13 @@ void meta_stats(int cn,int *val,unsigned char *show)
 
         val[META_PASSIVE]=val[META_ACTIVE]=val[META_DPASSIVE]=META_HEADING;
         avg=ch[cn].weapon*100+350+extra*50+(35+70)*5/10;        // lucky hits: 5 % +1d6, 5 % +2d6
-        if (wields_2h(cn,1)) {
-                val[META_CRIT]=wp2h_chance(cn,1)*10;
-                val[META_CRITMULT]=200;
-                avg=avg*(1000+wp2h_chance(cn,1))/1000;
+        n=crit_chance(cn);
+        if (n) {
+                val[META_CRIT]=n*10;
+                val[META_CRITMULT]=crit_mult(cn);
+                avg=avg*(1000+n*(val[META_CRITMULT]-100)/100)/1000;
         }
+        avg=avg*(1000+ch_stat[cn][ST_DMGBONUS])/1000;
         val[META_DAMAVG]=avg;
         val[META_DPS]=avg*val[META_SPEED]/100;
         val[META_DAMMAX]=ch[cn].weapon+6+extra;
@@ -6789,7 +6836,6 @@ void meta_stats(int cn,int *val,unsigned char *show)
         val[META_SURROUND]=ch[cn].skill[SK_SURROUND][0] ? ch[cn].skill[SK_SURROUND][5] : 0;
 
         val[META_ARMOR]=ch[cn].armor;
-        if (wields_2h(cn,0)) val[META_DEFLECT]=wp2h_chance(cn,0)*10;
         val[META_THORNS]=ch[cn].gethit_dam;
 
         // standing still, as do_regenerate()
@@ -6823,21 +6869,18 @@ void meta_stats(int cn,int *val,unsigned char *show)
         val[META_HPREG]=hp*TICKS/10;                            // 1000 a point, per tick
         val[META_ENDREG]=end*TICKS/10;
         val[META_MANAREG]=mana*TICKS/10;
-        // MyV2: the bonus stats and Armor Mastery. Step 1: they are shown, the fights don't use them yet
+        // MyV2: the bonus stats and Armor Mastery
         val[META_ACCURACY]=ch_stat[cn][ST_ACCURACY];
-        if (ch_stat[cn][ST_CRIT]) {
-                val[META_CRIT]+=ch_stat[cn][ST_CRIT]*100;
-                if (!val[META_CRITMULT]) val[META_CRITMULT]=150;
-        }
-        if (val[META_CRIT]) val[META_CRITMULT]+=ch_stat[cn][ST_CRITDMG];
+        val[META_HITEQUAL]=60+40*accuracy_saves(cn,12)/100;     // an equal who fights back: 12 of 20
         val[META_SPELLPOWER]=ch_stat[cn][ST_SPELLPOWER];
         val[META_SPELLCRIT]=ch_stat[cn][ST_SPELLCRIT];
         val[META_SPELLLEN]=ch_stat[cn][ST_SPELLLEN];
         val[META_DMGBONUS]=ch_stat[cn][ST_DMGBONUS];
         val[META_ATTUNE]=ch_stat[cn][ST_ATTUNE];
-        val[META_ARMORM]=armor_mastery(cn);
-        val[META_DODGE]=ch_stat[cn][ST_DODGE];
-        val[META_PARRYC]=ch_stat[cn][ST_PARRY];
+        val[META_ARMORM]=armor_mastery(cn)*10;
+        avoid_chance(cn,&val[META_DODGE],&val[META_PARRYC]);
+        val[META_DODGE]/=10;
+        val[META_PARRYC]*=10;
         val[META_BLOCK]=ch_stat[cn][ST_BLOCK];
         if (val[META_BLOCK]) val[META_BLOCKAMT]=BLOCK_BASE+ch_stat[cn][ST_BLOCKAMT];
         val[META_HEALING]=ch_stat[cn][ST_HEALING];
@@ -6849,6 +6892,7 @@ void meta_stats(int cn,int *val,unsigned char *show)
 
         for (n=0; n<=META_PARRY; n++) show[n]=1;
         for (n=META_PASSIVE; n<=META_STRBONUS; n++) show[n]=1;   // the two lucky hits: not listed (Cody, Dec 30), still rolled
+        show[META_HITEQUAL]=1;
         show[META_CRIT]=show[META_CRITMULT]=val[META_CRIT]>0;
         for (n=0; n<(int)(sizeof(stat_rows)/sizeof(stat_rows[0])); n++) show[stat_rows[n]]=val[stat_rows[n]]>0;
         show[META_ATTUNE]=1;                                    // a top row: always there
@@ -6857,7 +6901,6 @@ void meta_stats(int cn,int *val,unsigned char *show)
         show[META_MANAREG]=ch[cn].skill[SK_MEDIT][0]!=0 || mana!=0;
         show[META_IMMUN]=val[META_IMMUN]>0;
         show[META_RESIST]=val[META_RESIST]>0;
-        show[META_DEFLECT]=wields_2h(cn,0);
         show[META_THORNS]=val[META_THORNS]>0;
         show[META_MOVESPEED]=show[META_BASESPEED]=1;
 

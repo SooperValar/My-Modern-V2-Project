@@ -803,6 +803,9 @@ extern struct s_skilltab skilltab[MAXSKILL];
 #define STATS_EXTRA	3
 #define STATS_PLACED	(STATS-STATS_EXTRA)
 #define AVOID_MAX	20	// Dodge and Parry together
+#define AVOID_ALL	300	// ... and with a two-handed sword's own parry, tenths of a percent
+#define CRIT_BASE	150	// a critical hit, percent of the damage after armor
+#define CRIT_AXE2H	300	// ... with a greataxe
 #define SPELLBOOST_MAX	35	// Spell Power and Attunement together
 #define BLOCK_BASE	50	// a block stops this much of a blow
 #define ARMORM_DIV	16	// Armor Mastery: the skill / this = percent
@@ -812,7 +815,12 @@ extern unsigned char ch_stat[MAXCHARS][STATS];
 extern char *stat_name[STATS];
 extern int stat_max[STATS];
 #define STAT_PCT(s)	((s)!=ST_DMGBONUS)	// shown with a %
-int armor_mastery(int cn);
+int armor_mastery(int cn);	// tenths of a percent
+void avoid_chance(int cn,int *dodge,int *parry);
+int crit_chance(int cn);
+int crit_mult(int cn);
+int accuracy_saves(int cn,int chance);
+extern int hurt_pct;
 extern struct global *globs;
 extern struct map *map;
 extern struct character *ch;

@@ -748,6 +748,10 @@ void skill_mshield(int cn)
 
 int spell_heal(int cn,int co,int power)
 {
+        if (!spell_godcast && RANDOM(100)<ch_stat[cn][ST_SPELLCRIT]) {  // MyV2: Spell Crit
+                power+=power/2;
+                do_char_log(cn,1,"Critical heal!\n");
+        }
         if (cn!=co) {
                 ch[co].a_hp+=heal_amount(cn,co,power);
                 if (ch[co].a_hp>ch[co].hp[5]*1000) ch[co].a_hp=ch[co].hp[5]*1000;
@@ -1147,7 +1151,7 @@ void skill_identify(int cn)
 
 void skill_blast(int cn)
 {
-        int co,dam,m,co_orig,tmp,power,cost;
+        int co,dam,m,co_orig,tmp,power,cost,crit=100;
 
         if ((co=ch[cn].skill_target1)) ;
         else if (ch[cn].attack_cn!=0) co=ch[cn].attack_cn;
@@ -1203,6 +1207,11 @@ void skill_blast(int cn)
 
         chlog(cn,"Cast Blast on %s",ch[co].name);
 
+        if (RANDOM(100)<ch_stat[cn][ST_SPELLCRIT]) {            // MyV2: Spell Crit, after the armor; the ones around too
+                crit=CRIT_BASE;
+                do_char_log(cn,1,"Critical blast!\n");
+        }
+        hurt_pct=crit;
         tmp=do_hurt(cn,co,dam,1);
 
         if (tmp<1) do_char_log(cn,0,"You cannot penetrate %s's armor.\n",ch[co].reference);
@@ -1218,6 +1227,7 @@ void skill_blast(int cn)
         if ((co=map[m+1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co) {
                 chlog(cn,"Cast Blast on %s",ch[co].name);
 
+                hurt_pct=crit;
                 tmp=do_hurt(cn,co,dam,1);
 
                 if (tmp<1) do_char_log(cn,0,"You cannot penetrate %s's armor.\n",ch[co].reference);
@@ -1228,6 +1238,7 @@ void skill_blast(int cn)
         if ((co=map[m-1].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co) {
                 chlog(cn,"Cast Blast on %s",ch[co].name);
 
+                hurt_pct=crit;
                 tmp=do_hurt(cn,co,dam,1);
 
                 if (tmp<1) do_char_log(cn,0,"You cannot penetrate %s's armor.\n",ch[co].reference);
@@ -1238,6 +1249,7 @@ void skill_blast(int cn)
         if ((co=map[m+MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co) {
                 chlog(cn,"Cast Blast on %s",ch[co].name);
 
+                hurt_pct=crit;
                 tmp=do_hurt(cn,co,dam,1);
 
                 if (tmp<1) do_char_log(cn,0,"You cannot penetrate %s's armor.\n",ch[co].reference);
@@ -1248,6 +1260,7 @@ void skill_blast(int cn)
         if ((co=map[m-MAPX].ch)!=0 && ch[co].attack_cn==cn && co_orig!=co) {
                 chlog(cn,"Cast Blast on %s",ch[co].name);
 
+                hurt_pct=crit;
                 tmp=do_hurt(cn,co,dam,1);
 
                 if (tmp<1) do_char_log(cn,0,"You cannot penetrate %s's armor.\n",ch[co].reference);

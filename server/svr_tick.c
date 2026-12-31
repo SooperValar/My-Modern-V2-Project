@@ -1021,7 +1021,7 @@ static void stat_info(int nr,int cn,int slot,int *line)
 		if (slot==AT_AGIL || slot==AT_INT) si_row(nr,slot,line,'y',"Cast Speed","%d.%02d/s",HUND(val[META_CASTSPEED]));
 		if (slot==AT_AGIL || (slot==AT_STREN && st>=wi) || (slot==AT_WILL && wi>st)) si_row(nr,slot,line,'y',"Move Speed","%d.%02d/s",HUND(val[META_MOVESPEED]));
 		if (slot==AT_STREN && wields_2h(cn,1)) { k=wp2h_chance(cn,1); si_row(nr,slot,line,'o',"Greataxe crits","%d.%d%%",k/10,k%10); }
-		if (slot==AT_AGIL && wields_2h(cn,0)) { k=wp2h_chance(cn,0); si_row(nr,slot,line,'b',"Sword deflects","%d.%d%%",k/10,k%10); }
+		if (slot==AT_AGIL && wields_2h(cn,0)) { k=wp2h_chance(cn,0); si_row(nr,slot,line,'b',"Sword parries","%d.%d%%",k/10,k%10); }
 		if (slot==AT_INT && ghost) si_row(nr,slot,line,'p',"Ghost Companion","+%d.%d%% strength",v/10,v%10);
 		if (slot==AT_WILL && ghost) si_row(nr,slot,line,'p',"Ghost Companion","+%d hitpoints",GC_HP_PER_WIL*v);
 		si_row(nr,slot,line,'p',"Spell Capacity","%d of %d",ch[cn].attrib[slot][0],val[META_COMPAT]);
@@ -1066,7 +1066,7 @@ static void stat_info(int nr,int cn,int slot,int *line)
 				si_text(nr,slot,line,TIP_DIM,"while standing still"); break;
 		case SK_IMMUN:	si_head(nr,slot,line); si_row(nr,slot,line,'b',"Harmful spells","-%d power",v/2); break;
 		case SK_RESIST:	si_head(nr,slot,line); si_row(nr,slot,line,'b',"To resist a spell","%d",v); si_text(nr,slot,line,TIP_DIM,"against the caster's skill"); break;
-		case SK_ARMORM:	si_head(nr,slot,line); si_row(nr,slot,line,'b',"Damage through armor","-%d%%",armor_mastery(cn)); break;
+		case SK_ARMORM:	si_head(nr,slot,line); si_row(nr,slot,line,'b',"Damage through armor","-%d.%d%%",armor_mastery(cn)/10,armor_mastery(cn)%10); break;
 		case SK_SURROUND: si_head(nr,slot,line); si_row(nr,slot,line,'o',"Around you","75%% of your hit"); si_text(nr,slot,line,TIP_DIM,"when this skill + 1-20 beats their weapon skill"); break;
 		case SK_BLESS:	si_head(nr,slot,line); si_row(nr,slot,line,'p',"On yourself","+%d attributes",val[META_BLESS]); si_cost(nr,cn,slot,line,35); break;
 		case SK_ENHANCE: si_head(nr,slot,line); si_row(nr,slot,line,'p',"On yourself","+%d Weapon Value",val[META_ENHANCE]); si_cost(nr,cn,slot,line,15); break;
@@ -1146,8 +1146,8 @@ void plr_cmd_iteminfo(int nr)
 			tip_line(nr,where,slot,&line,0,"to learn its powers.");
 		} else {
 			tip_table(nr,where,slot,&line,cn,in,act);
-			if ((it[in].flags&(IF_WP_TWOHAND|IF_WP_AXE))==(IF_WP_TWOHAND|IF_WP_AXE)) { int c=wp2h_chance(player[nr].usnr,1); tip_line(nr,where,slot,&line,3,"Critical hits: %d.%d%% of your",c/10,c%10); tip_line(nr,where,slot,&line,3,"hits (more with Strength)"); }
-			else if (it[in].flags&IF_WP_TWOHAND) { int c=wp2h_chance(player[nr].usnr,0); tip_line(nr,where,slot,&line,3,"Deflects %d.%d%% of melee hits",c/10,c%10); tip_line(nr,where,slot,&line,3,"(more with Agility)"); }
+			if ((it[in].flags&(IF_WP_TWOHAND|IF_WP_AXE))==(IF_WP_TWOHAND|IF_WP_AXE)) { int c=wp2h_chance(player[nr].usnr,1); tip_line(nr,where,slot,&line,3,"Critical hits: %d.%d%% of your",c/10,c%10); tip_line(nr,where,slot,&line,3,"hits do 3 times the damage"); }
+			else if (it[in].flags&IF_WP_TWOHAND) { int c=wp2h_chance(player[nr].usnr,0); tip_line(nr,where,slot,&line,3,"Parries %d.%d%% of blows",c/10,c%10); tip_line(nr,where,slot,&line,3,"(more with Agility)"); }
 			if ((it[in].flags&IF_WP_STAFF) && (it[in].placement&(PL_WEAPON|PL_TWOHAND))) { tip_line(nr,where,slot,&line,3,"Harakim: Ghost Companion +%d%%",GC_STAFF_HARAKIM-100); tip_line(nr,where,slot,&line,3,"(Arch-Harakim +%d%%)",GC_STAFF_ARCH-100); }
 			if (it[in].gethit_dam[act]) tip_line(nr,where,slot,&line,2," 1-%d Damage to attackers",it[in].gethit_dam[act]);	// do_hurt: RANDOM(d)+1
 			{	// MyV2 (Nov 27): speed bonuses, in speed-table steps

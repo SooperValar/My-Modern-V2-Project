@@ -605,7 +605,7 @@ New stats in percent that come from gear and spells: Accuracy, Crit Chance, Crit
 Attunement (helpful spells on you are stronger), Healing Received, Potion Strength, Potion Length; Damage Bonus, a score of which every 10 is 1%
 more damage after armor; and a new skill, Armor Mastery. They show in the
 Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips and the Help window, and can be set in the editor (Items, Stats & requirements, "Bonus stats").
-**The spell and potion stats work and roll on magic gear** (below); the fighting ones are only shown so far, and nobody can learn Armor Mastery yet.
+**All of them work except the two Block stats (no shields yet); the spell and potion ones roll on magic gear** (below), the fighting ones don't yet, and no NPC teaches Armor Mastery yet.
 
 - **Spell Power** (caster) and **Attunement** (receiver) make Bless, Protection, Enhance Weapon and Magic Shield stronger, together by at most 35% (`SPELLBOOST_MAX`), after the race, the
   moon and the Spell Capacity (`spell_boost` in skill_driver.c). Spell Power alone also raises Blast (not its mana cost), Curse, Stun, Heal and the ghost.
@@ -619,6 +619,14 @@ Offenses / Defenses lists (Attunement in the top rows of both), in item tooltips
   2-3 / 4-5 / 5-6 / 6-8; Spell Length 4-5 / 6-8 / 8-10 / 9-13; Potion Length 8-11 / 12-16 / 15-20 / 19-25. An upgrade keeps a stat and its size and can add one; a reroll rolls it all again.
   Gear made before keeps what it has.
 
+- **Fights** (`do_attack`, `do_hurt`): **Accuracy** turns that share of the misses into hits (full against equals and weaker ones, less when outmatched, `accuracy_saves`). **Dodge** works
+  from every side, **Parry** with a weapon in hand and not from behind; a stunned character does neither. **A two-handed sword's deflect is now its own Parry** (8% to nearly 25% from
+  Agility, as before): it comes on top of the 20% from gear, together at most 30% (`AVOID_ALL`), and no longer works from behind. **Critical hits** count after the armor: 150% plus Crit Damage;
+  a **greataxe** 300% (was double, before the armor), with its own chance from Strength. A critical hit's surround hits are critical too. **Damage Bonus** and **Armor Mastery** also count
+  after the armor. **Spell Crit**: Blast (after the armor) and Heal do half as much again.
+- **Armor Mastery** (skill 37): takes skill / 16 percent off melee damage that gets through the armor, at most 15%. Maximum / cost class: Templar 90 / 3, Arch-Templar 120 / 3, Warrior
+  105 / 5, Mercenary and Sorcerer 60 / 5, Seyan'Du 90 / 6, set in `really_update_char`; Harakim and Arch-Harakim can't learn it.
+- The lists show the hit chance against an equal; the Deflect row is part of Parry Chance.
 - **Limits** for everything a character wears and has cast on him (`stat_max[]` in skill.c): Accuracy 50, Crit Chance 25, Crit Damage +50, Dodge and Parry 20 together, Spell Crit 20,
   Spell Power 20, Spell Length 50, Attunement 20, Healing Received 30, Potion Strength 30, Potion Length 100, Block Chance 30, Block Amount +25 (on the 50 a block stops), Damage Bonus 100.
 - **Where they are kept:** in the unused skill places 38-49 of an item (`IT_STAT` in data.h), the two Block stats and Damage Bonus in the third byte of places 38-40; the files keep their
