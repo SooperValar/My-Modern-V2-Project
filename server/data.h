@@ -810,7 +810,7 @@ extern struct s_skilltab skilltab[MAXSKILL];
 #define SPELLBOOST_MAX	35	// Spell Power and Attunement together
 #define BLOCK_BASE	40	// a block stops this much of a blow, percent, after armor
 #define BLOCK_SKILL	20	// ... and up to this much more with the Shield skill, a percent for every BLOCK_DIV of it
-#define BLOCK_DIV	6
+#define BLOCK_DIV	12	// full at 240: the best shield class at its maximum, blessed and in top gear (as Armor Mastery)
 #define ARMORM_DIV	16	// Armor Mastery: the skill / this = percent
 #define ARMORM_MAX	15
 #define IT_STAT(x,s,act)	(*((s)<STATS_PLACED ? &(x)->skill[SKILLS+(s)][(act) ? 1 : 0] : &(x)->skill[SKILLS+(s)-STATS_PLACED][2]))
