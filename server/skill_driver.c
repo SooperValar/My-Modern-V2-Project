@@ -135,6 +135,28 @@ static int no_magic_there(int cn,int co)
         return 1;
 }
 
+/* MyV2 (Dec 31): the caster's Spell Power and, for a helpful spell, the Attunement of whoever gets it (co, 0 = a harmful
+ * spell or a summoning), together at most SPELLBOOST_MAX percent. After the race, the moon and the Spell Capacity. */
+int spell_boost(int cn,int co,int power)
+{
+	int pct=0;
+
+	if (spell_godcast) return power;
+	if (cn>0 && cn<MAXCHARS) pct+=ch_stat[cn][ST_SPELLPOWER];
+	if (co>0 && co<MAXCHARS) pct+=ch_stat[co][ST_ATTUNE];
+	return power+power*min(SPELLBOOST_MAX,pct)/100;
+}
+
+/* what a Heal cast by cn gives co, in thousandths of a hitpoint: with Spell Power and co's Healing Received */
+static int heal_amount(int cn,int co,int power)
+{
+	int v=power*2500;
+
+	if (cn!=co) v=spell_race_mod(v,ch[cn].kindred,cn);
+	v=spell_boost(cn,0,v);
+	return v+v/100*ch_stat[co][ST_HEALING];
+}
+
 int add_spell(int cn,int in)
 {
         int n,in2,weak=999,weakest=99;
@@ -199,9 +221,28 @@ void add_exhaust(int cn,int len)
         add_spell(cn,in);
 }
 
-void spell_from_item(int cn,int in2)
+/* MyV2: a good effect of a potion, pct percent stronger, to the nearest; what a signed byte holds. Bad ones stay */
+static int pot_up(int v,int pct)
 {
-        int in,n;
+	return v>0 ? min(127,v+(v*pct+50)/100) : v;
+}
+
+/* a potion that only harms (the lab's green, red, blue and brown ones): Potion Length leaves it alone */
+static int only_harms(int in)
+{
+	int n,bad=0;
+
+	if (it[in].armor[1]>0 || it[in].weapon[1]>0 || it[in].hp[1]>0 || it[in].end[1]>0 || it[in].mana[1]>0) return 0;
+	for (n=0; n<5; n++) { if (it[in].attrib[n][1]>0) return 0; if (it[in].attrib[n][1]<0) bad=1; }
+	for (n=0; n<MAXSKILL; n++) { if (it[in].skill[n][1]>0) return 0; if (it[in].skill[n][1]<0) bad=1; }
+	return bad;
+}
+
+void spell_from_item(int cn,int in2) { spell_from_drink(cn,in2,0); }
+
+void spell_from_drink(int cn,int in2,int drink)	// drink: used up from the hand, so Potion Strength and Length count
+{
+        int in,n,up=drink ? ch_stat[cn][ST_POTPOWER] : 0,longer=(drink && !only_harms(in2)) ? ch_stat[cn][ST_POTLEN] : 0;
 
         if (ch[cn].flags&CF_NOMAGIC) {
                 do_char_log(cn,0,"The magic didn't work! Must be external influences.\n");
@@ -214,23 +255,23 @@ void spell_from_item(int cn,int in2)
         strcpy(it[in].name,it[in2].name);
         it[in].flags|=IF_SPELL;
 
-        it[in].armor[1]=it[in2].armor[1];
-        it[in].weapon[1]=it[in2].weapon[1];
+        it[in].armor[1]=pot_up(it[in2].armor[1],up);
+        it[in].weapon[1]=pot_up(it[in2].weapon[1],up);
 
-        it[in].hp[1]=it[in2].hp[1];
-        it[in].end[1]=it[in2].end[1];
-        it[in].mana[1]=it[in2].mana[1];
+        it[in].hp[1]=it[in2].hp[1]+(it[in2].hp[1]>0 ? it[in2].hp[1]*up/100 : 0);
+        it[in].end[1]=it[in2].end[1]+(it[in2].end[1]>0 ? it[in2].end[1]*up/100 : 0);
+        it[in].mana[1]=it[in2].mana[1]+(it[in2].mana[1]>0 ? it[in2].mana[1]*up/100 : 0);
         it[in].sprite_override=it[in2].sprite_override;
 
         for (n=0; n<5; n++)
-                it[in].attrib[n][1]=it[in2].attrib[n][1];
+                it[in].attrib[n][1]=pot_up(it[in2].attrib[n][1],up);
         for (n=0; n<50; n++)
-                it[in].skill[n][1]=it[in2].skill[n][1];
+                it[in].skill[n][1]=pot_up(it[in2].skill[n][1],up);
         for (n=STATS_PLACED; n<STATS; n++) IT_STAT(&it[in],n,1)=IT_STAT(&it[in2],n,1);
 
         if (it[in2].data[0]) it[in].sprite[1]=it[in2].data[0];
         else it[in].sprite[1]=93;
-        it[in].duration=it[in].active=it[in2].duration;
+        it[in].duration=it[in].active=it[in2].duration+(int)((long long)it[in2].duration*longer/100);
         if (it[in2].data[1]) it[in].temp=it[in2].data[1];
         else it[in].temp=101;
         it[in].power=it[in2].power;
@@ -348,7 +389,7 @@ int spell_protect(int cn,int co,int power)
                 power=tmp;
         }
 
-	power=spell_race_mod(power,ch[cn].kindred,cn);
+	power=spell_boost(cn,co,spell_race_mod(power,ch[cn].kindred,cn));
         strcpy(it[in].name,"Protection");
         it[in].flags|=IF_SPELL;
         it[in].armor[1]=power/4+4;
@@ -437,7 +478,7 @@ int spell_enhance(int cn,int co,int power)
                 power=tmp;
         }
 
-	power=spell_race_mod(power,ch[cn].kindred,cn);
+	power=spell_boost(cn,co,spell_race_mod(power,ch[cn].kindred,cn));
         strcpy(it[in].name,"Enhance Weapon");
         it[in].flags|=IF_SPELL;
         it[in].weapon[1]=power/4+4;
@@ -524,7 +565,7 @@ int spell_bless(int cn,int co,int power)
                 power=tmp;
         }
 
-	power=spell_race_mod(power,ch[cn].kindred,cn);
+	power=spell_boost(cn,co,spell_race_mod(power,ch[cn].kindred,cn));
         strcpy(it[in].name,"Bless");
         it[in].flags|=IF_SPELL;
         for (n=0; n<5; n++)
@@ -659,7 +700,7 @@ int spell_mshield(int cn,int co,int power)
         it[in].flags|=IF_SPELL;
         it[in].sprite[1]=95;
         //it[in].duration=it[in].active=spell_race_mod(ch[cn].skill[SK_MSHIELD][5]*256,ch[cn].kindred,cn);
-        it[in].duration=it[in].active=spell_race_mod(power*256,ch[cn].kindred,cn);
+        it[in].duration=it[in].active=spell_boost(cn,co,spell_race_mod(power*256,ch[cn].kindred,cn));
         it[in].armor[1]=it[in].active/1024+1;
         it[in].temp=SK_MSHIELD;
         it[in].power=it[in].active/256;
@@ -708,7 +749,7 @@ void skill_mshield(int cn)
 int spell_heal(int cn,int co,int power)
 {
         if (cn!=co) {
-                ch[co].a_hp+=spell_race_mod(power*2500,ch[cn].kindred,cn);
+                ch[co].a_hp+=heal_amount(cn,co,power);
                 if (ch[co].a_hp>ch[co].hp[5]*1000) ch[co].a_hp=ch[co].hp[5]*1000;
                 if (ch[co].skill[SK_SENSE][5]+10>power)
                         do_char_log(co,1,"%s cast heal on you.\n",ch[cn].reference);
@@ -719,7 +760,7 @@ int spell_heal(int cn,int co,int power)
                 chlog(cn,"Cast Heal on %s",ch[co].name);
                 fx_add_effect(6,0,ch[co].x,ch[co].y,0);
         } else {
-                ch[cn].a_hp+=power*2500;
+                ch[cn].a_hp+=heal_amount(cn,cn,power);
                 if (ch[co].a_hp>ch[co].hp[5]*1000) ch[co].a_hp=ch[co].hp[5]*1000;
                 do_char_log(cn,1,"You have been healed.\n");
                 char_play_sound(cn,ch[cn].sound+1,-150,0);
@@ -776,7 +817,7 @@ int spell_curse(int cn,int co,int power)
 
         power=spell_immunity(power,ch[co].skill[SK_IMMUN][5]);
 
-	power=spell_race_mod(power,ch[cn].kindred,cn);
+	power=spell_boost(cn,0,spell_race_mod(power,ch[cn].kindred,cn));
         strcpy(it[in].name,"Curse");
         it[in].flags|=IF_SPELL;
         for (n=0; n<5; n++)
@@ -1145,6 +1186,7 @@ void skill_blast(int cn)
         cost=dam/8+5;
         if ((ch[cn].flags&CF_PLAYER) && (ch[cn].kindred&(KIN_HARAKIM|KIN_ARCHHARAKIM)))
         	cost/=3;
+        dam=spell_boost(cn,0,dam);              // MyV2: Spell Power makes a blast stronger, not dearer
 
         if (spellcost(cn,cost)) return;
 
@@ -1317,7 +1359,7 @@ int spell_stun(int cn,int co,int power)
 
         power=spell_immunity(power,ch[co].skill[SK_IMMUN][5]);
 
-	power=spell_race_mod(power,ch[cn].kindred,cn);
+	power=spell_boost(cn,0,spell_race_mod(power,ch[cn].kindred,cn));
         strcpy(it[in].name,"Stun");
         it[in].flags|=IF_SPELL;
         it[in].sprite[1]=91;
@@ -1596,7 +1638,7 @@ void skill_ghost(int cn)
 
         base=(ch[cn].skill[SK_GHOST][5]*4)/11;
 
-        base=spell_race_mod(base,ch[cn].kindred,cn);
+        base=spell_boost(cn,0,spell_race_mod(base,ch[cn].kindred,cn));
 
         // MyV2 rebalance (docs/REBALANCE.md): a Harakim summoning with a staff in hand calls a stronger ghost
         // (GC_STAFF_HARAKIM / GC_STAFF_ARCH percent), and the caster's Intelligence adds 1 % per 10 points
@@ -1876,26 +1918,27 @@ void meta_spells(int cn,int *val,unsigned char *show)
         val[META_COMPAT]=cap;
         val[META_SPELLBONUS]=spell_race_mod(10000,ch[cn].kindred,cn)/100;
 
-        if (ch[cn].skill[SK_BLESS][0]) val[META_BLESS]=spell_race_mod(min(ch[cn].skill[SK_BLESS][5],cap),ch[cn].kindred,cn)/5+3;
-        if (ch[cn].skill[SK_ENHANCE][0]) val[META_ENHANCE]=spell_race_mod(min(ch[cn].skill[SK_ENHANCE][5],cap),ch[cn].kindred,cn)/4+4;
-        if (ch[cn].skill[SK_PROTECT][0]) val[META_PROTECT]=spell_race_mod(min(ch[cn].skill[SK_PROTECT][5],cap),ch[cn].kindred,cn)/4+4;
+        if (ch[cn].skill[SK_BLESS][0]) val[META_BLESS]=spell_boost(cn,cn,spell_race_mod(min(ch[cn].skill[SK_BLESS][5],cap),ch[cn].kindred,cn))/5+3;
+        if (ch[cn].skill[SK_ENHANCE][0]) val[META_ENHANCE]=spell_boost(cn,cn,spell_race_mod(min(ch[cn].skill[SK_ENHANCE][5],cap),ch[cn].kindred,cn))/4+4;
+        if (ch[cn].skill[SK_PROTECT][0]) val[META_PROTECT]=spell_boost(cn,cn,spell_race_mod(min(ch[cn].skill[SK_PROTECT][5],cap),ch[cn].kindred,cn))/4+4;
         if (ch[cn].skill[SK_MSHIELD][0]) {
-                p=spell_race_mod(ch[cn].skill[SK_MSHIELD][5]*256,ch[cn].kindred,cn);
+                p=spell_boost(cn,cn,spell_race_mod(ch[cn].skill[SK_MSHIELD][5]*256,ch[cn].kindred,cn));
                 val[META_MSHIELD]=p/1024+1;
                 val[META_MSHIELDTIME]=p*100/TICKS;
         }
-        if (ch[cn].skill[SK_HEAL][0]) val[META_HEAL]=spell_race_mod(ch[cn].skill[SK_HEAL][5]*2500,ch[cn].kindred,cn)/1000;
-        if (ch[cn].skill[SK_CURSE][0]) val[META_CURSE]=-(spell_race_mod(ch[cn].skill[SK_CURSE][5],ch[cn].kindred,cn)/3);
-        if (ch[cn].skill[SK_STUN][0]) val[META_STUNTIME]=(spell_race_mod(ch[cn].skill[SK_STUN][5],ch[cn].kindred,cn)+TICKS)*100/TICKS;
+        if (ch[cn].skill[SK_HEAL][0]) val[META_HEAL]=heal_amount(cn,cn,ch[cn].skill[SK_HEAL][5])/1000;
+        if (ch[cn].skill[SK_CURSE][0]) val[META_CURSE]=-(spell_boost(cn,0,spell_race_mod(ch[cn].skill[SK_CURSE][5],ch[cn].kindred,cn))/3);
+        if (ch[cn].skill[SK_STUN][0]) val[META_STUNTIME]=(spell_boost(cn,0,spell_race_mod(ch[cn].skill[SK_STUN][5],ch[cn].kindred,cn))+TICKS)*100/TICKS;
         if (ch[cn].skill[SK_BLAST][0]) {
                 val[META_BLAST]=spell_race_mod(ch[cn].skill[SK_BLAST][5],ch[cn].kindred,cn)*2;
                 cost=val[META_BLAST]/8+5;
                 if ((ch[cn].flags&CF_PLAYER) && (ch[cn].kindred&(KIN_HARAKIM|KIN_ARCHHARAKIM))) cost/=3;
                 if (ch[cn].skill[SK_CONCEN][0]) cost=max(1,cost-cost*ch[cn].skill[SK_CONCEN][5]/300);       // spellcost()
                 val[META_BLASTCOST]=cost;
+                val[META_BLAST]=spell_boost(cn,0,val[META_BLAST]);
         }
         if (ch[cn].skill[SK_GHOST][0]) {
-                p=spell_race_mod(ch[cn].skill[SK_GHOST][5]*4/11,ch[cn].kindred,cn);
+                p=spell_boost(cn,0,spell_race_mod(ch[cn].skill[SK_GHOST][5]*4/11,ch[cn].kindred,cn));
                 if ((ch[cn].flags&CF_PLAYER) && (ch[cn].kindred&(KIN_HARAKIM|KIN_ARCHHARAKIM)) && gc_staff(cn))
                         p=p*((ch[cn].kindred&KIN_ARCHHARAKIM) ? GC_STAFF_ARCH : GC_STAFF_HARAKIM)/100;
                 if (ch[cn].flags&CF_PLAYER) p=p*(1000+ch[cn].attrib[AT_INT][5])/1000;

@@ -3047,14 +3047,14 @@ void use_driver(int cn,int in,int carried)
 
                                 chlog(cn,"Used %s",it[in].name);
 
-                                ch[cn].a_hp+=it[in].hp[0]*1000;
+                                ch[cn].a_hp+=it[in].hp[0]*(it[in].hp[0]>0 ? 1000+10*(ch_stat[cn][ST_POTPOWER]+ch_stat[cn][ST_HEALING]) : 1000);
                                 if (ch[cn].a_hp<0) ch[cn].a_hp=0;
-                                ch[cn].a_end+=it[in].end[0]*1000;
+                                ch[cn].a_end+=it[in].end[0]*(it[in].end[0]>0 ? 1000+10*(ch_stat[cn][ST_POTPOWER]) : 1000);
                                 if (ch[cn].a_end<0) ch[cn].a_end=0;
-                                ch[cn].a_mana+=it[in].mana[0]*1000;
+                                ch[cn].a_mana+=it[in].mana[0]*(it[in].mana[0]>0 ? 1000+10*(ch_stat[cn][ST_POTPOWER]) : 1000);
                                 if (ch[cn].a_mana<0) ch[cn].a_mana=0;
 
-                                if (it[in].duration) spell_from_item(cn,in);
+                                if (it[in].duration) spell_from_drink(cn,in,1);
 
                                 if (!stack_use_one(in)) {	// MyV2: a stack of potions loses one
                                         it[in].used=USE_EMPTY;

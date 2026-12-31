@@ -879,12 +879,12 @@ int tier_ward(int co,int duration)
 	return max(1,duration-duration*tier_effect_pct(lv,5,25)/100);
 }
 
-/* Lasting: Bless, Enhance Weapon, Protection and Light cast by cn last 20..50% longer */
+/* Lasting (and Spell Length): Bless, Enhance Weapon, Protection and Light cast by cn last 20..50% longer */
 int tier_lasting(int cn,int duration)
 {
-	int lv=tier_char_effect(cn,TE_LASTING);
-	if (!lv) return duration;
-	return duration+duration*tier_effect_pct(lv,20,50)/100;
+	int lv=tier_char_effect(cn,TE_LASTING),pct=lv ? tier_effect_pct(lv,20,50) : 0;
+	pct+=ch_stat[cn][ST_SPELLLEN];	// MyV2: Spell Length adds to it
+	return duration+duration*pct/100;
 }
 
 /* Enlightened: experience from kills +1..5% */

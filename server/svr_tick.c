@@ -1016,7 +1016,7 @@ static void stat_info(int nr,int cn,int slot,int *line)
 		tip_line(nr,3,slot,line,TIP_WHITE,"%s  %d",at_name[slot],v);
 		tip_sep(); si_text(nr,slot,line,1,adesc[slot]);
 		si_head(nr,slot,line);
-		if (slot==AT_STREN) si_row(nr,slot,line,'o',"Strength Damage","0 to %d",val[META_STRBONUS]);
+		if (slot==AT_STREN) si_row(nr,slot,line,'o',"Strength Bonus","0 to %d",val[META_STRBONUS]);
 		if (slot==AT_STREN || slot==AT_AGIL) si_row(nr,slot,line,'y',"Attack Speed","%d.%02d/s",HUND(val[META_SPEED]));
 		if (slot==AT_AGIL || slot==AT_INT) si_row(nr,slot,line,'y',"Cast Speed","%d.%02d/s",HUND(val[META_CASTSPEED]));
 		if (slot==AT_AGIL || (slot==AT_STREN && st>=wi) || (slot==AT_WILL && wi>st)) si_row(nr,slot,line,'y',"Move Speed","%d.%02d/s",HUND(val[META_MOVESPEED]));

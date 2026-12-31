@@ -421,6 +421,8 @@ void skill_driver(int cn,int nr);
 void char_info(int cn,int co);
 void item_info(int cn,int in,int look);
 void spell_from_item(int cn,int in2);
+void spell_from_drink(int cn,int in2,int drink);
+int spell_boost(int cn,int co,int power);
 int add_spell(int cn,int in);
 void remove_spells(int cn);
 int is_facing(int cn,int co);
