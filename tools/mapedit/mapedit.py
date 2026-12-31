@@ -7617,7 +7617,7 @@ const STAT0 = 39, STATN = 11, STATS = [
   ['Spell Crit', 20, 'Blast and Heal do 1.5 times'], ['Spell Power', 20, 'stronger spells; at most 35 together with the target\'s Attunement'], ['Spell Length', 50, 'helpful spells last longer'],
   ['Attunement', 20, 'Bless, Protection, Enhance Weapon and Magic Shield on the wearer are stronger'], ['Healing Received', 30, 'heals and healing potions give more'],
   ['Potion Strength', 30, 'stronger potion effects'], ['Potion Length', 100, 'potion effects last longer'],
-  ['Block Chance', 15, 'on a shield (Left hand): its own chance, which makes it a shield and counts in full; on other gear: added to it, at most 15 together'], ['Block Amount', 20, 'on top of the 40% a block stops (up to 60% with the Shield skill)'],
+  ['Block Chance', 15, 'on a shield (Left hand): its own chance, which makes it a shield and counts in full; on other gear: added to it, at most 15 together'], ['Block Amount', 20, 'on top of the 30% a block stops (up to 60% with the Shield skill)'],
   ['Damage Bonus', 100, 'a score, not percent: every 10 of it is 1% more damage, after armor']];
 const WEAR_PL = [1, 2, 4, 8, 32, 64, 128, 512, 256 | 2048, 1024, 4096, 4096];   // what fits each worn slot (PL_ bits)
 const WEAR = ['Head', 'Neck', 'Body', 'Arms', 'Belt', 'Legs', 'Feet', 'Left hand (shield)', 'Right hand (weapon)', 'Cloak', 'Left ring', 'Right ring'];
