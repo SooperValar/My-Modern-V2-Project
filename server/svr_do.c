@@ -3441,6 +3441,9 @@ void do_char_killed(int cn,int co)
                 do_char_log(co,1,"This part of the labyrinth is still being built: you keep all your items (arena death).\n");
         }
 
+        // a death in the trial (trial.c) is an arena death too
+        if ((ch[co].flags&CF_PLAYER) && trial_death(co)) mf|=MF_ARENA;
+
         // hack for grolms:
         if (ch[co].temp>=364 && ch[co].temp<=374) {
                 do_area_sound(co,0,ch[co].x,ch[co].y,17);

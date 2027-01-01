@@ -12,6 +12,7 @@ Designs and slots: .dat/trial.dat ("slot <x> <y>", "design <x> <y> <kind> <name>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdarg.h>
 
 #include "server.h"
 
@@ -140,6 +141,7 @@ static int walkable(int m)
 
 static int from[TR_W*TR_W];		// the workshop tile each tile is copied from; 0: empty space
 static char solid[TR_W*TR_W];		// rock
+static int first_tile;			// where the players arrive
 
 /* where tile x,y of a room turned by t (bit 0: mirrored, bits 1-2: quarter turns) stands in its design */
 static int turned(int x,int y,int t)
@@ -233,7 +235,7 @@ int trial_build(int s,int seed,void (*out)(char *format,...))
 		}
 		if (!near) from[i]=0;
 	}
-	a=middle(p.cell[0]); b=middle(p.cell[p.n-1]);
+	first_tile=a=middle(p.cell[0]); b=middle(p.cell[p.n-1]);
 	if (a<0 || b<0) return 0;
 	got=walk(a,b,&steps);
 	if (steps<0) { xlog("trial %d: no way to the boss",seed); return 0; }
@@ -242,7 +244,7 @@ int trial_build(int s,int seed,void (*out)(char *format,...))
 	for (i=0; i<TR_W*TR_W; i++) if (from[i]) {
 		m=slot[s].x+i%TR_W+(slot[s].y+i/TR_W)*MAPX;
 		map[m].sprite=map[from[i]].sprite; map[m].fsprite=map[from[i]].fsprite;
-		map[m].flags=(map[from[i]].flags&0x7fff)|MF_INDOORS;
+		map[m].flags=(map[from[i]].flags&0x7fff)|MF_INDOORS|MF_NOLAG;		// no lag scrolls: trial_login brings players back
 	}
 	for (i=1; i<MAXCHARS; i++) see[i].x=see[i].y=0;		// forget what could be seen here before
 	reset_go(slot[s].x+TR_W/2,slot[s].y+TR_W/2);
@@ -257,4 +259,373 @@ int trial_build(int s,int seed,void (*out)(char *format,...))
 		for (i=0; i<p.n+p.ends; i++) out("%s%s%s",i==p.n ? " | wrong turns: " : (i ? " - " : "  "),design[p.design[p.cell[i]]].name,i==p.n+p.ends-1 ? "\n" : "");
 	}
 	return 1;
+}
+
+/* ======================================================================
+ * Runs: the shrine, the soulstones, groups, deaths
+ *
+ * A player offers a soulstone at the shrine (use_trial_shrine) and becomes the leader; the members of his group (both sides accepted, #group)
+ * have TR_GATHER seconds to offer theirs. Then the trial is built and all of them go in together; nobody can join later. The stone is used up;
+ * whoever dies (an arena death: everything kept) or leaves is out, the others go on. Who loses the connection has TR_AWAY seconds to come back.
+ *
+ * Every stone offered is written down in .dat/trialstones.dat until it is really used up (death, leaving, the end): after a crash or a
+ * restart its owner gets it back.
+ * ====================================================================== */
+#define TR_TEAM		5		// players in a trial
+#define TR_GATHER	60		// seconds to offer a stone after the leader
+#define TR_AWAY		180		// seconds to come back after losing the connection
+#define TR_MAXTIME	(90*60)		// seconds a trial lasts at most
+#define TR_LEAVE	120		// seconds to look round after the end
+#define TR_LABS		11		// parts of the labyrinth to be solved first
+#define TR_NEAR		15		// how near the shrine everybody has to be when it starts
+#define TR_STONES	".dat/trialstones.dat"
+#define TR_STONEMAX	64
+
+enum { TS_FREE=0, TS_GATHER, TS_RUN, TS_WON };
+enum { TM_IN=1, TM_OUT };
+
+struct member {
+	int cn,date;			// date: the character's creation_date (a slot can be used again)
+	int state,x,y,away;		// away: ticker when he lost the connection, 0 = here
+	int level,exp;			// his soulstone
+};
+static struct run {
+	int state,n,until,started,seed;	// until: ticker
+	int sx,sy;			// the shrine
+	struct member m[TR_TEAM];
+} run[TR_SLOTS];
+
+static struct stone { int cn,date,level,exp; } stone[TR_STONEMAX];
+static int runs_ready=0;
+
+static void stones_save(void)
+{
+	FILE *fp=fopen(TR_STONES,"wb");
+	if (!fp || fwrite(stone,sizeof(stone),1,fp)!=1) xlog("trial: cannot write %s",TR_STONES);
+	if (fp) fclose(fp);
+}
+
+static int stone_keep(int cn,int level,int exp)
+{
+	int n;
+	for (n=0; n<TR_STONEMAX; n++) if (!stone[n].cn) break;
+	if (n==TR_STONEMAX) return 0;
+	stone[n].cn=cn; stone[n].date=ch[cn].creation_date; stone[n].level=level; stone[n].exp=exp;
+	stones_save();
+	return 1;
+}
+
+static int stone_find(int cn,int date)
+{
+	int n;
+	for (n=0; n<TR_STONEMAX; n++) if (stone[n].cn==cn && stone[n].date==date) return n;
+	return -1;
+}
+
+static void stone_gone(struct member *m)		// used up
+{
+	int n=stone_find(m->cn,m->date);
+	if (n>=0) { stone[n].cn=0; stones_save(); }
+}
+
+static int here(struct member *m)			// online, and still the same character
+{
+	return ch[m->cn].used==USE_ACTIVE && (ch[m->cn].flags&CF_PLAYER) && ch[m->cn].creation_date==m->date && ch[m->cn].x>0;
+}
+
+/* gives the player his stone back, if there is one that no trial holds; it stays written down until he has room for it */
+static void stone_back(int cn)
+{
+	int n,in,s,k;
+	for (s=0; s<slots; s++) if (run[s].state!=TS_FREE)
+		for (k=0; k<run[s].n; k++) if (run[s].m[k].cn==cn && run[s].m[k].state==TM_IN) return;
+	while ((n=stone_find(cn,ch[cn].creation_date))>=0) {
+		if (!(in=tier_make_soulstone(stone[n].level,stone[n].exp))) return;
+		if (!god_give_char(in,cn)) { it[in].used=USE_EMPTY; return; }
+		do_char_log(cn,1,"Your level %d soulstone is back in your backpack.\n",it[in].data[0]);
+		chlog(cn,"Trial: soulstone (level %d) given back",it[in].data[0]);
+		stone[n].cn=0; stones_save();
+	}
+}
+
+static int in_slot(int s,int x,int y)
+{
+	return x>=slot[s].x && y>=slot[s].y && x<slot[s].x+TR_W && y<slot[s].y+TR_W;
+}
+
+static void tell(struct run *r,int but,int font,char *format,...)
+{
+	char buf[200];
+	va_list args;
+	int k;
+	va_start(args,format); vsnprintf(buf,sizeof(buf),format,args); va_end(args);
+	for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN && r->m[k].cn!=but && here(&r->m[k])) do_char_log(r->m[k].cn,font,"%s",buf);
+}
+
+static void send_off(struct run *r,int cn)		// back to the shrine
+{
+	fx_add_effect(6,0,ch[cn].x,ch[cn].y,0);
+	if (!r || !r->sx || !god_transfer_char(cn,r->sx,r->sy+1)) god_transfer_char(cn,ch[cn].temple_x,ch[cn].temple_y);
+	fx_add_effect(6,0,ch[cn].x,ch[cn].y,0);
+}
+
+/* everybody and everything out of a slot: players to the shrine (or their temple), the rest is gone */
+static void slot_empty(int s)
+{
+	int cn;
+	for (cn=1; cn<MAXCHARS; cn++) {
+		if (ch[cn].used==USE_EMPTY || !in_slot(s,ch[cn].x,ch[cn].y)) continue;
+		if ((ch[cn].flags&(CF_PLAYER|CF_USURP)) && !(ch[cn].flags&CF_BODY)) { if (ch[cn].used==USE_ACTIVE) send_off(&run[s],cn); continue; }
+		plr_map_remove(cn); remove_enemy(cn);
+		god_destroy_items(cn);
+		ch[cn].used=USE_EMPTY;
+	}
+	slot_clear(s);
+}
+
+static void run_end(int s)
+{
+	xlog("Trial in place %d ends",s);
+	slot_empty(s);
+	memset(&run[s],0,sizeof(run[s]));
+}
+
+static void runs_start(void)				// after a server start: no run is left, whatever stands in the slots goes
+{
+	FILE *fp;
+	int s;
+	runs_ready=1;
+	if (!designs) trial_load();
+	memset(run,0,sizeof(run)); memset(stone,0,sizeof(stone));
+	if ((fp=fopen(TR_STONES,"rb"))) {
+		if (fread(stone,sizeof(stone),1,fp)!=1) memset(stone,0,sizeof(stone));
+		fclose(fp);
+	}
+	for (s=0; s<slots; s++) slot_empty(s);
+}
+
+static void run_cancel(int s,char *why)			// before it began: everybody gets the stone back
+{
+	struct member m[TR_TEAM];
+	int k,n=run[s].n;
+	tell(&run[s],0,0,"%s\n",why);
+	memcpy(m,run[s].m,sizeof(m));
+	memset(&run[s],0,sizeof(run[s]));
+	for (k=0; k<n; k++) if (here(&m[k])) stone_back(m[k].cn);
+}
+
+static void run_begin(int s)
+{
+	struct run *r=&run[s];
+	struct member gone[TR_TEAM];
+	int k,n,g=0,c,x,y;
+
+	for (k=n=0; k<r->n; k++) {			// only who is still at the shrine
+		if (here(&r->m[k]) && abs(ch[r->m[k].cn].x-r->sx)<=TR_NEAR && abs(ch[r->m[k].cn].y-r->sy)<=TR_NEAR) r->m[n++]=r->m[k];
+		else gone[g++]=r->m[k];
+	}
+	r->n=n;
+	for (k=0; k<g; k++) if (here(&gone[k])) { do_char_log(gone[k].cn,0,"You were too far from the shrine. The trial began without you.\n"); stone_back(gone[k].cn); }
+	if (!n) { memset(r,0,sizeof(*r)); return; }
+	r->seed=(globs->ticker^(RANDOM(0x7fff)<<15)^RANDOM(0x7fff))&0x7fffffff;
+	slot_empty(s);
+	if (!trial_build(s,r->seed,0)) {
+		xlog("ERROR: trial %d could not be built in place %d",r->seed,s);
+		run_cancel(s,"The shrine falls silent. Nothing happens.");
+		return;
+	}
+	c=first_tile; x=slot[s].x+c%TR_W; y=slot[s].y+c/TR_W;
+	r->state=TS_RUN; r->started=globs->ticker; r->until=globs->ticker+TICKS*TR_MAXTIME;
+	xlog("Trial %d begins in place %d, %d players",r->seed,s,n);
+	for (k=0; k<n; k++) {
+		c=r->m[k].cn;
+		r->m[k].state=TM_IN; r->m[k].away=0;
+		fx_add_effect(6,0,ch[c].x,ch[c].y,0);
+		god_transfer_char(c,x,y);
+		fx_add_effect(6,0,ch[c].x,ch[c].y,0);
+		r->m[k].x=ch[c].x; r->m[k].y=ch[c].y;
+		do_char_log(c,1,"The ground opens beneath you. You stand deep under the temple.\n");
+		if (!in_slot(s,ch[c].x,ch[c].y)) {	// no room there: he keeps his stone
+			r->m[k].state=TM_OUT; do_char_log(c,0,"The shrine throws you back.\n"); stone_back(c);
+		}
+		chlog(c,"Enters trial %d (place %d) with a level %d soulstone",r->seed,s,r->m[k].level);
+	}
+}
+
+static struct run *run_of(int cn,struct member **m);
+
+static int partners(int cn)				// members of his group who are online and not in a trial, without him
+{
+	struct member *m;
+	int n,co,k=0;
+	for (n=1; n<10; n++) if ((co=ch[cn].data[n])>0 && co<MAXCHARS && ch[co].used==USE_ACTIVE && (ch[co].flags&CF_PLAYER) && isgroup(co,cn) && !run_of(co,&m)) k++;
+	return k;
+}
+
+int use_trial_shrine(int cn,int in)
+{
+	int s,k,free_=-1,in2,level,exp;
+	struct run *r;
+	struct member *m;
+
+	if (!cn || !(ch[cn].flags&CF_PLAYER)) return 0;
+	if (!runs_ready) runs_start();
+	stone_back(cn);
+	in2=ch[cn].citem;
+
+	for (s=0; s<slots; s++) for (k=0; k<run[s].n; k++) if (run[s].m[k].cn==cn && run[s].m[k].date==ch[cn].creation_date && run[s].state==TS_GATHER) {
+		r=&run[s];				// he has offered his stone already
+		if (k==0 && !in2) { run_begin(s); return 1; }
+		if (k==0) do_char_log(cn,1,"Your stone lies on the shrine. Touch it with an empty hand to begin right away.\n");
+		else do_char_log(cn,1,"Your stone lies on the shrine. The trial begins when %s is ready, or in %d seconds.\n",ch[r->m[0].cn].name,max(1,(r->until-globs->ticker)/TICKS));
+		return 1;
+	}
+	if (ch[cn].data[20]<TR_LABS && !(ch[cn].flags&CF_GOD)) {
+		do_char_log(cn,1,"The shrine stays cold under your hand. Only those who have solved all %d parts of the Labyrinth are let into the trial.\n",TR_LABS);
+		return 0;
+	}
+	if (!in2 || (in2&0x80000000) || it[in2].driver!=68) {
+		do_char_log(cn,1,"A voice whispers: \"A soul for a trial.\" Offer a soulstone: hold it and touch the shrine.\n");
+		do_char_log(cn,1,"The stronger the stone, the harder the trial. Each of your group (#group, %d at most) needs a stone.\n",TR_TEAM);
+		return 0;
+	}
+	level=it[in2].data[0]; exp=it[in2].data[1];
+
+	for (s=0; s<slots; s++) {			// somebody of his group has begun?
+		r=&run[s];
+		if (r->state==TS_FREE) { if (free_<0) free_=s; continue; }
+		if (r->state==TS_GATHER && here(&r->m[0]) && isgroup(r->m[0].cn,cn) && isgroup(cn,r->m[0].cn)) {
+			if (r->n>=TR_TEAM) { do_char_log(cn,0,"%d stones lie on the shrine already. There is no room for another.\n",TR_TEAM); return 0; }
+			free_=s; break;
+		}
+	}
+	if (free_<0) { do_char_log(cn,0,"All the trials are taken. Come back in a while.\n"); return 0; }
+	r=&run[free_];
+	if (!stone_keep(cn,level,exp)) { do_char_log(cn,0,"The shrine can't take another stone right now.\n"); return 0; }
+	ch[cn].citem=0; it[in2].used=USE_EMPTY;
+	do_update_char(cn);
+	k=r->n++;
+	memset(&r->m[k],0,sizeof(r->m[k]));
+	r->m[k].cn=cn; r->m[k].date=ch[cn].creation_date; r->m[k].state=TM_IN; r->m[k].level=level; r->m[k].exp=exp;
+	chlog(cn,"Offers a level %d soulstone for a trial",level);
+	if (k==0) {
+		r->state=TS_GATHER; r->until=globs->ticker+TICKS*TR_GATHER; r->sx=it[in].x; r->sy=it[in].y;
+		do_char_log(cn,1,"You lay your level %d soulstone on the shrine.\n",level);
+		if (!partners(cn)) { run_begin(free_); return 1; }	// alone
+		do_char_log(cn,1,"Your group has %d seconds to offer theirs. Touch the shrine with an empty hand to begin sooner.\n",TR_GATHER);
+		for (s=1; s<10; s++) if ((k=ch[cn].data[s])>0 && k<MAXCHARS && ch[k].used==USE_ACTIVE && isgroup(k,cn) && !run_of(k,&m))
+			do_char_log(k,1,"%s offers a level %d soulstone for a trial. You have %d seconds to offer yours at the same shrine.\n",ch[cn].name,level,TR_GATHER);
+		return 1;
+	}
+	do_char_log(cn,1,"You lay your level %d soulstone beside %s's.\n",level,ch[r->m[0].cn].name);
+	tell(r,cn,1,"%s has offered a level %d soulstone (%d of you now).\n",ch[cn].name,level,r->n);
+	if (r->n>=TR_TEAM || r->n>partners(r->m[0].cn)) run_begin(free_);	// everybody is here
+	return 1;
+}
+
+static struct run *run_of(int cn,struct member **m)	// the running trial he is in
+{
+	int s,k;
+	for (s=0; s<slots; s++) if (run[s].state==TS_RUN || run[s].state==TS_WON)
+		for (k=0; k<run[s].n; k++) if (run[s].m[k].cn==cn && run[s].m[k].date==ch[cn].creation_date && run[s].m[k].state==TM_IN) { *m=&run[s].m[k]; return &run[s]; }
+	return 0;
+}
+
+/* a player dies (do_char_killed): 1 if he was in a trial - then it is an arena death and the trial is over for him */
+int trial_death(int cn)
+{
+	struct member *m;
+	struct run *r=run_of(cn,&m);
+	int k,left=0;
+	if (!r || !in_slot(r-run,ch[cn].x,ch[cn].y)) return 0;
+	m->state=TM_OUT;
+	if (r->state==TS_RUN) stone_gone(m);
+	for (k=0; k<r->n; k++) left+=r->m[k].state==TM_IN;
+	do_char_log(cn,0,"The trial is over for you. You keep all your items, but your soulstone is gone.\n");
+	if (left) tell(r,cn,0,"%s has fallen. %d of you left.\n",ch[cn].name,left);
+	chlog(cn,"Dies in trial %d",r->seed);
+	return 1;
+}
+
+/* a player has logged in: back into his trial if it still waits for him; otherwise a stone that wasn't used up comes back */
+void trial_login(int cn)
+{
+	struct member *m;
+	struct run *r;
+	if (!runs_ready) runs_start();
+	if ((r=run_of(cn,&m))) {
+		if (god_transfer_char(cn,m->x,m->y) && in_slot(r-run,ch[cn].x,ch[cn].y)) {
+			m->away=0;
+			do_char_log(cn,1,"You are back in the trial.\n");
+			tell(r,cn,1,"%s is back.\n",ch[cn].name);
+			return;
+		}
+		m->state=TM_OUT;
+	}
+	stone_back(cn);
+}
+
+static void run_won(int s)				// the boss is dead (the pole and the rewards: step 4)
+{
+	struct run *r=&run[s];
+	int k;
+	r->state=TS_WON; r->until=globs->ticker+TICKS*TR_LEAVE;
+	for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN) stone_gone(&r->m[k]);
+	tell(r,0,1,"You have passed the trial! In %d seconds it ends and you return to the shrine.\n",TR_LEAVE);
+}
+
+/* once a second (tick) */
+void trial_tick(void)
+{
+	struct run *r;
+	struct member *m;
+	int s,k,cn,in;
+
+	if (!runs_ready) runs_start();
+	for (s=0; s<slots; s++) {
+		r=&run[s];
+		if (r->state==TS_FREE) continue;
+		if (r->state==TS_GATHER) {
+			if (!here(&r->m[0])) run_cancel(s,"The one who began is gone. The shrine gives the stones back.");
+			else if (globs->ticker>=r->until) run_begin(s);
+			continue;
+		}
+		for (k=in=0; k<r->n; k++) {
+			m=&r->m[k]; cn=m->cn;
+			if (m->state!=TM_IN) continue;
+			if (!here(m)) {
+				if (!m->away) { m->away=globs->ticker; tell(r,cn,0,"%s has lost the connection (%d minutes to come back).\n",ch[cn].name,TR_AWAY/60); }
+				if (globs->ticker-m->away>TICKS*TR_AWAY || ch[cn].creation_date!=m->date || ch[cn].used==USE_EMPTY) {
+					m->state=TM_OUT; stone_gone(m); tell(r,cn,0,"%s doesn't come back.\n",ch[cn].name); continue;
+				}
+			} else if (!in_slot(s,ch[cn].x,ch[cn].y)) {
+				m->state=TM_OUT;
+				if (r->state==TS_RUN) { stone_gone(m); do_char_log(cn,0,"You have left the trial. There is no way back in, and your soulstone is gone.\n"); tell(r,cn,0,"%s has left the trial.\n",ch[cn].name); }
+				continue;
+			} else { m->away=0; m->x=ch[cn].x; m->y=ch[cn].y; }
+			in++;
+		}
+		if (!in) { run_end(s); continue; }
+		if (globs->ticker>=r->until) {
+			if (r->state==TS_RUN) { tell(r,0,0,"Your time is up. The trial closes.\n"); for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN) stone_gone(&r->m[k]); }
+			run_end(s);
+		}
+	}
+}
+
+/* the console's "trials": what is going on; "trials won <place>" as if the boss were dead (tests) */
+void trial_status(void (*out)(char *format,...),char *what,int s)
+{
+	static const char *st[]={"free","waiting for the group","running","passed"};
+	int k,n;
+	if (!runs_ready) runs_start();
+	if (!strcmp(what,"won") && s>=0 && s<slots && run[s].state==TS_RUN) run_won(s);
+	for (s=0; s<slots; s++) {
+		out("  place %d (%d,%d): %s",s,slot[s].x,slot[s].y,st[run[s].state]);
+		if (run[s].state!=TS_FREE) out(", %d s left",(run[s].until-globs->ticker)/TICKS);
+		for (k=0; k<run[s].n; k++) out("; %s (stone %d)%s%s",ch[run[s].m[k].cn].name,run[s].m[k].level,run[s].m[k].state==TM_OUT ? " out" : "",run[s].m[k].state==TM_IN && run[s].m[k].away ? " away" : "");
+		out("\n");
+	}
+	for (k=n=0; k<TR_STONEMAX; k++) n+=stone[k].cn!=0;
+	out("  %d stones written down\n",n);
 }

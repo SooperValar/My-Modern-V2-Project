@@ -298,6 +298,7 @@ static void con_cmd(char *line)
 		talk_set_echo(NULL);
 		return;
 	}
+	if (!strcmp(w[0],"trials")) { trial_status(out,w[1],atoi(w[2])); return; }	// trials [won <place>]: what is going on in the trials (trial.c)
 	if (!strcmp(w[0],"trialbuild")) {	// trialbuild <slot> <seed>: put a trial together there (trial.c)
 		if (!trial_build(atoi(w[1]),atoi(w[2]),out)) out("  Not built (no trial.dat, no such slot, or somebody is in it).\n");
 		return;
@@ -551,6 +552,7 @@ static void con_cmd(char *line)
 		    "  quest <player> [<n> <value>]  show or set a player's quest steps\n"
 		    "  talkreload                    read the NPC dialogue file again\n"
 		    "  zonereload                    read the zones (.dat/zones.dat) again\n"
+		    "  trials                        the trials that are going on\n"
 		    "  trialbuild <slot> <seed>      put a trial together in that slot (tests)\n"
 		    "  merchreload                   read the merchants (.dat/merchants.dat) again\n"
 		    "  recipereload                  read the recipes (.dat/recipes.dat) again\n"

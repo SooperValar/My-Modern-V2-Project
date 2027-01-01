@@ -500,6 +500,11 @@ int set_pieces(int cn,int set);
 int set_of_temp(int t);
 int merch_load(void);
 int trial_load(void);		// trial.c
+void trial_tick(void);
+void trial_login(int cn);
+int trial_death(int cn);
+int use_trial_shrine(int cn,int in);
+void trial_status(void (*out)(char *format,...),char *what,int s);
 int trial_build(int s,int seed,void (*out)(char *format,...));
 int recipe_load(void);
 int recipe_try(int cn,int in);

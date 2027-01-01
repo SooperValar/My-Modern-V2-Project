@@ -1838,6 +1838,7 @@ void plr_login(int nr)
 
         do_announce(cn, 0, "%s entered the game.\n", ch[cn].name);
         trash_sweep(cn);		// items left in the trash window (a crash): back to the backpack
+	trial_login(cn);
 }
 
 void plr_logout(int cn,int nr,int reason)
@@ -3339,6 +3340,7 @@ void tick(void)
         globs->uptime_per_hour[hour]++;
 
 	if ((globs->ticker&31)==0) pop_save_char(globs->ticker%MAXCHARS);
+	if (globs->ticker%TICKS==0) trial_tick();
 	if ((globs->ticker&1023)==0) tick_cleanup(hour);	// MyV2: abandoned new characters, once a day
 
         // send tick to players

@@ -606,6 +606,14 @@ hand-made designs of 15 x 15 tiles with an opening in the middle of each side; t
 mirrors each, closes the openings that lead nowhere and copies them into one of three places (650, 735 and 820,458; 75 x 75 each). Designs and places: `.dat/trial.dat`
 (`design <x> <y> <kind> <name>`, kinds start, hall, room, end, vault, boss; `slot <x> <y>`), made by `tools/world/trial/build_rooms.py`. Console: `trialbuild <slot> <seed>`; a seed always gives the same trial.
 
+- **Getting in:** touch the shrine (driver 78, `place_shrine.py`) with a soulstone in the hand; all 11 parts of the Labyrinth have to be solved. Who offers first leads; the members of his group (`#group`, accepted by
+  both) have 60 seconds to offer theirs, at most 5 players. It begins when everybody has offered, when the leader touches the shrine with an empty hand, or when the time is up; alone at once. Who is not within 15 tiles then
+  gets the stone back. Nobody can join later. Three trials can run at once.
+- **Inside:** a death is an arena death (everything kept); the dead player is out, the others go on. Leaving (Recall...) is the same. After a lost connection there are 3 minutes to come back, to the same spot. Without players, or
+  after 90 minutes, the trial closes and everything in it is gone.
+- **The soulstone** is used up by dying, leaving or finishing. Until then it is written down in `.dat/trialstones.dat`: after a crash or restart its owner gets it back at the next login.
+- Console: `trials` (what is going on), `trials won <place>` (as if the boss were dead; for tests).
+
 ### Bonus stats (needs client 3.8.0)
 
 New stats in percent that come from gear and spells: Accuracy, Crit Chance, Crit Damage, Dodge, Parry, Block Chance, Block Amount, Spell Crit, Spell Power, Spell Length,
