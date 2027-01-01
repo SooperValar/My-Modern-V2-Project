@@ -190,7 +190,7 @@ int bonus_tip(int in,char lines[BONUS_MAX+1][60])
 {
 	int k,n=0,c;
 	if (it[in].driver==RUNE_DRIVER) {
-		sprintf(lines[0],"Level %d. An item needs the rank of",ENC_LEVEL(it[in].data[0])); sprintf(lines[1],"%s to hold it.",rank_name[ENC_LEVEL(it[in].data[0])]);
+		sprintf(lines[0],"Level %d. The item you put it on can then",ENC_LEVEL(it[in].data[0])); sprintf(lines[1],"only be worn by %s and up.",rank_name[ENC_LEVEL(it[in].data[0])]);
 		return 2;
 	}
 	if (!can_hold(in) || !(c=held(in))) return 0;
@@ -279,9 +279,9 @@ static void show(int cn)
 		} else {
 			n=held(in); line(cn,AL_ITEM,1,0,it[in].sprite[0],"%s",it[in].name);
 			k=w ? w->level : 0;
-			if (n && k>it[in].min_rank) line(cn,AL_ITEMNOTE,0,k>points2rank(ch[cn].points_tot),0,"%d of %d. Will need the rank of %s.",n,BONUS_MAX,rank_name[k]);
+			if (n && k>it[in].min_rank) line(cn,AL_ITEMNOTE,0,k>points2rank(ch[cn].points_tot),0,"Then only %s and up can wear it.",rank_name[k]);
 			else if (n) line(cn,AL_ITEMNOTE,0,0,0,"It holds %d of %d bonuses.",n,BONUS_MAX);
-			else if (k>own_rank(in)) line(cn,AL_ITEMNOTE,0,k>points2rank(ch[cn].points_tot),0,"Will need the rank of %s.",rank_name[k]);
+			else if (k>own_rank(in)) line(cn,AL_ITEMNOTE,0,k>points2rank(ch[cn].points_tot),0,"Then only %s and up can wear it.",rank_name[k]);
 			else line(cn,AL_ITEMNOTE,0,0,0,"No bonus yet.");
 			if (n<BONUS_MAX) line(cn,AL_SLOT,0,0,0,n ? "Add it as the second bonus (%d%% chance)" : "Add it (always works)",chance(BONUS_SECOND,stars));
 			if (n) for (k=0; k<BONUS_MAX; k++) if (SLOT_BONUS(in,k)) { bonus_text(b2,SLOT(in,k)); line(cn,AL_SLOT,k+1,0,0,"Replace %s (%d%% chance)",b2,chance(BONUS_REPLACE,stars)); }
