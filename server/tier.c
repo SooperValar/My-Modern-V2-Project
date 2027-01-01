@@ -679,6 +679,8 @@ void god_tier_item(int cn,char *a1,char *a2,char *a3,char *a4)
 static int rank_exp[24]={0,50,850,4900,17700,48950,113750,233800,438600,766650,1266650,1998700,
 	3035500,4463550,6384350,8915600,12192400,16368450,21617250,28133300,36133300,49014500,63000600,80977100};
 
+int rank_points(int rank) { return rank_exp[max(0,min(23,rank))]; }
+
 static int is_tier_piece(int temp)	// a plain helmet or body armor of the tier metals
 {
 	int n;

@@ -612,6 +612,13 @@ mirrors each, closes the openings that lead nowhere and copies them into one of 
 - **Inside:** a death is an arena death (everything kept); the dead player is out, the others go on. Leaving (Recall...) is the same. After a lost connection there are 3 minutes to come back, to the same spot. Without players, or
   after 90 minutes, the trial closes and everything in it is gone.
 - **The soulstone** is used up by dying, leaving or finishing. Until then it is written down in `.dat/trialstones.dat`: after a crash or restart its owner gets it back at the next login.
+- **The boss room** is two cells big: two designs of the kind "boss", each with one side wide open, put together. 
+- **Monsters** (group 41, `tools/world/trial/make_monsters.py`, "monster <theme> <role> <template>" in trial.dat): each trial has one of three themes. The dead: Crypt Skeleton, Pale Wight, Crypt Warden, the Hollow King. The guardians:
+  Stone Sentinel, Temple Gargoyle, Temple Guardian, the Temple Colossus. The order: Forsworn Monk, Forsworn Mystic, Forsworn Blade, the Forsworn Abbot. The templates only give looks and manners; hitpoints, armor, weapon and skills
+  come from what is normal for monsters of the leader's soulstone's level (`norm[]` in trial.c: the middle of the game's own monsters of each rank) times the role: second kind 90% hitpoints, guard 140%, boss 320%,
+  casters 65% of that; 60% more hitpoints for each player after the first (`TR_HP_PLAYER`), nothing else.
+- About 24 of them (18-31): halls 1-2, rooms 2-3, wrong turns 1-2, three guards in the vault, the boss with two guards. Outside the vault and the boss room none stands in sight of more than one other (`free_spot`).
+- The boss's death passes the trial; 2 minutes later everybody is back at the shrine. The gods' lucky rescue doesn't work inside (it would take the player out).
 - Console: `trials` (what is going on), `trials won <place>` (as if the boss were dead; for tests).
 
 ### Bonus stats (needs client 3.8.0)

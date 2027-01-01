@@ -3443,6 +3443,7 @@ void do_char_killed(int cn,int co)
 
         // a death in the trial (trial.c) is an arena death too
         if ((ch[co].flags&CF_PLAYER) && trial_death(co)) mf|=MF_ARENA;
+        if (!(ch[co].flags&CF_PLAYER)) trial_kill(co);
 
         // hack for grolms:
         if (ch[co].temp>=364 && ch[co].temp<=374) {
@@ -4035,7 +4036,7 @@ int do_hurt(int cn,int co,int dam,int type)
                 }
         }
 
-        if (ch[co].a_hp-dam<500 && ch[co].luck>=100 && !(mf&MF_ARENA) && RANDOM(10000)<5000+ch[co].luck) {
+        if (ch[co].a_hp-dam<500 && ch[co].luck>=100 && !(mf&MF_ARENA) && !trial_inside(co) && RANDOM(10000)<5000+ch[co].luck) {
                 ch[co].a_hp=ch[co].hp[5]*500;
                 ch[co].luck/=2;
                 do_char_log(co,0,"A god reached down and saved you from the killing blow. You must have done the gods a favor sometime in the past!\n");

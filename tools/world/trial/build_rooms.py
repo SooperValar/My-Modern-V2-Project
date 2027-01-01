@@ -6,7 +6,8 @@
 Each design is 15 x 15 tiles: rock round the edge, and an opening 3 wide in the middle of ALL four sides (the server closes the ones it
 doesn't need, a narrow way in as far as it stays narrow). Turning and mirroring is free as long as nothing in the room has a direction.
 Where the designs and the places for the trials are: .dat/trial.dat ("design <x> <y> <kind> <name>", "slot <x> <y>"), so a room drawn in
-the editor only needs its line there. Kinds: start, hall, room, end (a wrong turn), vault, boss."""
+the editor only needs its line there. Kinds: start, hall, room, end (a wrong turn), vault, boss. A boss room is two designs put together:
+each is a half whose right side (x 14) is wide open. Afterwards: make_monsters.py."""
 import sys,os,random
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[os.path.join(HERE,'..')]
 from arealib import *
@@ -38,7 +39,8 @@ DESIGNS=[
  ('end',  'Nook',         blob(3.3,0.6,2), set(), {(5,9)}, {(9,5)}, set(), {(9,9)}),
  ('end',  'Collapsed den',blob(4.2,1.4,9), set(), {(9,9)}, {(5,5),(4,7),(7,10)}, set(), {(5,9)}),
  ('vault','Guarded vault',box(4),          {(4,4),(10,4),(4,10),(10,10)}, {(3,7),(11,7),(7,3),(7,11)}, set(), set(), set()),
- ('boss', 'Deep hall',    blob(6.6,0.5,4), set(), {(4,4),(10,4),(4,10),(10,10)}, set(), set(), {(7,2),(12,7)}),
+ ('boss', 'Deep hall',    lambda x,y: x>=3 and 1<=y<=13 and not (x<=4 and y in(1,2,12,13)) and not (x<=6 and y in(1,13)), {(9,4),(9,10)}, {(5,4),(5,10),(13,2),(13,12)}, set(), set(), {(6,11)}),
+ ('boss', 'Broken hall',  lambda x,y: x>=4 and 2<=y<=12 and not (x<=5 and y in(2,3,11,12)), set(), {(6,4),(6,10),(12,3),(12,11)}, {(8,3),(10,11)}, set(), {(7,10),(11,4)}),
 ]
 if W.tile(X0+7,Y0+7)[0]==FLOOR: sys.exit('already built here: stopped')
 need={(x,y) for i in range(len(DESIGNS)) for x in range(X0+i%COLS*PITCH-1,X0+i%COLS*PITCH+S+1) for y in range(Y0+i//COLS*PITCH-1,Y0+i//COLS*PITCH+S+1)}
@@ -54,7 +56,7 @@ for i,(kind,name,f,rock,lights,rubble,pool,bones) in enumerate(DESIGNS):
         row=''
         for x in range(S):
             p=(x,y); m=dict(x=ox+x,y=oy+y); edge=x in(0,S-1) or y in(0,S-1)
-            open_=(arm(x,y) if edge else arm(x,y) or f(x,y)) and p not in rock
+            open_=(arm(x,y) if edge and not (kind=='boss' and x==S-1) else arm(x,y) or f(x,y)) and p not in rock
             A.op(op='floor',s=random.choice(MURK) if p in pool else FLOOR,set=False,**m); A.op(op='flag',bit=2,mode=1,**m)
             c='.'
             if not open_: A.op(op='object',s=ROCK,block=3,**m); c='#'

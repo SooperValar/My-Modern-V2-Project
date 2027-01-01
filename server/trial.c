@@ -33,6 +33,13 @@ static struct { int x,y; } slot[TR_SLOTS];
 static struct { int x,y,kind; char name[32]; } design[TR_DESIGNS];
 static int slots=0,designs=0;
 
+enum { TR_COMMON=0, TR_SECOND, TR_GUARD, TR_BOSSROLE, TR_ROLES };
+#define TR_THEMES	16
+#define TR_MOBGROUP	41		// the monsters' group (data[CHD_GROUP]), see also SLOW_UNDEAD_GROUP
+static const char *role_name[TR_ROLES]={"common","second","guard","boss"};
+static struct { char name[16]; int t[TR_ROLES]; } theme[TR_THEMES];
+static int themes=0;
+
 static const int DX4[4]={1,0,-1,0},DY4[4]={0,1,0,-1};
 
 /* a random number of its own, so that a seed always gives the same trial */
@@ -49,7 +56,7 @@ int trial_load(void)
 	FILE *fp;
 	int x,y,k;
 
-	slots=designs=0;
+	slots=designs=themes=0; memset(theme,0,sizeof(theme));
 	if (!(fp=fopen(TR_FILE,"r"))) return 0;
 	while (fgets(buf,sizeof(buf),fp)) {
 		name[0]=0;
@@ -61,6 +68,12 @@ int trial_load(void)
 			if (k==TK_KINDS || designs>=TR_DESIGNS || x<2 || y<2 || x+TR_S>MAPX-2 || y+TR_S>MAPY-2) { xlog("trial.dat: bad design %d,%d %s",x,y,kind); continue; }
 			design[designs].x=x; design[designs].y=y; design[designs].kind=k;
 			strcpy(design[designs++].name,name);
+		} else if (sscanf(buf,"monster %15s %15s %d",name,kind,&x)==3) {
+			for (k=0; k<TR_ROLES && strcmp(kind,role_name[k]); k++) ;
+			for (y=0; y<themes && strcmp(theme[y].name,name); y++) ;
+			if (k==TR_ROLES || y==TR_THEMES || x<1 || x>=MAXTCHARS || !ch_temp[x].used) { xlog("trial.dat: bad monster %s %s %d",name,kind,x); continue; }
+			if (y==themes) strcpy(theme[themes++].name,name);
+			theme[y].t[k]=x;
 		}
 	}
 	fclose(fp);
@@ -73,7 +86,8 @@ struct plan {
 	int kind[TR_CELLS];
 	int link[TR_CELLS];		// bit d: an opening to the neighbour in direction d
 	int design[TR_CELLS],turn[TR_CELLS];
-	int cell[TR_CELLS];		// the route in order, then the wrong turns
+	int cell[TR_CELLS];		// the route in order, then the wrong turns, then the boss room's second half
+	int all;			// how many that are
 };
 
 static int neighbour(int c,int d)
@@ -93,7 +107,7 @@ static void plan_link(struct plan *p,int a,int d)
 
 static int plan_try(struct plan *p)
 {
-	int want=9+tr_rand(4),ends=3+tr_rand(2),c,d,n,k,t,opt[4];
+	int want=9+tr_rand(4),ends=3+tr_rand(2),c,d,n,k,t,opt[4],half;
 
 	memset(p,0,sizeof(*p));
 	c=tr_rand(TR_N)*TR_N;					// the start is on one side of the grid ...
@@ -106,12 +120,16 @@ static int plan_try(struct plan *p)
 		p->cell[p->n++]=c;
 	}
 	if (c%TR_N<2) return 0;					// ... and the boss isn't right beside it
+	for (d=k=0; d<4; d++) if ((n=neighbour(c,d))>=0 && !p->kind[n]) opt[k++]=d;
+	if (!k) return 0;					// the boss room is two cells big
+	d=opt[tr_rand(k)]; plan_link(p,c,d); half=neighbour(c,d); p->kind[half]=TK_BOSS;
 	for (t=0; t<100 && p->ends<ends; t++) {
 		c=p->cell[1+tr_rand(p->n-2)]; d=tr_rand(4);
 		if ((n=neighbour(c,d))<0 || p->kind[n]) continue;
 		plan_link(p,c,d); p->kind[n]=p->ends ? TK_END : TK_VAULT;
 		p->cell[p->n+p->ends++]=n;
 	}
+	p->cell[p->all=p->n+p->ends]=half; p->all++;
 	return p->ends>=3;
 }
 
@@ -120,7 +138,7 @@ static int plan_rooms(struct plan *p)
 	int i,k,c,n,best,used[TR_DESIGNS],opt[TR_DESIGNS];
 
 	memset(used,0,sizeof(used));
-	for (i=0; i<p->n+p->ends; i++) {			// of the designs of that kind one of the least used so far
+	for (i=0; i<p->all; i++) {			// of the designs of that kind one of the least used so far
 		c=p->cell[i];
 		for (n=0,best=999; n<designs; n++) if (design[n].kind==p->kind[c] && used[n]<best) best=used[n];
 		for (n=k=0; n<designs; n++) if (design[n].kind==p->kind[c] && used[n]==best) opt[k++]=n;
@@ -142,6 +160,7 @@ static int walkable(int m)
 static int from[TR_W*TR_W];		// the workshop tile each tile is copied from; 0: empty space
 static char solid[TR_W*TR_W];		// rock
 static int first_tile;			// where the players arrive
+static struct plan tp;			// the plan of the trial built last
 
 /* where tile x,y of a room turned by t (bit 0: mirrored, bits 1-2: quarter turns) stands in its design */
 static int turned(int x,int y,int t)
@@ -155,6 +174,12 @@ static int turned(int x,int y,int t)
 static void lay_room(struct plan *p,int c)
 {
 	int x,y,d,i,j,a,o=(c%TR_N)*TR_S+(c/TR_N)*TR_S*TR_W,base=design[p->design[c]].x+design[p->design[c]].y*MAPX,rock=base;
+
+	if (p->kind[c]==TK_BOSS) {				// turned so that its wide side is where the other half is
+		for (d=0; d<4; d++) if ((p->link[c]&(1<<d)) && p->kind[neighbour(c,d)]==TK_BOSS) break;
+		for (j=0; j<8; j++,p->turn[c]=(p->turn[c]+1)%8)
+			if (d<4 && !BLOCKED(base+turned(DX4[d] ? (DX4[d]>0 ? TR_S-1 : 0) : TR_MID-4,DY4[d] ? (DY4[d]>0 ? TR_S-1 : 0) : TR_MID-4,p->turn[c]))) break;
+	}
 
 	for (y=0; y<TR_S; y++) for (x=0; x<TR_S; x++) {
 		i=o+x+y*TR_W;
@@ -215,18 +240,17 @@ static int middle(int c)	// the walkable tile nearest to the middle of room c
 /* builds trial number seed in slot s; out (if given) gets a report. 1: built, 0: couldn't */
 int trial_build(int s,int seed,void (*out)(char *format,...))
 {
-	struct plan p;
 	int i,c,x,y,m,in,t,a,b,near,fl=0,got,steps,dx,dy;
 
 	if (!designs) trial_load();
 	if (s<0 || s>=slots || !designs) return 0;
 	for (y=slot[s].y; y<slot[s].y+TR_W; y++) for (x=slot[s].x; x<slot[s].x+TR_W; x++) if (map[x+y*MAPX].ch || map[x+y*MAPX].to_ch) return 0;	// not empty yet
 	tr_seed=(unsigned int)seed*2654435761u+1;
-	for (t=0; t<2000; t++) if (plan_try(&p)) break;
-	if (t==2000 || !plan_rooms(&p)) return 0;
+	for (t=0; t<2000; t++) if (plan_try(&tp)) break;
+	if (t==2000 || !plan_rooms(&tp)) return 0;
 
 	memset(from,0,sizeof(from)); memset(solid,1,sizeof(solid));
-	for (i=0; i<p.n+p.ends; i++) lay_room(&p,p.cell[i]);
+	for (i=0; i<tp.all; i++) lay_room(&tp,tp.cell[i]);
 	for (i=0; i<TR_W*TR_W; i++) {				// rock nobody can see from a floor is empty space
 		if (!solid[i]) { fl+=walkable(from[i]); continue; }
 		for (near=0,dy=-1; dy<=1; dy++) for (dx=-1; dx<=1; dx++) {
@@ -235,7 +259,7 @@ int trial_build(int s,int seed,void (*out)(char *format,...))
 		}
 		if (!near) from[i]=0;
 	}
-	first_tile=a=middle(p.cell[0]); b=middle(p.cell[p.n-1]);
+	first_tile=a=middle(tp.cell[0]); b=middle(tp.cell[tp.n-1]);
 	if (a<0 || b<0) return 0;
 	got=walk(a,b,&steps);
 	if (steps<0) { xlog("trial %d: no way to the boss",seed); return 0; }
@@ -254,11 +278,113 @@ int trial_build(int s,int seed,void (*out)(char *format,...))
 		if (!god_drop_item(c,slot[s].x+i%TR_W,slot[s].y+i/TR_W)) it[c].used=USE_EMPTY;
 	}
 	if (out) {
-		out("trial %d in slot %d: %d rooms to the boss, %d wrong turns, %d floor tiles, %d of them reachable, %d steps to the boss, start %d,%d, boss %d,%d, vault %d,%d\n",seed,s,p.n,p.ends,fl,got,steps,
-			slot[s].x+a%TR_W,slot[s].y+a/TR_W,slot[s].x+b%TR_W,slot[s].y+b/TR_W,slot[s].x+middle(p.cell[p.n])%TR_W,slot[s].y+middle(p.cell[p.n])/TR_W);
-		for (i=0; i<p.n+p.ends; i++) out("%s%s%s",i==p.n ? " | wrong turns: " : (i ? " - " : "  "),design[p.design[p.cell[i]]].name,i==p.n+p.ends-1 ? "\n" : "");
+		out("trial %d in slot %d: %d rooms to the boss, %d wrong turns, %d floor tiles, %d of them reachable, %d steps to the boss, start %d,%d, boss %d,%d, vault %d,%d\n",seed,s,tp.n,tp.ends,fl,got,steps,
+			slot[s].x+a%TR_W,slot[s].y+a/TR_W,slot[s].x+b%TR_W,slot[s].y+b/TR_W,slot[s].x+middle(tp.cell[tp.n])%TR_W,slot[s].y+middle(tp.cell[tp.n])/TR_W);
+		for (i=0; i<tp.n+tp.ends; i++) out("%s%s%s",i==tp.n ? " | wrong turns: " : (i ? " - " : "  "),design[tp.design[tp.cell[i]]].name,i==tp.n+tp.ends-1 ? "\n" : "");
 	}
 	return 1;
+}
+
+/* ======================================================================
+ * The monsters
+ *
+ * Each trial has one theme. A monster's template only gives its looks and manners; how strong it is comes from what is normal for monsters of
+ * the leader's soulstone's level (norm[]: the middle of the game's own monsters of each rank, smoothed), times its role. More players: more
+ * hitpoints, nothing else.
+ * ====================================================================== */
+#define TR_HP_PLAYER	60		// percent more hitpoints for each player after the first
+
+static const struct { short hp,av,wv,skill; } norm[24]={
+	{ 30, 1, 3, 8},{ 45, 4, 4, 10},{ 60, 6, 8, 15},{ 80,12,12, 21},{ 95,16,16, 27},{120,18,17, 36},{150,22,18, 48},{185,24,20, 57},
+	{220,26,24, 65},{260,29,28, 74},{310,32,32, 85},{370,36,36,100},{440,38,40,112},{500,40,44,119},{560,41,48,125},{640,42,52,132},
+	{720,44,55,138},{780,46,58,141},{840,48,62,146},{890,50,65,152},{930,52,68,158},{960,54,72,166},{980,57,76,176},{999,60,80,190}};
+
+static const struct { short hp,av,wv,skill; } role[TR_ROLES]={{100,100,100,100},{90,95,104,102},{140,104,104,104},{320,106,106,107}};
+
+/* the skill's value without what the attributes add, so that it ends up at total percent of the level's fighting skill */
+static int trial_skill(int level,int a,int total)
+{
+	return max(1,min(250,norm[level].skill*total/100-a*3/5));
+}
+
+static int spawn(int th,int ro,int level,int players,int x,int y)
+{
+	extern void really_update_char(int cn);
+	int cn,n,a,caster=!strcmp(theme[th].name,"order") && (ro==TR_SECOND || ro==TR_BOSSROLE),hp;
+
+	if (!theme[th].t[ro] || !(cn=pop_create_char(theme[th].t[ro],0))) return 0;
+	a=10+level*37/10;
+	for (n=0; n<5; n++) { ch[cn].attrib[n][0]=a; ch[cn].attrib[n][1]=0; }
+	for (n=0; n<50; n++) ch[cn].skill[n][0]=ch[cn].skill[n][1]=0;
+	hp=norm[level].hp*role[ro].hp/100;
+	if (caster) hp=hp*65/100;
+	ch[cn].hp[0]=min(9000,hp*(100+TR_HP_PLAYER*(players-1))/100); ch[cn].hp[1]=0;
+	ch[cn].end[0]=300; ch[cn].mana[0]=caster ? 300+level*70 : 20; ch[cn].end[1]=ch[cn].mana[1]=0;
+	ch[cn].armor_bonus=min(250,norm[level].av*role[ro].av/100*(caster ? 75 : 100)/100);
+	ch[cn].weapon_bonus=min(250,norm[level].wv*role[ro].wv/100*(caster ? 70 : 100)/100);
+	ch[cn].gethit_dam=ch[cn].gethit_bonus=0;
+	ch[cn].skill[SK_HAND][0]=trial_skill(level,a,role[ro].skill*(caster ? 88 : 100)/100);
+	ch[cn].skill[SK_RESIST][0]=trial_skill(level,a,ro>=TR_GUARD ? 90 : 80);
+	ch[cn].skill[SK_PERCEPT][0]=max(1,level*3);
+	ch[cn].skill[SK_REGEN][0]=ch[cn].skill[SK_REST][0]=10;
+	if (caster) {
+		ch[cn].skill[SK_BLAST][0]=ch[cn].skill[SK_CURSE][0]=ch[cn].skill[SK_MSHIELD][0]=ch[cn].skill[SK_BLESS][0]=trial_skill(level,a,70);
+		ch[cn].skill[SK_MEDIT][0]=level*4;
+	} else if (!strcmp(theme[th].name,"dead") && ro!=TR_COMMON) ch[cn].skill[SK_CURSE][0]=trial_skill(level,a,60);
+	if (ro==TR_BOSSROLE && !caster) ch[cn].skill[SK_SURROUND][0]=trial_skill(level,a,80);
+	if (!strcmp(theme[th].name,"guardians")) {		// stone: more armor, less health
+		ch[cn].armor_bonus=min(250,ch[cn].armor_bonus+2+level/5); ch[cn].hp[0]=ch[cn].hp[0]*88/100;
+	}
+	ch[cn].points=0; ch[cn].points_tot=rank_points(level);
+	really_update_char(cn);
+	ch[cn].a_hp=ch[cn].hp[5]*1000; ch[cn].a_end=ch[cn].end[5]*1000; ch[cn].a_mana=ch[cn].mana[5]*1000;
+	if (!god_drop_char(cn,x,y)) { god_destroy_items(cn); ch[cn].used=USE_EMPTY; return 0; }
+	ch[cn].data[29]=x+y*MAPX; ch[cn].data[30]=ch[cn].dir=1+tr_rand(4);	// where it stands and goes back to
+	do_update_char(cn);
+	return cn;
+}
+
+static int free_spot(int s,int c,int *x,int *y,int (*put)[2],int puts,int apart,int alone)	// a random free tile of room c, away from the others
+{
+	int t,i,k,m,o=(c%TR_N)*TR_S+(c/TR_N)*TR_S*TR_W,rx,ry,sees;
+	for (t=0; t<300; t++) {
+		rx=2+tr_rand(TR_S-4); ry=2+tr_rand(TR_S-4); i=o+rx+ry*TR_W;
+		if (!from[i] || solid[i]) continue;
+		*x=slot[s].x+i%TR_W; *y=slot[s].y+i/TR_W; m=*x+*y*MAPX;
+		if (!walkable(m) || map[m].it || map[m].ch || map[m].to_ch) continue;
+		for (k=0; k<puts; k++) if (max(abs(put[k][0]-*x),abs(put[k][1]-*y))<(t<150 ? apart : 2)) break;
+		if (k<puts) continue;
+		if (alone) {				// a player should have one or two on him at a time: not in sight of two others
+			for (k=sees=0; k<puts; k++) if (max(abs(put[k][0]-*x),abs(put[k][1]-*y))<=14 && can_see(0,*x,*y,put[k][0],put[k][1],15)) sees++;
+			if (sees>1) continue;
+		}
+		return 1;
+	}
+	return 0;
+}
+
+/* fills the trial built last (slot s) with monsters; returns the boss, and how many they are in *cnt */
+static int populate_trial(int s,int th,int level,int players,int *cnt)
+{
+	int put[80][2],puts=0,i,j,k,n,c,x,y,kind,ro,boss=0,a,b;
+
+	level=max(1,min(23,level));
+	a=tp.cell[tp.n-1]; b=tp.cell[tp.all-1];			// the boss: where the two halves of his room meet
+	x=slot[s].x+((a%TR_N+b%TR_N)*TR_S+2*TR_MID)/2; y=slot[s].y+((a/TR_N+b/TR_N)*TR_S+2*TR_MID)/2;
+	boss=spawn(th,TR_BOSSROLE,level,players,x,y);
+	if (boss) { put[puts][0]=x; put[puts++][1]=y; }
+	for (j=0; j<2; j++) for (i=1; i<tp.all; i++) {		// the vault and the boss room first
+		c=tp.cell[i]; kind=tp.kind[c];
+		if ((kind==TK_VAULT || kind==TK_BOSS)!=(j==0)) continue;
+		n=kind==TK_HALL ? 1+tr_rand(2) : kind==TK_ROOM ? 2+tr_rand(2) : kind==TK_END ? 1+tr_rand(2) : kind==TK_VAULT ? 3 : 1;
+		for (k=0; k<n && puts<80; k++) {
+			ro=kind==TK_VAULT || kind==TK_BOSS ? TR_GUARD : (k==0 || tr_rand(100)<55) ? TR_COMMON : TR_SECOND;
+			if (!free_spot(s,c,&x,&y,put,puts,4,kind!=TK_VAULT && kind!=TK_BOSS)) continue;
+			if (spawn(th,ro,level,players,x,y)) { put[puts][0]=x; put[puts++][1]=y; }
+		}
+	}
+	*cnt=puts;
+	return boss;
 }
 
 /* ======================================================================
@@ -292,6 +418,7 @@ struct member {
 static struct run {
 	int state,n,until,started,seed;	// until: ticker
 	int sx,sy;			// the shrine
+	int boss,theme,level,mobs;
 	struct member m[TR_TEAM];
 } run[TR_SLOTS];
 
@@ -435,8 +562,13 @@ static void run_begin(int s)
 		return;
 	}
 	c=first_tile; x=slot[s].x+c%TR_W; y=slot[s].y+c/TR_W;
+	if (themes) {
+		r->theme=tr_rand(themes); r->level=r->m[0].level;
+		r->boss=populate_trial(s,r->theme,r->level,n,&r->mobs);
+		if (!r->boss) xlog("ERROR: trial %d has no boss",r->seed);
+	}
 	r->state=TS_RUN; r->started=globs->ticker; r->until=globs->ticker+TICKS*TR_MAXTIME;
-	xlog("Trial %d begins in place %d, %d players",r->seed,s,n);
+	xlog("Trial %d begins in place %d, %d players, level %d, %s, %d monsters",r->seed,s,n,r->level,themes ? theme[r->theme].name : "empty",r->mobs);
 	for (k=0; k<n; k++) {
 		c=r->m[k].cn;
 		r->m[k].state=TM_IN; r->m[k].away=0;
@@ -574,6 +706,20 @@ static void run_won(int s)				// the boss is dead (the pole and the rewards: ste
 	tell(r,0,1,"You have passed the trial! In %d seconds it ends and you return to the shrine.\n",TR_LEAVE);
 }
 
+/* somebody who isn't a player dies (do_char_killed): was it a trial's boss? */
+void trial_kill(int co)
+{
+	int s;
+	for (s=0; s<slots; s++) if (run[s].state==TS_RUN && run[s].boss==co) { run[s].boss=0; run_won(s); return; }
+}
+
+/* the gods don't pull a player out of a trial (do_hurt: the lucky rescue) */
+int trial_inside(int cn)
+{
+	struct member *m;
+	return (ch[cn].flags&CF_PLAYER) && run_of(cn,&m)!=0;
+}
+
 /* once a second (tick) */
 void trial_tick(void)
 {
@@ -624,6 +770,7 @@ void trial_status(void (*out)(char *format,...),char *what,int s)
 		out("  place %d (%d,%d): %s",s,slot[s].x,slot[s].y,st[run[s].state]);
 		if (run[s].state!=TS_FREE) out(", %d s left",(run[s].until-globs->ticker)/TICKS);
 		for (k=0; k<run[s].n; k++) out("; %s (stone %d)%s%s",ch[run[s].m[k].cn].name,run[s].m[k].level,run[s].m[k].state==TM_OUT ? " out" : "",run[s].m[k].state==TM_IN && run[s].m[k].away ? " away" : "");
+		if (run[s].state>=TS_RUN) out("; level %d, %s, %d monsters",run[s].level,themes ? theme[run[s].theme].name : "-",run[s].mobs);
 		out("\n");
 	}
 	for (k=n=0; k<TR_STONEMAX; k++) n+=stone[k].cn!=0;
