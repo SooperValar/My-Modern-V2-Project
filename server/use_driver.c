@@ -2991,6 +2991,7 @@ void use_driver(int cn,int in,int carried)
                                 case 74:        ret=use_upgrade_stone(cn,in); break;
                                 case 75:        ret=talk_chest_open(cn,in); break;	// MyV2 chest (npctalk.c, set up in the MyV2 Editor)
                                 case 76:        ret=use_waypoint(cn,in); break;	// MyV2 waypoint (waypoint.c)
+                                case 79:        ret=use_trial_thing(cn,in); break;	// MyV2: pole, altar and portal in its last hall
                                 case 78:        ret=use_trial_shrine(cn,in); break;	// MyV2: the trial's shrine (trial.c)
                                 case 77:        ret=use_lizard_egg(cn,in); break;	// MyV2 lizard egg in a nest (Lizard Hatcheries)
                                 /* CS, 991127: offering to shrines in Lab 8 */

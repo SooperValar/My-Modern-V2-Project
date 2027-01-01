@@ -507,6 +507,7 @@ void trial_kill(int co);
 int trial_inside(int cn);
 int rank_points(int rank);		// tier.c: the exp a rank begins with
 int use_trial_shrine(int cn,int in);
+int use_trial_thing(int cn,int in);
 void trial_status(void (*out)(char *format,...),char *what,int s);
 int trial_build(int s,int seed,void (*out)(char *format,...));
 int recipe_load(void);

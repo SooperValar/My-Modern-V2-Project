@@ -40,6 +40,10 @@ static const char *role_name[TR_ROLES]={"common","second","guard","boss"};
 static struct { char name[16]; int t[TR_ROLES]; } theme[TR_THEMES];
 static int themes=0;
 
+enum { TT_NONE=0, TT_GREEN, TT_BLUE, TT_PURPLE, TT_ALTAR, TT_PORTAL, TT_KINDS };	// data[0] of the things in the boss hall (driver 79)
+static const char *thing_name[TT_KINDS]={"","green","blue","purple","altar","portal"};
+static int thing[TT_KINDS];
+
 static const int DX4[4]={1,0,-1,0},DY4[4]={0,1,0,-1};
 
 /* a random number of its own, so that a seed always gives the same trial */
@@ -56,7 +60,7 @@ int trial_load(void)
 	FILE *fp;
 	int x,y,k;
 
-	slots=designs=themes=0; memset(theme,0,sizeof(theme));
+	slots=designs=themes=0; memset(theme,0,sizeof(theme)); memset(thing,0,sizeof(thing));
 	if (!(fp=fopen(TR_FILE,"r"))) return 0;
 	while (fgets(buf,sizeof(buf),fp)) {
 		name[0]=0;
@@ -68,6 +72,9 @@ int trial_load(void)
 			if (k==TK_KINDS || designs>=TR_DESIGNS || x<2 || y<2 || x+TR_S>MAPX-2 || y+TR_S>MAPY-2) { xlog("trial.dat: bad design %d,%d %s",x,y,kind); continue; }
 			design[designs].x=x; design[designs].y=y; design[designs].kind=k;
 			strcpy(design[designs++].name,name);
+		} else if (sscanf(buf,"thing %15s %d",kind,&x)==2) {
+			for (k=1; k<TT_KINDS && strcmp(kind,thing_name[k]); k++) ;
+			if (k<TT_KINDS && x>0 && x<MAXTITEM && it_temp[x].used) thing[k]=x; else xlog("trial.dat: bad thing %s %d",kind,x);
 		} else if (sscanf(buf,"monster %15s %15s %d",name,kind,&x)==3) {
 			for (k=0; k<TR_ROLES && strcmp(kind,role_name[k]); k++) ;
 			for (y=0; y<themes && strcmp(theme[y].name,name); y++) ;
@@ -88,6 +95,7 @@ struct plan {
 	int design[TR_CELLS],turn[TR_CELLS];
 	int cell[TR_CELLS];		// the route in order, then the wrong turns, then the boss room's second half
 	int all;			// how many that are
+	int hall;			// monsters in the boss hall, the boss too
 };
 
 static int neighbour(int c,int d)
@@ -372,7 +380,8 @@ static int populate_trial(int s,int th,int level,int players,int *cnt)
 	a=tp.cell[tp.n-1]; b=tp.cell[tp.all-1];			// the boss: where the two halves of his room meet
 	x=slot[s].x+((a%TR_N+b%TR_N)*TR_S+2*TR_MID)/2; y=slot[s].y+((a/TR_N+b/TR_N)*TR_S+2*TR_MID)/2;
 	boss=spawn(th,TR_BOSSROLE,level,players,x,y);
-	if (boss) { put[puts][0]=x; put[puts++][1]=y; }
+	tp.hall=0;
+	if (boss) { put[puts][0]=x; put[puts++][1]=y; tp.hall++; }
 	for (j=0; j<2; j++) for (i=1; i<tp.all; i++) {		// the vault and the boss room first
 		c=tp.cell[i]; kind=tp.kind[c];
 		if ((kind==TK_VAULT || kind==TK_BOSS)!=(j==0)) continue;
@@ -380,7 +389,7 @@ static int populate_trial(int s,int th,int level,int players,int *cnt)
 		for (k=0; k<n && puts<80; k++) {
 			ro=kind==TK_VAULT || kind==TK_BOSS ? TR_GUARD : (k==0 || tr_rand(100)<55) ? TR_COMMON : TR_SECOND;
 			if (!free_spot(s,c,&x,&y,put,puts,4,kind!=TK_VAULT && kind!=TK_BOSS)) continue;
-			if (spawn(th,ro,level,players,x,y)) { put[puts][0]=x; put[puts++][1]=y; }
+			if (spawn(th,ro,level,players,x,y)) { put[puts][0]=x; put[puts++][1]=y; tp.hall+=kind==TK_BOSS; }
 		}
 	}
 	*cnt=puts;
@@ -401,11 +410,19 @@ static int populate_trial(int s,int th,int level,int players,int *cnt)
 #define TR_GATHER	60		// seconds to offer a stone after the leader
 #define TR_AWAY		180		// seconds to come back after losing the connection
 #define TR_MAXTIME	(90*60)		// seconds a trial lasts at most
-#define TR_LEAVE	120		// seconds to look round after the end
+#define TR_LEAVE	600		// seconds for the rewards after the end
+#define TR_DOOR		75		// percent of the monsters outside that have to die before the boss hall opens
+#define TR_DOORSPRITE	36040		// the stone that seals it (4 variants)
 #define TR_LABS		11		// parts of the labyrinth to be solved first
 #define TR_NEAR		15		// how near the shrine everybody has to be when it starts
 #define TR_STONES	".dat/trialstones.dat"
 #define TR_STONEMAX	64
+#define TR_PURPLE	50		// the pole's chances in 1000, and what each star adds (the rest is green)
+#define TR_BLUE		200
+#define TR_PURPLESTAR	15
+#define TR_BLUESTAR	40
+#define TR_EXP		20		// the pole's experience in 1000 of what the level's rank needs, and what each star adds
+#define TR_EXPSTAR	8
 
 enum { TS_FREE=0, TS_GATHER, TS_RUN, TS_WON };
 enum { TM_IN=1, TM_OUT };
@@ -414,11 +431,15 @@ struct member {
 	int cn,date;			// date: the character's creation_date (a slot can be used again)
 	int state,x,y,away;		// away: ticker when he lost the connection, 0 = here
 	int level,exp;			// his soulstone
+	int touched;			// the pole
 };
 static struct run {
 	int state,n,until,started,seed;	// until: ticker
 	int sx,sy;			// the shrine
 	int boss,theme,level,mobs;
+	int outside,dead,need,door[3],open[3];	// monsters outside the boss hall, how many are dead, when it opens; its tiles, and the workshop tiles they come from
+	int pole,stars;			// TT_GREEN ..
+	int hx,hy,hdx,hdy;		// the middle of the boss hall, and which way it is long
 	struct member m[TR_TEAM];
 } run[TR_SLOTS];
 
@@ -460,12 +481,10 @@ static int here(struct member *m)			// online, and still the same character
 	return ch[m->cn].used==USE_ACTIVE && (ch[m->cn].flags&CF_PLAYER) && ch[m->cn].creation_date==m->date && ch[m->cn].x>0;
 }
 
-/* gives the player his stone back, if there is one that no trial holds; it stays written down until he has room for it */
-static void stone_back(int cn)
+/* gives the player his stone back; it stays written down until he has room for it */
+static void stone_return(int cn)
 {
-	int n,in,s,k;
-	for (s=0; s<slots; s++) if (run[s].state!=TS_FREE)
-		for (k=0; k<run[s].n; k++) if (run[s].m[k].cn==cn && run[s].m[k].state==TM_IN) return;
+	int n,in;
 	while ((n=stone_find(cn,ch[cn].creation_date))>=0) {
 		if (!(in=tier_make_soulstone(stone[n].level,stone[n].exp))) return;
 		if (!god_give_char(in,cn)) { it[in].used=USE_EMPTY; return; }
@@ -473,6 +492,15 @@ static void stone_back(int cn)
 		chlog(cn,"Trial: soulstone (level %d) given back",it[in].data[0]);
 		stone[n].cn=0; stones_save();
 	}
+}
+
+/* the same, unless a trial still holds it */
+static void stone_back(int cn)
+{
+	int s,k;
+	for (s=0; s<slots; s++) if (run[s].state!=TS_FREE)
+		for (k=0; k<run[s].n; k++) if (run[s].m[k].cn==cn && run[s].m[k].state==TM_IN) return;
+	stone_return(cn);
 }
 
 static int in_slot(int s,int x,int y)
@@ -531,6 +559,45 @@ static void runs_start(void)				// after a server start: no run is left, whateve
 	for (s=0; s<slots; s++) slot_empty(s);
 }
 
+/* lights and sight round a changed tile */
+static void sight_reset(int x,int y)
+{
+	int n;
+	for (n=1; n<MAXCHARS; n++) see[n].x=see[n].y=0;
+	reset_go(x,y);
+}
+
+/* seals the boss hall of the trial built last, or opens it */
+static void door_close(int s)
+{
+	struct run *r=&run[s];
+	int a=tp.cell[tp.n-1],b=tp.cell[tp.n-2],d,k,i,o=(a%TR_N)*TR_S+(a/TR_N)*TR_S*TR_W,x,y;
+	for (d=0; d<4; d++) if (neighbour(a,d)==b) break;
+	for (k=0; k<3; k++) {
+		i=o+(DX4[d] ? (DX4[d]>0 ? TR_S-1 : 0)+(TR_MID-1+k)*TR_W : TR_MID-1+k+(DY4[d]>0 ? TR_S-1 : 0)*TR_W);
+		x=slot[s].x+i%TR_W; y=slot[s].y+i/TR_W;
+		if (k==0) remove_lights(x,y);
+		r->door[k]=x+y*MAPX; r->open[k]=from[i];
+		map[x+y*MAPX].fsprite=TR_DOORSPRITE+RANDOM(4); map[x+y*MAPX].flags|=MF_MOVEBLOCK|MF_SIGHTBLOCK;
+	}
+	sight_reset(r->door[0]%MAPX,r->door[0]/MAPX); add_lights(r->door[0]%MAPX,r->door[0]/MAPX);
+}
+
+static void door_open(struct run *r)
+{
+	int k,x=r->door[0]%MAPX,y=r->door[0]/MAPX;
+	if (!r->door[0]) return;
+	remove_lights(x,y);
+	for (k=0; k<3; k++) {
+		map[r->door[k]].fsprite=map[r->open[k]].fsprite;
+		map[r->door[k]].flags&=~(MF_MOVEBLOCK|MF_SIGHTBLOCK);
+		fx_add_effect(6,0,r->door[k]%MAPX,r->door[k]/MAPX,0);
+	}
+	sight_reset(x,y); add_lights(x,y);
+	r->door[0]=0;
+	tell(r,0,0,"Stone grinds on stone. Somewhere below, the last hall stands open.\n");
+}
+
 static void run_cancel(int s,char *why)			// before it began: everybody gets the stone back
 {
 	struct member m[TR_TEAM];
@@ -565,7 +632,11 @@ static void run_begin(int s)
 	if (themes) {
 		r->theme=tr_rand(themes); r->level=r->m[0].level;
 		r->boss=populate_trial(s,r->theme,r->level,n,&r->mobs);
+		r->hx=ch[r->boss].x; r->hy=ch[r->boss].y;
+		r->hdx=tp.cell[tp.n-1]/TR_N==tp.cell[tp.all-1]/TR_N; r->hdy=!r->hdx;
 		if (!r->boss) xlog("ERROR: trial %d has no boss",r->seed);
+		r->outside=r->mobs-tp.hall; r->need=(r->outside*TR_DOOR+99)/100;
+		if (r->need>0) door_close(s);
 	}
 	r->state=TS_RUN; r->started=globs->ticker; r->until=globs->ticker+TICKS*TR_MAXTIME;
 	xlog("Trial %d begins in place %d, %d players, level %d, %s, %d monsters",r->seed,s,n,r->level,themes ? theme[r->theme].name : "empty",r->mobs);
@@ -580,6 +651,7 @@ static void run_begin(int s)
 		if (!in_slot(s,ch[c].x,ch[c].y)) {	// no room there: he keeps his stone
 			r->m[k].state=TM_OUT; do_char_log(c,0,"The shrine throws you back.\n"); stone_back(c);
 		}
+		if (r->door[0]) do_char_log(c,1,"The last hall is sealed until %d of the %d who guard the way are dead.\n",r->need,r->outside);
 		chlog(c,"Enters trial %d (place %d) with a level %d soulstone",r->seed,s,r->m[k].level);
 	}
 }
@@ -697,20 +769,90 @@ void trial_login(int cn)
 	stone_back(cn);
 }
 
-static void run_won(int s)				// the boss is dead (the pole and the rewards: step 4)
+/* something rises in the boss hall, as near as it can to x,y */
+static int rise(int kind,int x,int y)
 {
-	struct run *r=&run[s];
-	int k;
-	r->state=TS_WON; r->until=globs->ticker+TICKS*TR_LEAVE;
-	for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN) stone_gone(&r->m[k]);
-	tell(r,0,1,"You have passed the trial! In %d seconds it ends and you return to the shrine.\n",TR_LEAVE);
+	int d,dx,dy,in,m;
+	if (!thing[kind] || !(in=god_create_item(thing[kind]))) return 0;
+	for (d=0; d<8; d++) for (dy=-d; dy<=d; dy++) for (dx=-d; dx<=d; dx++) {
+		if (max(abs(dx),abs(dy))!=d) continue;
+		m=x+dx+(y+dy)*MAPX;
+		if (!walkable(m) || map[m].it || map[m].ch || map[m].to_ch || !god_drop_item(in,x+dx,y+dy)) continue;
+		fx_add_effect(6,0,x+dx,y+dy,0);
+		return in;
+	}
+	it[in].used=USE_EMPTY;
+	return 0;
 }
 
-/* somebody who isn't a player dies (do_char_killed): was it a trial's boss? */
+/* the boss is dead: nobody is sent away. The pole, the altar and the portal rise; everybody has TR_LEAVE seconds. */
+static void run_won(int s)
+{
+	static const char *color[]={"","green","blue","purple"};
+	struct run *r=&run[s];
+	int k,x=r->hx,y=r->hy,z=RANDOM(1000);
+	r->state=TS_WON; r->until=globs->ticker+TICKS*TR_LEAVE;
+	r->pole=z<TR_PURPLE+r->stars*TR_PURPLESTAR ? TT_PURPLE : z<TR_PURPLE+TR_BLUE+r->stars*(TR_PURPLESTAR+TR_BLUESTAR) ? TT_BLUE : TT_GREEN;
+	if (r->pole==TT_GREEN) for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN) stone_gone(&r->m[k]);	// else they come back: at the pole, or when he has left
+	rise(r->pole,x,y); rise(TT_ALTAR,x+(r->hdx ? 4*r->hdx : 0),y+(r->hdy ? 4*r->hdy : 0)); rise(TT_PORTAL,x-4*r->hdx,y-4*r->hdy);
+	tell(r,0,1,"You have passed the trial! A %s pole rises from the ground, and beside it an altar and a portal. Take your time: it all stands for %d minutes.\n",color[r->pole],TR_LEAVE/60);
+	xlog("Trial %d passed, %s pole",r->seed,color[r->pole]);
+}
+
+/* the experience of the pole: a part of what the rank of the reward's level needs */
+static int pole_exp(struct run *r,struct member *m)
+{
+	int lv=max(1,min(22,min(m->level,r->m[0].level)));
+	return (rank_points(lv+1)-rank_points(lv))/1000*(TR_EXP+r->stars*TR_EXPSTAR);
+}
+
+int use_trial_thing(int cn,int in)
+{
+	struct member *m;
+	struct run *r;
+	int e,n;
+
+	if (!cn || !(ch[cn].flags&CF_PLAYER)) return 0;
+	if (!(r=run_of(cn,&m)) || r->state!=TS_WON) { do_char_log(cn,1,"Nothing happens.\n"); return 0; }
+	switch (it[in].data[0]) {
+		case TT_GREEN: case TT_BLUE: case TT_PURPLE:
+			if (m->touched) { do_char_log(cn,1,"You have touched it already. It gives only once.\n"); return 0; }
+			m->touched=1; e=pole_exp(r,m);
+			do_char_log(cn,0,"The %s grows warm under your hand.\n",it[in].reference);
+			chlog(cn,"Trial %d: touches the pole (%d), %d exp",r->seed,r->pole,e);
+			do_give_exp(cn,e,0,-1);
+			if (r->pole!=TT_GREEN && (n=stone_find(cn,m->date))>=0) {
+				do_char_log(cn,1,"Your soulstone was not taken.\n");
+				stone_return(cn);
+			}
+			return 1;
+		case TT_ALTAR:
+			do_char_log(cn,1,"The altar is silent. (The bonuses are still being built.)\n");
+			return 0;
+		case TT_PORTAL:
+			m->state=TM_OUT;
+			send_off(r,cn);
+			stone_back(cn);
+			return 1;
+	}
+	return 0;
+}
+
+/* somebody who isn't a player dies (do_char_killed): was it a trial's boss, or one of those who guard the way? */
 void trial_kill(int co)
 {
+	struct run *r;
 	int s;
-	for (s=0; s<slots; s++) if (run[s].state==TS_RUN && run[s].boss==co) { run[s].boss=0; run_won(s); return; }
+	for (s=0; s<slots; s++) {
+		r=&run[s];
+		if (r->state!=TS_RUN || ch[co].data[CHD_GROUP]!=TR_MOBGROUP || !in_slot(s,ch[co].x,ch[co].y)) continue;
+		if (r->boss==co) { r->boss=0; run_won(s); return; }
+		if (!r->door[0]) return;
+		r->dead++;
+		if (r->dead>=r->need) door_open(r);
+		else tell(r,0,2,"%d of %d until the last hall opens.\n",r->dead,r->need);
+		return;
+	}
 }
 
 /* the gods don't pull a player out of a trial (do_hurt: the lucky rescue) */
@@ -746,13 +888,16 @@ void trial_tick(void)
 				}
 			} else if (!in_slot(s,ch[cn].x,ch[cn].y)) {
 				m->state=TM_OUT;
+				if (r->state==TS_WON) stone_back(cn);
 				if (r->state==TS_RUN) { stone_gone(m); do_char_log(cn,0,"You have left the trial. There is no way back in, and your soulstone is gone.\n"); tell(r,cn,0,"%s has left the trial.\n",ch[cn].name); }
 				continue;
 			} else { m->away=0; m->x=ch[cn].x; m->y=ch[cn].y; }
 			in++;
 		}
 		if (!in) { run_end(s); continue; }
+		if (r->state==TS_WON && (r->until-globs->ticker)/TICKS==60) tell(r,0,0,"One minute left. Then the trial closes and you return to the shrine.\n");
 		if (globs->ticker>=r->until) {
+			if (r->state==TS_WON) for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN && here(&r->m[k])) { r->m[k].state=TM_OUT; send_off(r,r->m[k].cn); stone_back(r->m[k].cn); }
 			if (r->state==TS_RUN) { tell(r,0,0,"Your time is up. The trial closes.\n"); for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN) stone_gone(&r->m[k]); }
 			run_end(s);
 		}
@@ -770,7 +915,7 @@ void trial_status(void (*out)(char *format,...),char *what,int s)
 		out("  place %d (%d,%d): %s",s,slot[s].x,slot[s].y,st[run[s].state]);
 		if (run[s].state!=TS_FREE) out(", %d s left",(run[s].until-globs->ticker)/TICKS);
 		for (k=0; k<run[s].n; k++) out("; %s (stone %d)%s%s",ch[run[s].m[k].cn].name,run[s].m[k].level,run[s].m[k].state==TM_OUT ? " out" : "",run[s].m[k].state==TM_IN && run[s].m[k].away ? " away" : "");
-		if (run[s].state>=TS_RUN) out("; level %d, %s, %d monsters",run[s].level,themes ? theme[run[s].theme].name : "-",run[s].mobs);
+		if (run[s].state>=TS_RUN) out("; level %d, %s, %d monsters, hall %s (%d of %d dead)",run[s].level,themes ? theme[run[s].theme].name : "-",run[s].mobs,run[s].door[0] ? "sealed" : "open",run[s].dead,run[s].need);
 		out("\n");
 	}
 	for (k=n=0; k<TR_STONEMAX; k++) n+=stone[k].cn!=0;

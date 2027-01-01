@@ -22,10 +22,14 @@ LIST=[ # theme, role, looks and manners of, name, sprite, what one sees
  ('order','guard',2435,'Forsworn Blade',None,'The best fighter of his order, and the first to betray it.'),
  ('order','boss',2440,'Forsworn Abbot',None,'He led his order down here, away from the light. He is not glad about visitors.'),
 ]
+# what they say: when they have killed somebody, when they attack (%s: the player); stone doesn't speak
+SAY={'Pale Wight':('Cold... at last.','Warm blood, %s!'),'Crypt Warden':('The gate holds.','None shall pass, %s.'),'Hollow King':('Kneel among my dead.','You brought me a soul, %s. I will have yours as well.'),
+ 'Forsworn Monk':('Silence again.','You should not have come down, %s.'),'Forsworn Mystic':('Ash and quiet.','Burn, %s!'),'Forsworn Blade':('Too slow.','Show me your guard, %s.'),
+ 'Forsworn Abbot':('Be buried with us.','The light lied to us, %s. It lies to you, too.')}
 for theme,role,src,name,spr,desc in LIST:
     t=A.monster(src,name,None,0,0,items=(),desc=desc,sprite=spr or A.tc(src)['sprite'],group=GROUP,pct=100,place=False)
     f=A.tc(t); d=list(f['data']); d[29]=d[30]=0
-    A.W.apply([{'op':'ctempset','t':t,'fields':{'worn':[0]*20,'item':[0]*40,'citem':0,'gold':0,'data':d,'x':0,'y':0},'respawn':False}],name)
+    A.W.apply([{'op':'ctempset','t':t,'fields':{'worn':[0]*20,'item':[0]*40,'citem':0,'gold':0,'data':d,'x':0,'y':0},'text':list(SAY.get(name,('','')))+['']*8,'respawn':False}],name)
     f=A.tc(t); assert not f['flags']&0x10 and not any(f['worn']) and not any(f['item']),name
     s+='monster %s %s %d\n'%(theme,role,t); print(t,theme,role,name,'sprite',f['sprite'],'flags %x'%f['flags'],'class',f['class'])
 open(p,'w').write(s); print(A.W.save())

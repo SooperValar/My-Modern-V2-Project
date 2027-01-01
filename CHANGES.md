@@ -618,7 +618,11 @@ mirrors each, closes the openings that lead nowhere and copies them into one of 
   come from what is normal for monsters of the leader's soulstone's level (`norm[]` in trial.c: the middle of the game's own monsters of each rank) times the role: second kind 90% hitpoints, guard 140%, boss 320%,
   casters 65% of that; 60% more hitpoints for each player after the first (`TR_HP_PLAYER`), nothing else.
 - About 24 of them (18-31): halls 1-2, rooms 2-3, wrong turns 1-2, three guards in the vault, the boss with two guards. Outside the vault and the boss room none stands in sight of more than one other (`free_spot`).
-- The boss's death passes the trial; 2 minutes later everybody is back at the shrine. The gods' lucky rescue doesn't work inside (it would take the player out).
+- **The boss hall is sealed** with pale stone until three quarters of the monsters outside it are dead (`TR_DOOR`); everybody sees the count.
+- **The end:** the boss's death passes the trial. Nobody is sent away: a pole, an altar and a portal home rise in the hall (`make_things.py`, item driver 79) and stand for 10 minutes. The pole is the same for the whole group and
+  gives each player experience once: 2% of what the rank of the reward's level needs, 0.8% more for each star; that level is the lower of his own stone's and the leader's. Green usually; blue (20%) and purple (5%)
+  also give the soulstone back, to those who leave without touching it, too. The altar (one bonus of three) is still being built.
+- The gods' lucky rescue doesn't work inside (it would take the player out).
 - Console: `trials` (what is going on), `trials won <place>` (as if the boss were dead; for tests).
 
 ### Bonus stats (needs client 3.8.0)
