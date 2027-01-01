@@ -166,7 +166,7 @@ static int roll_stat(int cat,int tier,int level,int *sk,int n)
 
 /* the size at an item level: at 20 up to a third of the stat's limit (a quarter for Accuracy, which is worth more, the
  * lengths, Healing Received and Potion Strength), at 5 a bit under half of that; the lowest roll is three quarters of the highest */
-static int stat_size(int s,int level)
+int stat_size(int s,int level)
 {
 	int d=(s==ST_ACCURACY || s==ST_SPELLLEN || s==ST_HEALING || s==ST_POTPOWER || s==ST_POTLEN) ? 4 : 3,v=stat_max[s]*(20+3*level),hi,lo;
 

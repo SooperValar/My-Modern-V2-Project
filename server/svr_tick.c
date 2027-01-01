@@ -1174,6 +1174,11 @@ void plr_cmd_iteminfo(int nr)
 					}
 				}
 			}
+			{	// what came from the altar of a trial
+				char bl[3][60]; int k,cnt=bonus_tip(in,bl);
+				if (cnt) tip_sep();
+				for (k=0; k<cnt; k++) tip_line(nr,where,slot,&line,k || it[in].driver==80 ? 2 : 1,"%s",bl[k]);
+			}
 			if (IT_TIER(in) && IT_TEFFECT(in)) {	// the Epic effect: its name in purple, then what it does
 				char el[4][60]; int k,cnt=tier_tip_effect(in,el);
 				if (cnt) tip_sep();
@@ -1838,6 +1843,7 @@ void plr_login(int nr)
 
         do_announce(cn, 0, "%s entered the game.\n", ch[cn].name);
         trash_sweep(cn);		// items left in the trash window (a crash): back to the backpack
+	altar_forget(cn);
 	trial_login(cn);
 }
 

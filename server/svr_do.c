@@ -3024,6 +3024,7 @@ void do_command(int cn, char *ptr)
                 if (prefix(cmd,"addban") && f_gi)       { god_add_ban(cn,dbatoi(arg[1])); return; };
                 if (prefix(cmd,"armor"))                { do_info_armor(cn); return; };
                 if (prefix(cmd,"areas") && f_p)         { do_areas(cn); return; };
+                if (!strcmp(cmd,"altar") && f_p)        { do_altar(cn,arg[1],arg[2],arg[3]); return; };
                 if (prefix(cmd,"axe"))                  { do_info_axe(cn); return; };
                 break;
         case 'b':

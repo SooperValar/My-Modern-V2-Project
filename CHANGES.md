@@ -621,7 +621,15 @@ mirrors each, closes the openings that lead nowhere and copies them into one of 
 - **The boss hall is sealed** with pale stone until three quarters of the monsters outside it are dead (`TR_DOOR`); everybody sees the count.
 - **The end:** the boss's death passes the trial. Nobody is sent away: a pole, an altar and a portal home rise in the hall (`make_things.py`, item driver 79) and stand for 10 minutes. The pole is the same for the whole group and
   gives each player experience once: 2% of what the rank of the reward's level needs, 0.8% more for each star; that level is the lower of his own stone's and the leader's. Green usually; blue (20%) and purple (5%)
-  also give the soulstone back, to those who leave without touching it, too. The altar (one bonus of three) is still being built.
+  also give the soulstone back, to those who leave without touching it, too. The altar: below.
+- **The Altar of Souls** (`server/altar.c`): who passes gets three different bonuses offered and chooses one. It goes on the item in the hand or becomes a rune. The offers are written down when the boss dies (`.dat/trialbonus.dat`);
+  the shrine keeps an unchosen one and hands it out as a rune, and takes no new soulstone before. Size: what magic gear of the level rolls times 37.5% without stars, 75% with five; a quarter more with the purple pole.
+  - On everything worn except helmets and body armor (they have the soulstones); Block Chance and Block Amount only on shields. **Two bonuses an item at most.** The first always works, the second in 50%, replacing one in
+    75% of the tries, each 5% more a star. A failure costs the new bonus only. The same kind again only replaces its own. The item then needs the rank of its highest bonus; the tooltip shows the bonuses.
+  - Items remember them in data[6] and data[7]; resetting a template (editor) keeps them.
+  - **Runes** (item driver 80, pictures 44569-44572: fighting, defense, magic, healing) can be traded and work only at the altar at the end of a trial.
+  - The window is the client's, from version 3.3.0 of the protocol on (`SV_ALTAR`, `SV_FORGETMAP`: the minimap forgets the place's last trial); it answers with `#altar <number> item|rune [bonus to replace]`. Older clients get text and type that.
+- **Chests:** always one in the vault (Rare or Epic armor 65%, else a soulstone of the trial's level or one below), one in every fourth other wrong turn (Magic or Rare armor, or a soulstone one or two levels below). Each player opens each once, for himself.
 - The gods' lucky rescue doesn't work inside (it would take the player out).
 - Console: `trials` (what is going on), `trials won <place>` (as if the boss were dead; for tests).
 

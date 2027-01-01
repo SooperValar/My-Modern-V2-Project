@@ -35,13 +35,14 @@ static int slots=0,designs=0;
 
 enum { TR_COMMON=0, TR_SECOND, TR_GUARD, TR_BOSSROLE, TR_ROLES };
 #define TR_THEMES	16
+#define TR_CHEST	25		// percent: a chest in a wrong turn (the vault always has one)
 #define TR_MOBGROUP	41		// the monsters' group (data[CHD_GROUP]), see also SLOW_UNDEAD_GROUP
 static const char *role_name[TR_ROLES]={"common","second","guard","boss"};
 static struct { char name[16]; int t[TR_ROLES]; } theme[TR_THEMES];
 static int themes=0;
 
-enum { TT_NONE=0, TT_GREEN, TT_BLUE, TT_PURPLE, TT_ALTAR, TT_PORTAL, TT_KINDS };	// data[0] of the things in the boss hall (driver 79)
-static const char *thing_name[TT_KINDS]={"","green","blue","purple","altar","portal"};
+enum { TT_NONE=0, TT_GREEN, TT_BLUE, TT_PURPLE, TT_ALTAR, TT_PORTAL, TT_CHEST, TT_RUNE, TT_KINDS };	// data[0] of the things in the boss hall (driver 79)
+static const char *thing_name[TT_KINDS]={"","green","blue","purple","altar","portal","chest","rune"};
 static int thing[TT_KINDS];
 
 static const int DX4[4]={1,0,-1,0},DY4[4]={0,1,0,-1};
@@ -392,6 +393,13 @@ static int populate_trial(int s,int th,int level,int players,int *cnt)
 			if (spawn(th,ro,level,players,x,y)) { put[puts][0]=x; put[puts++][1]=y; tp.hall+=kind==TK_BOSS; }
 		}
 	}
+	for (i=1,n=0; i<tp.all; i++) {					// the chests: always in the vault, sometimes at the end of another wrong turn
+		c=tp.cell[i]; kind=tp.kind[c];
+		if (kind!=TK_VAULT && (kind!=TK_END || tr_rand(100)>=TR_CHEST)) continue;
+		if (!thing[TT_CHEST] || !free_spot(s,c,&x,&y,put,puts,2,0) || !(k=god_create_item(thing[TT_CHEST]))) continue;
+		it[k].data[1]=kind==TK_VAULT; it[k].data[2]=n++;
+		if (!god_drop_item(k,x,y)) it[k].used=USE_EMPTY;
+	}
 	*cnt=puts;
 	return boss;
 }
@@ -431,7 +439,7 @@ struct member {
 	int cn,date;			// date: the character's creation_date (a slot can be used again)
 	int state,x,y,away;		// away: ticker when he lost the connection, 0 = here
 	int level,exp;			// his soulstone
-	int touched;			// the pole
+	int touched,opened;		// the pole; the chests (bits)
 };
 static struct run {
 	int state,n,until,started,seed;	// until: ticker
@@ -531,7 +539,7 @@ static void slot_empty(int s)
 	for (cn=1; cn<MAXCHARS; cn++) {
 		if (ch[cn].used==USE_EMPTY || !in_slot(s,ch[cn].x,ch[cn].y)) continue;
 		if ((ch[cn].flags&(CF_PLAYER|CF_USURP)) && !(ch[cn].flags&CF_BODY)) { if (ch[cn].used==USE_ACTIVE) send_off(&run[s],cn); continue; }
-		plr_map_remove(cn); remove_enemy(cn);
+		plr_map_remove(cn); remove_enemy(cn); fx_forget_body(cn);
 		god_destroy_items(cn);
 		ch[cn].used=USE_EMPTY;
 	}
@@ -608,6 +616,16 @@ static void run_cancel(int s,char *why)			// before it began: everybody gets the
 	for (k=0; k<n; k++) if (here(&m[k])) stone_back(m[k].cn);
 }
 
+/* his client forgets what it has seen in this place: the last trial's rooms */
+static void forget_map(int cn,int s)
+{
+	unsigned char b[9];
+	int nr=ch[cn].player;
+	if (nr<1 || nr>=MAXPLAYER || player[nr].usnr!=cn || player[nr].version<ALTAR_CLIENT) return;
+	b[0]=SV_FORGETMAP; *(unsigned short*)(b+1)=slot[s].x-1; *(unsigned short*)(b+3)=slot[s].y-1; *(unsigned short*)(b+5)=TR_W+2; *(unsigned short*)(b+7)=TR_W+2;
+	xsend(nr,b,9);
+}
+
 static void run_begin(int s)
 {
 	struct run *r=&run[s];
@@ -643,6 +661,7 @@ static void run_begin(int s)
 	for (k=0; k<n; k++) {
 		c=r->m[k].cn;
 		r->m[k].state=TM_IN; r->m[k].away=0;
+		forget_map(c,s);
 		fx_add_effect(6,0,ch[c].x,ch[c].y,0);
 		god_transfer_char(c,x,y);
 		fx_add_effect(6,0,ch[c].x,ch[c].y,0);
@@ -675,6 +694,7 @@ int use_trial_shrine(int cn,int in)
 	if (!cn || !(ch[cn].flags&CF_PLAYER)) return 0;
 	if (!runs_ready) runs_start();
 	stone_back(cn);
+	if (altar_show(cn,2,it[in].x,it[in].y,0)) { do_char_log(cn,1,"The shrine has kept your choice from your last trial. Take it first.\n"); return 1; }
 	in2=ch[cn].citem;
 
 	for (s=0; s<slots; s++) for (k=0; k<run[s].n; k++) if (run[s].m[k].cn==cn && run[s].m[k].date==ch[cn].creation_date && run[s].state==TS_GATHER) {
@@ -794,6 +814,7 @@ static void run_won(int s)
 	r->state=TS_WON; r->until=globs->ticker+TICKS*TR_LEAVE;
 	r->pole=z<TR_PURPLE+r->stars*TR_PURPLESTAR ? TT_PURPLE : z<TR_PURPLE+TR_BLUE+r->stars*(TR_PURPLESTAR+TR_BLUESTAR) ? TT_BLUE : TT_GREEN;
 	if (r->pole==TT_GREEN) for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN) stone_gone(&r->m[k]);	// else they come back: at the pole, or when he has left
+	for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN) bonus_offer(r->m[k].cn,min(r->m[k].level,r->m[0].level),r->stars,r->pole==TT_PURPLE,-1);
 	rise(r->pole,x,y); rise(TT_ALTAR,x+(r->hdx ? 4*r->hdx : 0),y+(r->hdy ? 4*r->hdy : 0)); rise(TT_PORTAL,x-4*r->hdx,y-4*r->hdy);
 	tell(r,0,1,"You have passed the trial! A %s pole rises from the ground, and beside it an altar and a portal. Take your time: it all stands for %d minutes.\n",color[r->pole],TR_LEAVE/60);
 	xlog("Trial %d passed, %s pole",r->seed,color[r->pole]);
@@ -806,6 +827,30 @@ static int pole_exp(struct run *r,struct member *m)
 	return (rank_points(lv+1)-rank_points(lv))/1000*(TR_EXP+r->stars*TR_EXPSTAR);
 }
 
+int trial_rune_template(void) { if (!designs) trial_load(); return thing[TT_RUNE]; }
+
+/* a chest at the end of a wrong turn (data[1]: the vault's, data[2]: its number): each player finds something of his own in it, once */
+static int open_chest(int cn,int in)
+{
+	struct member *m;
+	struct run *r=run_of(cn,&m);
+	int in2,lv,vault=it[in].data[1];
+	char *name;
+
+	if (!r) { do_char_log(cn,1,"It is locked.\n"); return 0; }
+	if (m->opened&(1<<it[in].data[2])) { do_char_log(cn,1,"You have taken what was in it for you.\n"); return 0; }
+	lv=max(1,min(20,min(m->level,r->m[0].level)));
+	if (vault) in2=RANDOM(100)<65 ? tier_chest_reward((1<<TIER_RARE)|(1<<TIER_EPIC),0,0,max(1,lv-1),lv) : tier_make_soulstone(max(1,lv-RANDOM(2)),0);
+	else in2=RANDOM(2) ? tier_chest_reward((1<<TIER_MAGIC)|(1<<TIER_RARE),0,0,max(1,lv-2),lv) : tier_make_soulstone(max(1,lv-1-RANDOM(2)),0);
+	if (!in2) { xlog("trial: an empty chest"); return 0; }
+	if (!god_give_char(in2,cn)) { it[in2].used=USE_EMPTY; do_char_log(cn,0,"Your backpack is full. Make room first.\n"); return 0; }
+	m->opened|=1<<it[in].data[2];
+	name=IT_TIER(in2) ? tier_name(in2) : it[in2].description;
+	do_char_log(cn,1,"You open the chest and find: %s%s\n",name,IT_TIER(in2) ? "." : "");
+	chlog(cn,"Trial %d: %schest, %s",r->seed,vault ? "vault " : "",name);
+	return 1;
+}
+
 int use_trial_thing(int cn,int in)
 {
 	struct member *m;
@@ -813,6 +858,7 @@ int use_trial_thing(int cn,int in)
 	int e,n;
 
 	if (!cn || !(ch[cn].flags&CF_PLAYER)) return 0;
+	if (it[in].data[0]==TT_CHEST) return open_chest(cn,in);
 	if (!(r=run_of(cn,&m)) || r->state!=TS_WON) { do_char_log(cn,1,"Nothing happens.\n"); return 0; }
 	switch (it[in].data[0]) {
 		case TT_GREEN: case TT_BLUE: case TT_PURPLE:
@@ -827,8 +873,8 @@ int use_trial_thing(int cn,int in)
 			}
 			return 1;
 		case TT_ALTAR:
-			do_char_log(cn,1,"The altar is silent. (The bonuses are still being built.)\n");
-			return 0;
+			if (!altar_show(cn,1,it[in].x,it[in].y,r->stars)) { do_char_log(cn,1,"The altar is silent. You have chosen your bonus, and you carry no rune.\n"); return 0; }
+			return 1;
 		case TT_PORTAL:
 			m->state=TM_OUT;
 			send_off(r,cn);
@@ -870,6 +916,7 @@ void trial_tick(void)
 	int s,k,cn,in;
 
 	if (!runs_ready) runs_start();
+	altar_tick();
 	for (s=0; s<slots; s++) {
 		r=&run[s];
 		if (r->state==TS_FREE) continue;

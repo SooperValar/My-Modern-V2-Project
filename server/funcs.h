@@ -507,7 +507,19 @@ void trial_kill(int co);
 int trial_inside(int cn);
 int rank_points(int rank);		// tier.c: the exp a rank begins with
 int use_trial_shrine(int cn,int in);
+void fx_forget_body(int co);	// svr_effect.c
 int use_trial_thing(int cn,int in);
+// altar.c
+void bonus_offer(int cn,int level,int stars,int purple,int group);
+int bonus_waiting(int cn);
+int bonus_tip(int in,char lines[3][60]);
+int altar_show(int cn,int at,int x,int y,int stars);
+void altar_tick(void);
+void altar_forget(int cn);
+void do_altar(int cn,char *a1,char *a2,char *a3);
+int use_rune(int cn,int in);
+void bonus_again(int in,unsigned int b1,unsigned int b2);
+int stat_size(int s,int level);		// tier.c
 void trial_status(void (*out)(char *format,...),char *what,int s);
 int trial_build(int s,int seed,void (*out)(char *format,...));
 int recipe_load(void);

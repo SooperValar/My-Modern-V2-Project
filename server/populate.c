@@ -866,7 +866,12 @@ void reset_item(int n)
 				tmp.carried=it[in].carried;
 				tmp.temp=n;
 				// do we need to copy more ? !!!
-				it[in]=tmp;
+				if (it[in].driver==80) continue;		// MyV2: a rune keeps its bonus (altar.c)
+				{
+					unsigned int b1=it[in].data[6],b2=it[in].data[7];
+					it[in]=tmp;
+					bonus_again(in,b1,b2);		// ... and an item those from the altar
+				}
 			} else {
 				map[it[in].x+it[in].y*MAPX].it=0;
 				it[in].used=USE_EMPTY;

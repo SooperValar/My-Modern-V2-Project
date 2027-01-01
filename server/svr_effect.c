@@ -352,6 +352,19 @@ void effect_tick(void)
 	globs->effect_cnt=cnt;
 }
 
+/* MyV2: a dead body is taken away before its time (the trial's rooms are cleared). The mist or grave that was still to come for it must go too:
+ * its number may belong to somebody else by then, who would be taken for the body and erased */
+void fx_forget_body(int co)
+{
+	int n,m;
+	for (n=1; n<MAXEFFECT; n++) {
+		if (fx[n].used==USE_EMPTY || (fx[n].type!=3 && fx[n].type!=4) || fx[n].data[2]!=co) continue;
+		m=fx[n].data[0]+fx[n].data[1]*MAPX;
+		if (fx[n].type==3) map[m].flags&=~MF_GFX_DEATH; else map[m].flags&=~(MF_GFX_TOMB|MF_MOVEBLOCK);
+		fx[n].used=USE_EMPTY;
+	}
+}
+
 int fx_add_effect(int type,int duration,int d1,int d2,int d3)
 {
 	int n;
