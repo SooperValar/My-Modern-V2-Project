@@ -499,6 +499,8 @@ void meta_spells(int cn,int *val,unsigned char *show);
 int set_pieces(int cn,int set);
 int set_of_temp(int t);
 int merch_load(void);
+int trial_load(void);		// trial.c
+int trial_build(int s,int seed,void (*out)(char *format,...));
 int recipe_load(void);
 int recipe_try(int cn,int in);
 int use_needs_ok(int cn,int in);

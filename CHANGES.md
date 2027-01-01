@@ -599,6 +599,13 @@ NPCs can now hold real conversations and run quests made in the editor (see [Que
 - **Chests can be turned** between the game's own two looks: lock facing south or west.
 - **Reward lines with no chest are gone** (live Dec 6, 09:40): 15 chest reward blocks in `npctalk.dat` stood on tiles with no chest (8 by the temple at 523-527,497-500, and 558,917/919/921, 560,920, 570,786, 579,812, 588,758) and did nothing; removed with `tools/world/stale_chests.c` (lists them; `--write` drops them). The 7 real chests' rewards are unchanged.
 
+### The trial (being built, not in the game yet)
+
+A place put together anew each time (`server/trial.c`): a 5 x 5 grid of rooms, a random route of 9-12 rooms from the start to the boss and 3-4 wrong turns, one of them the vault. The rooms are
+hand-made designs of 15 x 15 tiles with an opening in the middle of each side; they stand in a closed-off workshop on the map (905-1012, 458-508) and can be drawn in the editor. The server turns or
+mirrors each, closes the openings that lead nowhere and copies them into one of three places (650, 735 and 820,458; 75 x 75 each). Designs and places: `.dat/trial.dat`
+(`design <x> <y> <kind> <name>`, kinds start, hall, room, end, vault, boss; `slot <x> <y>`), made by `tools/world/trial/build_rooms.py`. Console: `trialbuild <slot> <seed>`; a seed always gives the same trial.
+
 ### Bonus stats (needs client 3.8.0)
 
 New stats in percent that come from gear and spells: Accuracy, Crit Chance, Crit Damage, Dodge, Parry, Block Chance, Block Amount, Spell Crit, Spell Power, Spell Length,

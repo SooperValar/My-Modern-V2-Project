@@ -298,6 +298,10 @@ static void con_cmd(char *line)
 		talk_set_echo(NULL);
 		return;
 	}
+	if (!strcmp(w[0],"trialbuild")) {	// trialbuild <slot> <seed>: put a trial together there (trial.c)
+		if (!trial_build(atoi(w[1]),atoi(w[2]),out)) out("  Not built (no trial.dat, no such slot, or somebody is in it).\n");
+		return;
+	}
 	if (!strcmp(w[0],"cleartest")) {	// cleartest <player> <NPC template>: as if the player killed that NPC (area clears)
 		if (!(co=con_player(w[1]))) return;
 		if (!clear_test(co,atoi(w[2]))) out("  No NPC of template %d in the world.\n",atoi(w[2]));
@@ -547,6 +551,7 @@ static void con_cmd(char *line)
 		    "  quest <player> [<n> <value>]  show or set a player's quest steps\n"
 		    "  talkreload                    read the NPC dialogue file again\n"
 		    "  zonereload                    read the zones (.dat/zones.dat) again\n"
+		    "  trialbuild <slot> <seed>      put a trial together in that slot (tests)\n"
 		    "  merchreload                   read the merchants (.dat/merchants.dat) again\n"
 		    "  recipereload                  read the recipes (.dat/recipes.dat) again\n"
 		    "  recipetest <player> <used slot> <held slot>  try a recipe with two of his backpack items\n"
