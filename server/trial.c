@@ -1053,7 +1053,8 @@ int trial_death(int cn)
 	m->state=TM_OUT;
 	if (r->state==TS_RUN) stone_gone(m);
 	for (k=0; k<r->n; k++) left+=r->m[k].state==TM_IN;
-	do_char_log(cn,0,"The trial is over for you. You keep all your items, but your soulstone is gone.\n");
+	if (r->state==TS_RUN) do_char_log(cn,0,"The trial is over for you. You keep all your items, but your soulstone is gone.\n");
+	else do_char_log(cn,0,"The trial is over for you, but you had passed it. What you have not taken waits for you at the shrine.\n");
 	if (left) tell(r,cn,0,"%s has fallen. %d of you left.\n",ch[cn].name,left);
 	chlog(cn,"Dies in trial %d",r->seed);
 	return 1;
@@ -1104,7 +1105,7 @@ static void run_won(int s)
 	if (r->pole==TT_GREEN) for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN) stone_gone(&r->m[k]);	// else they come back: at the pole, or when he has left
 	for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN) bonus_offer(r->m[k].cn,min(r->m[k].level,r->m[0].level),r->stars,r->pole==TT_PURPLE);
 	rise(r->pole,x,y); rise(TT_ALTAR,x+(r->hdx ? 4*r->hdx : 0),y+(r->hdy ? 4*r->hdy : 0)); rise(TT_PORTAL,x-4*r->hdx,y-4*r->hdy);
-	tell(r,0,1,"You have passed the trial! A %s pole rises from the ground, and beside it an altar and a portal. Take your time: it all stands for %d minutes.\n",color[r->pole],TR_LEAVE/60);
+	tell(r,0,1,"You have passed the trial! What still stood here falls to dust. A %s pole rises from the ground, and beside it an altar and a portal. Take your time: it all stands for %d minutes.\n",color[r->pole],TR_LEAVE/60);
 	xlog("Trial %d passed, %s pole",r->seed,color[r->pole]);
 }
 
@@ -1197,6 +1198,17 @@ int trial_inside(int cn)
 	return (ch[cn].flags&CF_PLAYER) && run_of(cn,&m)!=0;
 }
 
+/* the boss's servants fall with him (a second later, outside the fight's own code): nobody is attacked while he chooses his reward */
+static void servants_fall(int s)
+{
+	int k;
+	for (k=1; k<MAXCHARS; k++) {
+		if (ch[k].used!=USE_ACTIVE || (ch[k].flags&(CF_PLAYER|CF_USURP|CF_BODY)) || ch[k].data[CHD_GROUP]!=TR_MOBGROUP || !in_slot(s,ch[k].x,ch[k].y)) continue;
+		fx_add_effect(6,0,ch[k].x,ch[k].y,0);
+		plr_map_remove(k); remove_enemy(k); god_destroy_items(k); ch[k].used=USE_EMPTY;
+	}
+}
+
 /* once a second (tick) */
 void trial_tick(void)
 {
@@ -1215,6 +1227,7 @@ void trial_tick(void)
 			else for (k=0; k<r->n; k++) if (r->m[k].seen && here(&r->m[k])) window_foot(r,k);
 			continue;
 		}
+		if (r->state==TS_WON) servants_fall(s);
 		for (k=in=0; k<r->n; k++) {
 			m=&r->m[k]; cn=m->cn;
 			if (m->state!=TM_IN) continue;

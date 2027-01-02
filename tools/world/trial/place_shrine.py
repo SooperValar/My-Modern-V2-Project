@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The trial's shrine (driver 78): MAPEDIT=<mapedit.py> place_shrine.py <.dat folder> x y   on a stopped game's world. The place in Aston is still open (Dec 31)."""
+"""The trial's shrine (driver 78): MAPEDIT=<mapedit.py> place_shrine.py <.dat folder> x y   on a stopped game's world. In the Temple of Trials: 471 424."""
 import sys,os
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[os.path.join(HERE,'..')]
 from arealib import *

@@ -624,7 +624,7 @@ mirrors each, closes the openings that lead nowhere and copies them into one of 
   casters 65% of that; 60% more hitpoints for each player after the first (`TR_HP_PLAYER`), nothing else.
 - About 24 of them (18-31): halls 1-2, rooms 2-3, wrong turns 1-2, three guards in the vault, the boss with two guards. Outside the vault and the boss room none stands in sight of more than one other (`free_spot`).
 - **The boss hall is sealed** with pale stone until three quarters of the monsters outside it are dead (`TR_DOOR`); everybody sees the count.
-- **The end:** the boss's death passes the trial. Nobody is sent away: a pole, an altar and a portal home rise in the hall (`make_things.py`, item driver 79) and stand for 10 minutes. The pole is the same for the whole group and
+- **The end:** the boss's death passes the trial. The monsters that still stand fall with him (`servants_fall`). Who dies after that keeps what he has earned; it waits at the shrine. Nobody is sent away: a pole, an altar and a portal home rise in the hall (`make_things.py`, item driver 79) and stand for 10 minutes. The pole is the same for the whole group and
   gives each player experience once: 2% of what the rank of the reward's level needs, 0.8% more for each star; that level is the lower of his own stone's and the leader's. Green usually; blue (20%) and purple (5%)
   also give the soulstone back, to those who leave without touching it, too. The altar: below.
 - **Challenges**, one star each, picked by the leader at the shrine (`#trial <number>`): 1 stronger monsters (30% more hitpoints, 12% weapon, 8% armor, 5% skill), 2 more monsters (35 instead of 24 on average, and up to three can see
