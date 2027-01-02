@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Wall banners, 32 x 64: cloth on a rod, hanging on the inner side of a wall. build.py <GFX folder>
-Each look has four numbers: +0 on the wall towards smaller x (up left), +2 on the wall towards larger y (up right), +1 / +3 the same for "hide walls".
+Each look has four numbers: +0 on the wall towards smaller x (up left), +2 on the wall towards larger y (up right), +1 / +3 empty: with "hide walls" it goes with its wall.
 A new look: one more line in LOOKS (first number, cloth, edge, symbol's color, symbol)."""
 import os,random,sys
 from PIL import Image
@@ -20,5 +20,5 @@ def banner(cloth,edge,mark,symbol):
     for x in range(1,16): y=int(56-x/2-43); p[x,y]=(120,86,48,255); p[x,y+1]=(70,48,26,255)
     return im
 for n,c,e,m,s in LOOKS:
-    b=banner(c,e,m,s)
-    for k,i in enumerate((b,b,b.transpose(Image.FLIP_LEFT_RIGHT),b.transpose(Image.FLIP_LEFT_RIGHT))): i.save(os.path.join(sys.argv[1],'%05d.png'%(n+k)))
+    b=banner(c,e,m,s); none=Image.new('RGBA',(32,64),(0,0,0,0))
+    for k,i in enumerate((b,none,b.transpose(Image.FLIP_LEFT_RIGHT),none)): i.save(os.path.join(sys.argv[1],'%05d.png'%(n+k)))

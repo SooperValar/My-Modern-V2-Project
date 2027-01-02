@@ -14,7 +14,7 @@ from arealib import *
 A=Area(sys.argv[1],seed=5); W=A.W
 FLOOR,ROCK=402,124; S=15; X0,Y0,PITCH,COLS=905,458,18,6
 SLOTS=[(650,458),(735,458),(820,458)]
-RUBBLE=[101,1201,1215]; LIGHT=FIREBOWL
+RUBBLE=[36048]; LIGHT=FIREBOWL
 def arm(x,y): return 6<=x<=8 or 6<=y<=8                     # the cross through the middle that reaches all four openings
 def blob(r,ragged=0.0,seed=0):                              # a cave about r tiles round the middle
     R=random.Random(seed); n={(a,b):R.random() for a in range(S) for b in range(S)}

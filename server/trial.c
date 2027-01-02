@@ -369,7 +369,8 @@ static void look_things(int s,int th)
 		}
 		if (n && HAS(LK_NORTH) && !hung(s,x,y-1) && !hung(s,x,y-2) && !hung(s,x-1,y-1) && tr_rand(100)<TR_HANGS) { map[m].fsprite=PICK(LK_NORTH); continue; }
 		if (e && HAS(LK_EAST) && !hung(s,x-1,y) && !hung(s,x-2,y) && !hung(s,x-1,y-1) && tr_rand(100)<TR_HANGS) { map[m].fsprite=PICK(LK_EAST); continue; }
-		if (HAS(LK_FLAT) && tr_rand(100)<TR_LIES && abs(x-hx)+abs(y-hy)>5) map[m].fsprite=PICK(LK_FLAT);
+		if (tr_rand(100)>=TR_LIES || abs(x-hx)+abs(y-hy)<=5) continue;
+		if (HAS(LK_FLAT)) map[m].fsprite=PICK(LK_FLAT);
 	}
 #undef TILE
 }
@@ -396,11 +397,7 @@ int trial_build(int s,int seed,int th,void (*out)(char *format,...))
 			x=i%TR_W+dx; y=i/TR_W+dy;
 			if (x>=0 && y>=0 && x<TR_W && y<TR_W && !solid[x+y*TR_W]) near=1;
 		}
-		if (!near) {				// the middle of a block one can walk round stays rock: else it looks hollow
-			x=i%TR_W; y=i/TR_W;
-			if (x>1 && y>1 && x<TR_W-2 && y<TR_W-2 && !solid[i-2] && !solid[i+2] && !solid[i-2*TR_W] && !solid[i+2*TR_W]) continue;
-			from[i]=0;
-		}
+		if (!near) from[i]=0;
 	}
 	first_tile=a=middle(tp.cell[0]); b=middle(tp.cell[tp.n-1]);
 	if (a<0 || b<0) return 0;
@@ -418,10 +415,7 @@ int trial_build(int s,int seed,int th,void (*out)(char *format,...))
 	reset_go(slot[s].x+TR_W/2,slot[s].y+TR_W/2);
 	for (i=0; i<TR_W*TR_W; i++) if (from[i] && !solid[i] && (in=map[from[i]].it)) {
 		if ((harder&4) && it_temp[it[in].temp].light[0]>0 && RANDOM(100)>=TR_BOWLS) continue;	// darkness: most of the fires are out
-		if (it[in].temp==TR_BONES && HAS(LK_FLOOR)) {	// bones only where they belong, and only to look at
-			if (HAS(LK_BONES)) map[slot[s].x+i%TR_W+(slot[s].y+i/TR_W)*MAPX].fsprite=PICK(LK_BONES);
-			continue;
-		}
+		if (it[in].temp==TR_BONES && HAS(LK_FLOOR) && !HAS(LK_BONES)) continue;	// bones only where they belong
 		if (!(c=god_create_item(it_temp[it[in].temp].light[0]>0 && HAS(LK_LIGHT) ? PICK(LK_LIGHT) : it[in].temp))) continue;
 		it[c].active=it[in].active;
 		if (!god_drop_item(c,slot[s].x+i%TR_W,slot[s].y+i/TR_W)) it[c].used=USE_EMPTY;
