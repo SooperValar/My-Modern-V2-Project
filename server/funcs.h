@@ -525,7 +525,7 @@ int use_rune(int cn,int in);
 void bonus_again(int in,unsigned int b1,unsigned int b2);
 int stat_size(int s,int level);		// tier.c
 void trial_status(void (*out)(char *format,...),char *what,int s);
-int trial_build(int s,int seed,void (*out)(char *format,...));
+int trial_build(int s,int seed,int th,void (*out)(char *format,...));
 int recipe_load(void);
 int recipe_try(int cn,int in);
 int use_needs_ok(int cn,int in);

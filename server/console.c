@@ -299,8 +299,8 @@ static void con_cmd(char *line)
 		return;
 	}
 	if (!strcmp(w[0],"trials")) { trial_status(out,w[1],atoi(w[2])); return; }	// trials [won <place>]: what is going on in the trials (trial.c)
-	if (!strcmp(w[0],"trialbuild")) {	// trialbuild <slot> <seed>: put a trial together there (trial.c)
-		if (!trial_build(atoi(w[1]),atoi(w[2]),out)) out("  Not built (no trial.dat, no such slot, or somebody is in it).\n");
+	if (!strcmp(w[0],"trialbuild")) {	// trialbuild <slot> <seed> [<theme 0-2>]: put a trial together there (trial.c)
+		if (!trial_build(atoi(w[1]),atoi(w[2]),atoi(w[3]),out)) out("  Not built (no trial.dat, no such slot, or somebody is in it).\n");
 		return;
 	}
 	if (!strcmp(w[0],"cleartest")) {	// cleartest <player> <NPC template>: as if the player killed that NPC (area clears)
@@ -553,7 +553,7 @@ static void con_cmd(char *line)
 		    "  talkreload                    read the NPC dialogue file again\n"
 		    "  zonereload                    read the zones (.dat/zones.dat) again\n"
 		    "  trials                        the trials that are going on\n"
-		    "  trialbuild <slot> <seed>      put a trial together in that slot (tests)\n"
+		    "  trialbuild <slot> <seed> [<theme>]  put a trial together in that slot (tests)\n"
 		    "  merchreload                   read the merchants (.dat/merchants.dat) again\n"
 		    "  recipereload                  read the recipes (.dat/recipes.dat) again\n"
 		    "  recipetest <player> <used slot> <held slot>  try a recipe with two of his backpack items\n"

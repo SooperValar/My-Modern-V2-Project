@@ -6,6 +6,7 @@ Room designs, 15 x 15 tiles with an opening in the middle of each side, stand in
 editor. A trial is a 5 x 5 grid of such rooms in one of the "slots": trial_build() draws a random route of 9-12 rooms from the start to the
 boss and 3-4 wrong turns, picks a design for each, turns or mirrors it, closes the openings that lead nowhere and copies it all into the slot.
 Designs and slots: .dat/trial.dat ("slot <x> <y>", "design <x> <y> <kind> <name>"; tools/world/trial/build_rooms.py).
+The designs are a plain cave; each theme dresses it up in its own look ("look <theme> <part> <numbers>", tools/world/trial/make_looks.py).
 
 **************************************************************************/
 
@@ -43,6 +44,18 @@ static const char *role_name[TR_ROLES]={"common","second","guard","boss"};
 static struct { char name[16]; int t[TR_ROLES]; } theme[TR_THEMES];
 static int themes=0;
 
+/* what a theme looks like; only the plain cave of a design is changed, anything else that is drawn there stays as it is */
+enum { LK_FLOOR=0, LK_AISLE, LK_WALL, LK_WEB, LK_WEAVE, LK_PILLAR, LK_RUBBLE, LK_LIGHT, LK_FLAT, LK_NORTH, LK_EAST, LK_CORNER, LK_STAND, LK_RUG, LK_BONES, LK_DOOR, LK_PARTS };
+static const char *look_name[LK_PARTS]={"floor","aisle","wall","web","weave","pillar","rubble","light","flat","north","east","corner","stand","rug","bones","door"};
+#define LK_MAX		12
+static struct { int n[LK_PARTS],v[LK_PARTS][LK_MAX]; } look[TR_THEMES];
+#define TR_FLOOR	402		// the plain cave: its floor, its rock
+#define TR_ROCK		124
+#define TR_BONES	2021		// the template "Pile of Bones"
+#define TR_WEBBED	30		// percent of the walls that have webs, where the theme has any
+#define TR_HANGS	24		// percent of the spots along a wall where something hangs, or stands
+#define TR_LIES		4		// percent of the floor with something lying on it
+
 enum { TT_NONE=0, TT_GREEN, TT_BLUE, TT_PURPLE, TT_ALTAR, TT_PORTAL, TT_CHEST, TT_RUNE, TT_KINDS };	// data[0] of the things in the boss hall (driver 79)
 static const char *thing_name[TT_KINDS]={"","green","blue","purple","altar","portal","chest","rune"};
 static int thing[TT_KINDS];
@@ -63,7 +76,7 @@ int trial_load(void)
 	FILE *fp;
 	int x,y,k;
 
-	slots=designs=themes=0; memset(theme,0,sizeof(theme)); memset(thing,0,sizeof(thing));
+	slots=designs=themes=0; memset(theme,0,sizeof(theme)); memset(thing,0,sizeof(thing)); memset(look,0,sizeof(look));
 	if (!(fp=fopen(TR_FILE,"r"))) return 0;
 	while (fgets(buf,sizeof(buf),fp)) {
 		name[0]=0;
@@ -84,6 +97,14 @@ int trial_load(void)
 			if (k==TR_ROLES || y==TR_THEMES || x<1 || x>=MAXTCHARS || !ch_temp[x].used) { xlog("trial.dat: bad monster %s %s %d",name,kind,x); continue; }
 			if (y==themes) strcpy(theme[themes++].name,name);
 			theme[y].t[k]=x;
+		} else if (sscanf(buf,"look %15s %15s %n",name,kind,&x)==2) {
+			char *c=buf+x;
+			for (k=0; k<LK_PARTS && strcmp(kind,look_name[k]); k++) ;
+			for (y=0; y<themes && strcmp(theme[y].name,name); y++) ;
+			if (k==LK_PARTS || y==TR_THEMES) { xlog("trial.dat: bad look %s %s",name,kind); continue; }
+			if (y==themes) strcpy(theme[themes++].name,name);
+			while (look[y].n[k]<LK_MAX && sscanf(c,"%d%n",&look[y].v[k][look[y].n[k]],&x)==1) { look[y].n[k]++; c+=x; }
+			if (k==LK_RUG && look[y].n[k]<9) { xlog("trial.dat: the rug of %s needs 8 pieces for its edge and one or more for its middle",name); look[y].n[k]=0; }
 		}
 	}
 	fclose(fp);
@@ -248,8 +269,113 @@ static int middle(int c)	// the walkable tile nearest to the middle of room c
 	return best;
 }
 
-/* builds trial number seed in slot s; out (if given) gets a report. 1: built, 0: couldn't */
-int trial_build(int s,int seed,void (*out)(char *format,...))
+/* ---- the looks */
+#define HAS(p)	(look[th].n[p]>0)
+#define PICK(p)	(look[th].v[p][tr_rand(look[th].n[p])])
+#define INSIDE(x,y) ((x)>=0 && (y)>=0 && (x)<TR_W && (y)<TR_W)
+
+static int solid_at(int x,int y) { return !INSIDE(x,y) || !from[x+y*TR_W] || solid[x+y*TR_W]; }
+
+/* before the trial is copied: a small block of rock that stands alone becomes one pillar */
+static void look_pillars(int th)
+{
+	static char seen[TR_W*TR_W];
+	int i,k,n,o,x,y,dx,dy,j,q[8],plain=0;
+
+	if (!HAS(LK_PILLAR)) return;
+	for (i=0; i<TR_W*TR_W && !plain; i++) if (from[i] && !solid[i] && map[from[i]].sprite==TR_FLOOR && !map[from[i]].fsprite && !map[from[i]].it && !(map[from[i]].flags&MF_MOVEBLOCK)) plain=from[i];
+	if (!plain) return;
+	memset(seen,0,sizeof(seen));
+	for (i=0; i<TR_W*TR_W; i++) {
+		if (!solid[i] || seen[i] || !from[i] || map[from[i]].fsprite!=TR_ROCK) continue;
+		q[0]=i; seen[i]=1;
+		for (n=1,k=0; k<n && n<=4; k++) for (dy=-1; dy<=1; dy++) for (dx=-1; dx<=1; dx++) {
+			x=q[k]%TR_W+dx; y=q[k]/TR_W+dy; j=x+y*TR_W;
+			if (!INSIDE(x,y)) n=9;
+			else if (solid[j]) {
+				for (o=0; o<n && q[o]!=j; o++) ;
+				if (o==n) { if (n<5 && !seen[j]) { q[n++]=j; seen[j]=1; } else n=9; }	// seen before: part of a big one
+			}
+			if (n>5) dx=dy=2;
+		}
+		if (n>4) continue;
+		for (k=1; k<n; k++) { from[q[k]]=plain; solid[q[k]]=0; }
+		solid[q[0]]=2;					// 2: a pillar
+	}
+}
+
+/* the floor and walls of tile i, which has just been copied to m */
+static void look_tile(int th,int i,int m)
+{
+	int x=i%TR_W,y=i/TR_W,c=x/TR_S+y/TR_S*TR_N,rx=x%TR_S-TR_MID,ry=y%TR_S-TR_MID,d;
+
+	if (map[m].sprite==TR_FLOOR && HAS(LK_FLOOR)) {
+		map[m].sprite=PICK(LK_FLOOR);
+		if (HAS(LK_AISLE)) {				// the way from opening to opening
+			d=abs(rx)<=1 && abs(ry)<=1 ? -1 : abs(ry)<=1 ? (rx>0 ? 0 : 2) : abs(rx)<=1 ? (ry>0 ? 1 : 3) : 4;
+			if (d<0 || (d<4 && (tp.link[c]&(1<<d)))) map[m].sprite=PICK(LK_AISLE);
+		}
+	}
+	if (map[m].fsprite==TR_ROCK) {
+		if (solid[i]==2) map[m].fsprite=PICK(LK_PILLAR);
+		else if (HAS(LK_WEAVE)) map[m].fsprite=look[th].v[LK_WEAVE][(x+y)%look[th].n[LK_WEAVE]];	// stones that take turns along a wall
+		else if (HAS(LK_WEB) && tr_rand(100)<TR_WEBBED) map[m].fsprite=PICK(LK_WEB);
+		else if (HAS(LK_WALL)) map[m].fsprite=PICK(LK_WALL);
+	} else if (map[m].fsprite && !solid[i] && (map[m].flags&MF_MOVEBLOCK) && HAS(LK_RUBBLE)) map[m].fsprite=PICK(LK_RUBBLE);
+}
+
+/* an empty floor tile, x,y in the trial */
+static int bare(int s,int x,int y)
+{
+	int m=slot[s].x+x+(slot[s].y+y)*MAPX;
+	return !solid_at(x,y) && !map[m].it && !map[m].fsprite && !(map[m].flags&(MF_MOVEBLOCK|MF_SIGHTBLOCK));
+}
+
+static int hung(int s,int x,int y)		// something is on that floor tile already
+{
+	return !solid_at(x,y) && map[slot[s].x+x+(slot[s].y+y)*MAPX].fsprite;
+}
+
+/* when everything stands: the rugs, and what hangs on the walls, stands by them and lies about */
+static void look_things(int s,int th)
+{
+	int i,c,x,y,dx,dy,r,m,ok,hx,hy,a=tp.cell[tp.n-1],b=tp.cell[tp.all-1];
+
+	hx=((a%TR_N+b%TR_N)*TR_S+2*TR_MID)/2; hy=((a/TR_N+b/TR_N)*TR_S+2*TR_MID)/2;	// the middle of the boss hall stays free
+#define TILE(a,b)	map[slot[s].x+(a)+(slot[s].y+(b))*MAPX]
+	if (HAS(LK_RUG)) for (i=0; i<=tp.all; i++) {
+		if (i<tp.all && tp.kind[tp.cell[i]]==TK_BOSS) continue;
+		if (i<tp.all) { c=tp.cell[i]; x=c%TR_N*TR_S+TR_MID; y=c/TR_N*TR_S+TR_MID; if (tp.kind[c]==TK_HALL) continue; }
+		else { x=hx; y=hy; }
+		for (r=3; r>=2; r--) {				// 7 x 7, or 5 x 5
+			for (ok=1,dy=-r; dy<=r; dy++) for (dx=-r; dx<=r; dx++) if (!bare(s,x+dx,y+dy)) ok=0;
+			if (ok) break;
+		}
+		if (r<2) continue;
+		for (dy=-r; dy<=r; dy++) for (dx=-r; dx<=r; dx++) {	// the pieces: nw n ne w e sw s se, then the middle (n: small x, w: small y)
+			int *v=look[th].v[LK_RUG],e=dx==-r ? (dy==-r ? 0 : dy==r ? 2 : 1) : dx==r ? (dy==-r ? 5 : dy==r ? 7 : 6) : dy==-r ? 3 : dy==r ? 4 : 8;
+			TILE(x+dx,y+dy).sprite=v[e<8 ? e : 8+tr_rand(look[th].n[LK_RUG]-8)];
+		}
+	}
+	for (y=1; y<TR_W-1; y++) for (x=1; x<TR_W-1; x++) {
+		int n,e;
+		if (!bare(s,x,y)) continue;
+		m=slot[s].x+x+(slot[s].y+y)*MAPX;
+		n=solid_at(x-1,y) && solid[x-1+y*TR_W]==1; e=solid_at(x,y+1) && solid[x+(y+1)*TR_W]==1;	// the two walls whose inner side can be seen
+		if (n && e) { if (HAS(LK_CORNER) && tr_rand(100)<60) map[m].fsprite=PICK(LK_CORNER); continue; }
+		if (n && HAS(LK_STAND) && tr_rand(100)<TR_HANGS) {	// it blocks: only by a straight wall, with room to walk round it
+			for (ok=1,dy=-1; dy<=1; dy++) { if (solid[x-1+(y+dy)*TR_W]!=1) ok=0; if (!bare(s,x+1,y+dy)) ok=0; }
+			if (ok) { map[m].fsprite=PICK(LK_STAND); map[m].flags|=MF_MOVEBLOCK; continue; }
+		}
+		if (n && HAS(LK_NORTH) && !hung(s,x,y-1) && !hung(s,x,y-2) && !hung(s,x-1,y-1) && tr_rand(100)<TR_HANGS) { map[m].fsprite=PICK(LK_NORTH); continue; }
+		if (e && HAS(LK_EAST) && !hung(s,x-1,y) && !hung(s,x-2,y) && !hung(s,x-1,y-1) && tr_rand(100)<TR_HANGS) { map[m].fsprite=PICK(LK_EAST); continue; }
+		if (HAS(LK_FLAT) && tr_rand(100)<TR_LIES && abs(x-hx)+abs(y-hy)>5) map[m].fsprite=PICK(LK_FLAT);
+	}
+#undef TILE
+}
+
+/* builds trial number seed in slot s in the look of theme th; out (if given) gets a report. 1: built, 0: couldn't */
+int trial_build(int s,int seed,int th,void (*out)(char *format,...))
 {
 	int i,c,x,y,m,in,t,a,b,near,fl=0,got,steps,dx,dy;
 
@@ -262,13 +388,19 @@ int trial_build(int s,int seed,void (*out)(char *format,...))
 
 	memset(from,0,sizeof(from)); memset(solid,1,sizeof(solid));
 	for (i=0; i<tp.all; i++) lay_room(&tp,tp.cell[i]);
+	if (th<0 || th>=themes) th=TR_THEMES-1;			// (has no look)
+	look_pillars(th);
 	for (i=0; i<TR_W*TR_W; i++) {				// rock nobody can see from a floor is empty space
 		if (!solid[i]) { fl+=walkable(from[i]); continue; }
 		for (near=0,dy=-1; dy<=1; dy++) for (dx=-1; dx<=1; dx++) {
 			x=i%TR_W+dx; y=i/TR_W+dy;
 			if (x>=0 && y>=0 && x<TR_W && y<TR_W && !solid[x+y*TR_W]) near=1;
 		}
-		if (!near) from[i]=0;
+		if (!near) {				// the middle of a block one can walk round stays rock: else it looks hollow
+			x=i%TR_W; y=i/TR_W;
+			if (x>1 && y>1 && x<TR_W-2 && y<TR_W-2 && !solid[i-2] && !solid[i+2] && !solid[i-2*TR_W] && !solid[i+2*TR_W]) continue;
+			from[i]=0;
+		}
 	}
 	first_tile=a=middle(tp.cell[0]); b=middle(tp.cell[tp.n-1]);
 	if (a<0 || b<0) return 0;
@@ -280,15 +412,21 @@ int trial_build(int s,int seed,void (*out)(char *format,...))
 		m=slot[s].x+i%TR_W+(slot[s].y+i/TR_W)*MAPX;
 		map[m].sprite=map[from[i]].sprite; map[m].fsprite=map[from[i]].fsprite;
 		map[m].flags=(map[from[i]].flags&0x7fff)|MF_INDOORS|MF_NOLAG;		// no lag scrolls: trial_login brings players back
+		look_tile(th,i,m);
 	}
 	for (i=1; i<MAXCHARS; i++) see[i].x=see[i].y=0;		// forget what could be seen here before
 	reset_go(slot[s].x+TR_W/2,slot[s].y+TR_W/2);
 	for (i=0; i<TR_W*TR_W; i++) if (from[i] && !solid[i] && (in=map[from[i]].it)) {
 		if ((harder&4) && it_temp[it[in].temp].light[0]>0 && RANDOM(100)>=TR_BOWLS) continue;	// darkness: most of the fires are out
-		if (!(c=god_create_item(it[in].temp))) continue;
+		if (it[in].temp==TR_BONES && HAS(LK_FLOOR)) {	// bones only where they belong, and only to look at
+			if (HAS(LK_BONES)) map[slot[s].x+i%TR_W+(slot[s].y+i/TR_W)*MAPX].fsprite=PICK(LK_BONES);
+			continue;
+		}
+		if (!(c=god_create_item(it_temp[it[in].temp].light[0]>0 && HAS(LK_LIGHT) ? PICK(LK_LIGHT) : it[in].temp))) continue;
 		it[c].active=it[in].active;
 		if (!god_drop_item(c,slot[s].x+i%TR_W,slot[s].y+i/TR_W)) it[c].used=USE_EMPTY;
 	}
+	look_things(s,th);
 	if (out) {
 		out("trial %d in slot %d: %d rooms to the boss, %d wrong turns, %d floor tiles, %d of them reachable, %d steps to the boss, start %d,%d, boss %d,%d, vault %d,%d\n",seed,s,tp.n,tp.ends,fl,got,steps,
 			slot[s].x+a%TR_W,slot[s].y+a/TR_W,slot[s].x+b%TR_W,slot[s].y+b/TR_W,slot[s].x+middle(tp.cell[tp.n])%TR_W,slot[s].y+middle(tp.cell[tp.n])/TR_W);
@@ -617,7 +755,7 @@ static void door_close(int s)
 		x=slot[s].x+i%TR_W; y=slot[s].y+i/TR_W;
 		if (k==0) remove_lights(x,y);
 		r->door[k]=x+y*MAPX; r->open[k]=from[i];
-		map[x+y*MAPX].fsprite=TR_DOORSPRITE+RANDOM(4); map[x+y*MAPX].flags|=MF_MOVEBLOCK|MF_SIGHTBLOCK;
+		map[x+y*MAPX].fsprite=themes && look[r->theme].n[LK_DOOR] ? look[r->theme].v[LK_DOOR][RANDOM(look[r->theme].n[LK_DOOR])] : TR_DOORSPRITE+RANDOM(4); map[x+y*MAPX].flags|=MF_MOVEBLOCK|MF_SIGHTBLOCK;
 	}
 	sight_reset(r->door[0]%MAPX,r->door[0]/MAPX); add_lights(r->door[0]%MAPX,r->door[0]/MAPX);
 }
@@ -690,7 +828,8 @@ static void run_begin(int s)
 	r->seed=(globs->ticker^(RANDOM(0x7fff)<<15)^RANDOM(0x7fff))&0x7fffffff;
 	slot_empty(s);
 	harder=r->picks;
-	if (!trial_build(s,r->seed,0)) {
+	r->theme=themes ? r->seed%themes : 0;
+	if (!trial_build(s,r->seed,r->theme,0)) {
 		harder=0;
 		xlog("ERROR: trial %d could not be built in place %d",r->seed,s);
 		run_cancel(s,"The shrine falls silent. Nothing happens.");
@@ -698,7 +837,7 @@ static void run_begin(int s)
 	}
 	c=first_tile; x=slot[s].x+c%TR_W; y=slot[s].y+c/TR_W;
 	if (themes) {
-		r->theme=tr_rand(themes); r->level=r->m[0].level;
+		r->level=r->m[0].level;
 		r->boss=populate_trial(s,r->theme,r->level,n,&r->mobs);
 		r->hx=ch[r->boss].x; r->hy=ch[r->boss].y;
 		r->hdx=tp.cell[tp.n-1]/TR_N==tp.cell[tp.all-1]/TR_N; r->hdy=!r->hdx;
