@@ -5850,8 +5850,9 @@ function toggleMix(s) {   // Ctrl/Shift+click on a floor
 const BRICKS = [{ name: 'Greek Wall (bricks)', set: [100, 102, 104] }];     // end, middle, other end
 let brickLong = 50;             // how often a middle piece goes in, in percent
 try { brickLong = +(localStorage.getItem('myv2.bricklong') ?? 50); } catch (e) {}
-function brickPick(x, y, set) {
-  const at = (a, b) => { const t = T(a, b); return t ? set.indexOf(t.d.f[t.i]) : -1; }, D = [[-1, 0], [0, -1], [1, 0], [0, 1]];
+let brickAxis = 0, brickLast = null;      // the line being drawn: 0 along x, 1 along y
+function brickPick(x, y, set, axis) {     // axis: only the walls along it count (at a crossing where not everything can fit)
+  const at = (a, b) => { const t = T(a, b); return t ? set.indexOf(t.d.f[t.i]) : -1; }, D = axis === 0 ? [[-1, 0], [1, 0]] : axis === 1 ? [[0, -1], [0, 1]] : [[-1, 0], [0, -1], [1, 0], [0, 1]];
   const farEnd = (a, b, dx, dy) => {          // the middle piece on a,b: the end on its far side (or round a corner)
     const e = at(a + dx, b + dy); if (e === 0 || e === 2) return e;
     return D.filter(([p, q]) => p !== -dx || q !== -dy).map(([p, q]) => at(a + p, b + q)).find(q => q === 0 || q === 2);
@@ -5869,7 +5870,9 @@ function brickPick(x, y, set) {
     return !n || [0, 1, 2].some(m => can(m) && goesOn(m, v, a + dx, b + dy, dx, dy, n - 1));
   };
   const ahead = c => near.every(([v, dx, dy]) => v >= 0 || goesOn(c, end0, x + dx, y + dy, dx, dy, 7));
-  let ok = all.filter(ahead); if (!ok.length) ok = all;
+  let ok = all.filter(ahead);
+  if (!ok.length && axis === undefined) return brickPick(x, y, set, brickAxis);
+  if (!ok.length) ok = all;
   if (!ok.length) return set[end0 === undefined ? 0 : 2 - end0];
   const ends = ok.filter(c => c !== 1);
   return set[ok.includes(1) && (!ends.length || Math.random() * 100 < brickLong) ? 1 : ends[0]];
@@ -9006,7 +9009,11 @@ function opFor(x, y, alt) {
     return vs && vs.length ? { op: 'floor', x, y, s: vs[Math.floor(Math.random() * vs.length)], set: false } : { op: 'floor', x, y, s: b.s, set: b.set };
   }
   if (b.kind === 'mix') return { op: 'floor', x, y, s: mixPick(b.items), set: false };
-  if (b.kind === 'brick') return { op: 'object', x, y, s: brickPick(x, y, b.set), block: 3 };
+  if (b.kind === 'brick') {
+    if (stroke && brickLast && Math.abs(x - brickLast[0]) + Math.abs(y - brickLast[1]) === 1) brickAxis = x === brickLast[0] ? 1 : 0;
+    brickLast = [x, y];
+    return { op: 'object', x, y, s: brickPick(x, y, b.set), block: 3 };
+  }
   if (b.kind === 'scatter') return { op: 'area', x, y, floor: false, pr: scatterProfile(b) };
   if (b.kind === 'object') return { op: 'object', x, y, s: b.vars && b.vars.length ? b.vars[Math.floor(Math.random() * b.vars.length)] : b.s, block: b.block };
   if (b.kind === 'place') { const o = allVersions ? { op: 'place', x, y, t: b.t[0] } : { op: 'place', x, y, t: b.t[0], fresh: 1 }; if (b.clr) o.clr = b.clr; return o; }   // fresh: no lock, no destination carried over from wherever this template was used
@@ -9322,6 +9329,7 @@ window.addEventListener('mouseup', () => {
     rect = null;
     if ((x1 - x0 + 1) * (y1 - y0 + 1) > 40000) { toast('That area is too big (at most 200×200 at once).', true); redrawTop(); return; }
     const ops = [];
+    brickAxis = y1 - y0 > x1 - x0 ? 1 : 0;
     if (brush.kind === 'brick' && !alt && !isErase()) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const t = T(x, y); if (t) t.d.f[t.i] = 0; }     // the whole line new, not piece by piece
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const op = opFor(x, y, alt); if (op) { ops.push(op); preview(op); } }
     edit(ops, label(alt) + ` (${x1 - x0 + 1}×${y1 - y0 + 1})`); return;
