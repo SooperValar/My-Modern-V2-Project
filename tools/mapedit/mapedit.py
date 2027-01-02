@@ -4681,6 +4681,10 @@ nav .grow { flex: 1; }
 .list .row canvas { width: 34px; height: 34px; flex: none; }
 .list .row .n { color: var(--dim); font-size: 11px; }
 .empty { color: var(--dim); padding: 10px 4px; }
+#erasing { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 12px; background: #4a1a14; border-top: 2px solid #ff5544; color: #ffd9d2; font-size: 12px; }
+#erasing[hidden] { display: none; }
+#erasing b { color: #fff; }
+#erasing button { border: 1px solid #ff8a7a; border-radius: 4px; padding: 3px 8px; color: #fff; }
 #card { border-top: 1px solid var(--line); padding: 10px 12px; display: flex; gap: 12px; align-items: center; min-height: 62px; }
 #card canvas { width: 40px; height: 40px; flex: none; background: var(--panel2); border-radius: 6px; }
 #card .t { font-weight: 600; }
@@ -4717,6 +4721,8 @@ nav .grow { flex: 1; }
 .slot.on { color: #ffe39a; border-color: #d6a443; background: radial-gradient(circle at 50% 35%, #5a4520 0%, #2a2014 80%);
   box-shadow: 0 0 10px rgba(214,164,67,.35), inset 0 0 0 1px rgba(0,0,0,.4); }
 .slot.on::before { content: ''; position: absolute; bottom: -6px; left: 12px; height: 3px; width: 16px; border-radius: 2px; background: #d6a443; }
+#toolgrp .slot.on[data-t^=erase] { color: #fff; border-color: #ff5544; background: #6b1f16; }
+#toolgrp .slot.on[data-t^=erase]::before { background: #ff5544; }
 .slot:disabled { opacity: .35; cursor: default; }
 .slot.sz { font: 700 13px ui-monospace, Consolas, monospace; color: #e8d8b0; }
 .slot.sz small { position: absolute; left: 3px; top: 1px; font-size: 8px; color: #9c8a64; font-weight: 500; }
@@ -5088,6 +5094,7 @@ table.pl button:hover { color: var(--text); border-color: var(--gold); }
   <div id="lmain">
     <input id="lsearch" type="text" placeholder="Search name or number" autocomplete="off">
     <div id="palwrap"></div>
+    <div id="erasing" hidden><b>Eraser is on</b><span>Painting takes walls, objects and items away.</span><button class="sm">Paint instead (B)</button></div>
     <div id="card"></div>
   </div>
 </aside>
@@ -5662,7 +5669,7 @@ function draw() {
   ctx.drawImage(base, 0, 0);
   ctx.setTransform(zoom, 0, 0, zoom, W / 2 - cam.x * zoom, H / 2 - cam.y * zoom);
   if (rect) {
-    ctx.fillStyle = 'rgba(214,164,67,.33)';
+    ctx.fillStyle = (isErase() && !rect.learn && !rect.rug && !rect.zone) || rect.alt ? 'rgba(255,70,50,.4)' : 'rgba(214,164,67,.33)';
     for (let y = Math.min(rect.a.y, rect.b.y); y <= Math.max(rect.a.y, rect.b.y); y++)
       for (let x = Math.min(rect.a.x, rect.b.x); x <= Math.max(rect.a.x, rect.b.x); x++) { diamond(x, y, ctx); ctx.fill(); }
   }
@@ -5674,8 +5681,12 @@ function draw() {
     ctx.setLineDash([6 / zoom, 4 / zoom]); ctx.lineWidth = 2 / zoom; ctx.strokeStyle = '#6fb0ff'; ctx.stroke(); ctx.setLineDash([]);
   }
   if (hover && tool !== 'pan') {
-    ctx.lineWidth = 1.6 / zoom; ctx.strokeStyle = '#ffd36a';
-    for (const [x, y] of footprint(hover.x, hover.y)) { diamond(x, y, ctx); ctx.stroke(); }
+    const er = isErase();          // the eraser: red, crossed out
+    ctx.lineWidth = (er ? 2 : 1.6) / zoom; ctx.strokeStyle = er ? '#ff5544' : '#ffd36a'; ctx.fillStyle = 'rgba(255,70,50,.28)';
+    for (const [x, y] of footprint(hover.x, hover.y)) {
+      diamond(x, y, ctx); if (er) ctx.fill(); ctx.stroke();
+      if (er) { const a = wx(x, y) + 32, b = wy(x, y) + 56; ctx.beginPath(); ctx.moveTo(a - 8, b - 4); ctx.lineTo(a + 8, b + 4); ctx.moveTo(a + 8, b - 4); ctx.lineTo(a - 8, b + 4); ctx.stroke(); }
+    }
   }
   if (selTile) { diamond(selTile.x, selTile.y, ctx); ctx.lineWidth = 2.2 / zoom; ctx.strokeStyle = '#6fb0ff'; ctx.stroke(); }
   if (selPatrol && selTile) {    // its patrol route: stop to stop, and back to the first
@@ -9133,11 +9144,13 @@ async function pasteAt(x, y) {
 function setTool(t) {
   tool = t;
   document.querySelectorAll('#toolgrp button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('#erasing').hidden = !isErase();
   cv.style.cursor = t === 'pan' ? 'grab' : t === 'select' ? 'default' : 'crosshair';
   redrawTop();
 }
 $('#toolgrp').innerHTML = TOOLS.map(([t, k, tip, path]) => `<button class="slot" data-t="${t}" title="${tip} (${k})"><svg viewBox="0 0 24 24">${path}</svg><i>${k}</i></button>`).join('');
 document.querySelectorAll('#toolgrp button').forEach(b => b.onclick = () => setTool(b.dataset.t));
+$('#erasing button').onclick = () => setTool('brush');
 $('#size').onchange = e => { size = +e.target.value; $('#szbtn span').textContent = size; redrawTop(); };
 $('#szbtn').onclick = () => stepSize(1);
 $('#szbtn').oncontextmenu = e => { e.preventDefault(); stepSize(-1); };
