@@ -929,6 +929,7 @@ A first Wolfwood (forest, trail, Hunters' Lodge, 16 Grey Wolves, 9 Dire Wolves, 
 - **Items**: **Weapons**, **Armor**, **Rings**, **Jewelry**, **Quest** (items an NPC asks for, labyrinth items), **Potions** (potions, flowers, drinks), **Scrolls**, **Keys**, **Misc.** Sorted from each template's own data, so new items find their place.
 - **Labyrinth items placed elsewhere**: picking one asks whether to keep the flag that makes it vanish when its carrier leaves the labyrinth; by default the placed copy goes without it.
 - **One cell per picture**: pieces that look the same in the same category are one cell (chests with different contents, portals with different destinations, ladders and locked doors with different settings); give the placed piece its contents, destination or key in the tile panel. "Show every version" still lists them all.
+- **The eraser shows**: while it is on, the tile under the mouse, the dragged box and its button are red, and a red note over the brush card says so (**Paint instead** goes back to the brush). Building a scatter brush switches it off, and **How full** goes up to 100: every tile.
 - **Scatter brush card**: a wider scroll bar, and **Add item** next to Save brush: while it is on, a click on any piece on the left adds it to the brush (or takes it out); "Done adding" ends it.
 
 ## Scatter brushes in the editor (Nov 15)
