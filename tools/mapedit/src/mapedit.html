@@ -1267,7 +1267,7 @@ function cats(all) {
     items: t.filter(x => x[3]),                                         // never grouped: keys open doors by their own template
   };
 }
-function brushKey(b) { return b.kind + ':' + (b.kind === 'area' || b.kind === 'rug' ? b.name : b.kind === 'place' ? b.t[0] + (b.clr ? 'c' : '') : b.kind === 'npc' ? b.t[0] : b.kind === 'flag' ? b.bit : b.kind === 'mix' ? b.items.map(i => i.s + 'x' + i.w).join(',') : b.kind === 'scatter' ? b.items.map(scatterKey).join(',') : b.s); }
+function brushKey(b) { return b.kind + ':' + (b.kind === 'area' || b.kind === 'rug' || b.kind === 'brick' ? b.name : b.kind === 'place' ? b.t[0] + (b.clr ? 'c' : '') : b.kind === 'npc' ? b.t[0] : b.kind === 'flag' ? b.bit : b.kind === 'mix' ? b.items.map(i => i.s + 'x' + i.w).join(',') : b.kind === 'scatter' ? b.items.map(scatterKey).join(',') : b.s); }
 // ---- floor mixes: several floors painted at random, each with a weight
 let mixes = [];
 try { mixes = JSON.parse(localStorage.getItem('myv2.mixes') || '[]'); } catch (e) {}
@@ -1285,6 +1285,50 @@ function toggleMix(s) {   // Ctrl/Shift+click on a floor
   if (!items.length) return;
   if (items.length === 1) setBrush({ kind: 'floor', s: items[0].s, set: false });
   else setBrush({ kind: 'mix', items, name: '' });
+}
+// ---- brick brushes: walls whose bricks run on into the next tile. Two end pieces take turns, and the middle piece may stand
+// between them (a longer brick): end - (middle) - other end. What already stands beside the tile decides what fits.
+const BRICKS = [{ name: 'Greek Wall (bricks)', set: [100, 102, 104] }];     // end, middle, other end
+let brickLong = 50;             // how often a middle piece goes in, in percent
+try { brickLong = +(localStorage.getItem('myv2.bricklong') ?? 50); } catch (e) {}
+function brickPick(x, y, set) {
+  const at = (a, b) => { const t = T(a, b); return t ? set.indexOf(t.d.f[t.i]) : -1; }, D = [[-1, 0], [0, -1], [1, 0], [0, 1]];
+  const farEnd = (a, b, dx, dy) => {          // the middle piece on a,b: the end on its far side (or round a corner)
+    const e = at(a + dx, b + dy); if (e === 0 || e === 2) return e;
+    return D.filter(([p, q]) => p !== -dx || q !== -dy).map(([p, q]) => at(a + p, b + q)).find(q => q === 0 || q === 2);
+  };
+  // what may stand beside the piece v (0 end, 1 middle, 2 other end); far: the end behind v, if v is a middle piece
+  const beside = (v, far) => v !== 1 ? [1, 2 - v] : far === undefined ? [0, 2] : [2 - far];
+  const fits = (c, L) => L.every(([v, far]) => beside(v, far).includes(c)) && !(c === 1 && L.length > 1 && (L.some(([v]) => v !== 2 - L[0][0] && v !== L[0][0]) || L.every(([v]) => v === L[0][0])));
+  const near = D.map(([dx, dy]) => [at(x + dx, y + dy), dx, dy]), L = near.filter(n => n[0] >= 0).map(([v, dx, dy]) => [v, v === 1 ? farEnd(x + dx, y + dy, dx, dy) : undefined]);
+  const all = [0, 1, 2].filter(c => (c !== 1 || L.length) && fits(c, L));
+  const end0 = L.length && L[0][0] !== 1 ? L[0][0] : undefined;
+  // a gap with more of the wall behind it: the rest of it must still fit (up to 7 tiles away)
+  const goesOn = (v, end, a, b, dx, dy, n) => {
+    const w = at(a, b), can = m => v === 1 ? m !== 1 && (end === undefined || m === 2 - end) : m === 1 || m === 2 - v;
+    if (w >= 0) return can(w) && (w !== 1 || v === 2 - (farEnd(a, b, dx, dy) ?? 2 - v));
+    return !n || [0, 1, 2].some(m => can(m) && goesOn(m, v, a + dx, b + dy, dx, dy, n - 1));
+  };
+  const ahead = c => near.every(([v, dx, dy]) => v >= 0 || goesOn(c, end0, x + dx, y + dy, dx, dy, 7));
+  let ok = all.filter(ahead); if (!ok.length) ok = all;
+  if (!ok.length) return set[end0 === undefined ? 0 : 2 - end0];
+  const ends = ok.filter(c => c !== 1);
+  return set[ok.includes(1) && (!ends.length || Math.random() * 100 < brickLong) ? 1 : ends[0]];
+}
+function brickCard(c) {
+  c.innerHTML = `<div class="mixhd"><span class="t"></span><span class="s">bricks fit together</span></div>
+    <div class="mixrow"><span class="num" style="width:auto">Long bricks</span><input type="range" min="0" max="100" step="5" value="${brickLong}" title="How often the middle piece goes between the two ends"><span class="pct" style="width:44px">${brickLong}%</span></div>
+    <div class="s">0%: every brick short (1-3-1-3). 100%: every brick long (1-2-3-2). It goes on from the walls beside it · Alt+paint erases.</div>`;
+  c.querySelector('.t').textContent = brush.name;
+  c.querySelector('input').oninput = e => { brickLong = +e.target.value; c.querySelector('.pct').textContent = brickLong + '%'; try { localStorage.setItem('myv2.bricklong', brickLong); } catch (x) {} };
+}
+function cellBrick(b) {
+  const c = document.createElement('div'); c.className = 'cell'; c.dataset.k = brushKey({ kind: 'brick', name: b.name });
+  if (brushKey(brush) === c.dataset.k) c.classList.add('sel');
+  c.title = b.name + ': lays the three pieces so that the bricks fit together, short and long ones at random';
+  c.appendChild(thumb(b.set[1], 64, 64)); const l = document.createElement('div'); l.className = 'lab'; l.textContent = b.name; c.appendChild(l);
+  c.onclick = () => setBrush({ kind: 'brick', name: b.name, set: b.set });
+  return c;
 }
 // ---- scatter brushes: trees, plants, flowers, rocks or items painted at random, each with a weight, on free ground only
 // (Ctrl+click pieces in the Objects / Walls / Items tabs; saved ones live in this browser). Painted with the area brushes'
@@ -1429,8 +1473,9 @@ function setBrush(b, keepTool) {
   card(); document.querySelectorAll('#palwrap [data-k]').forEach(el => el.classList.toggle('sel', el.dataset.k === k));
 }
 function card() {
-  const c = $('#card'); c.innerHTML = ''; c.classList.toggle('mix', brush.kind === 'mix' || brush.kind === 'scatter');
+  const c = $('#card'); c.innerHTML = ''; c.classList.toggle('mix', brush.kind === 'mix' || brush.kind === 'scatter' || brush.kind === 'brick');
   if (brush.kind === 'mix') return mixCard(c);
+  if (brush.kind === 'brick') return brickCard(c);
   if (brush.kind === 'scatter') return scatterCard(c);
   if (brush.kind === 'rug') return rugCard(c);
   if (brush.kind === 'area') {
@@ -1642,6 +1687,7 @@ function recentKind(b) {
   if (b.kind === 'flag') return 'Flags';
   if (b.kind === 'floor' || b.kind === 'mix' || b.kind === 'rug' || b.kind === 'area') return 'Floors';
   if (b.kind === 'scatter') return 'Objects';
+  if (b.kind === 'brick') return 'Walls';
   if (b.kind === 'object') return (b.block & 2) ? 'Walls' : 'Objects';
   if (b.kind === 'place') return b.t[3] ? 'Items' : (!b.t[6] && (b.t[5] & 2)) ? 'Walls' : 'Objects';
   return null;
@@ -1660,6 +1706,7 @@ function cellRecent(b) {
   if (b.kind === 'npc') return cellNpc(b.t);
   if (b.kind === 'mix') return cellMix(b, false);
   if (b.kind === 'scatter') return cellScatter(b, false);
+  if (b.kind === 'brick') return cellBrick(b);
   if (b.kind === 'floor') return cellFloor(b.s, 0);
   if (b.kind === 'flag') return cellFlag(b.bit);
   if (b.kind === 'place') return cellTemp(b.t);
@@ -1854,6 +1901,7 @@ function leftUI() {
       const put = (k, f) => S.get(k).push(f);
       const plant = p => () => cellPlant(p), temp = t => () => cellTemp(t);
       if (tab === 'walls') {
+        for (const b of BRICKS.filter(x => match(x.name, ''))) put('Walls', () => cellBrick(b));
         for (const nw of (pal.newwalls || []).filter(x => match(x[1], x[0]))) put('Walls', plant([nw[0], nw[1], 3, nw[2]]));
         for (const t of list) put(/tree/i.test(t[1]) ? 'Trees' : /pillar|column/i.test(t[1]) ? 'Columns' : /window/i.test(t[1]) ? 'Windows' : /wall/i.test(t[1]) && !/rubble/i.test(t[1]) ? 'Walls' : 'Misc.', temp(t));
         for (const p of (pal.cobwebs ? pal.cobwebs.walls : []).filter(x => match(x[1], x[0]))) put('Webbed Walls', plant(p));
@@ -4390,7 +4438,7 @@ function footprint(x, y) {
 }
 function opFor(x, y, alt) {
   const b = brush;
-  if (isErase() || (alt && (b.kind === 'place' || b.kind === 'object' || b.kind === 'area' || b.kind === 'scatter'))) return { op: 'erase', x, y };
+  if (isErase() || (alt && (b.kind === 'place' || b.kind === 'object' || b.kind === 'area' || b.kind === 'scatter' || b.kind === 'brick'))) return { op: 'erase', x, y };
   if (b.kind === 'flag') return { op: 'flag', x, y, bit: b.bit, mode: alt !== flagRemove ? 0 : 1 };
   if (b.kind === 'steps') return { op: 'steps', x, y, mode: alt ? 0 : 1 };     // Alt: take the flight away
   if (alt) return null;
@@ -4399,6 +4447,7 @@ function opFor(x, y, alt) {
     return vs && vs.length ? { op: 'floor', x, y, s: vs[Math.floor(Math.random() * vs.length)], set: false } : { op: 'floor', x, y, s: b.s, set: b.set };
   }
   if (b.kind === 'mix') return { op: 'floor', x, y, s: mixPick(b.items), set: false };
+  if (b.kind === 'brick') return { op: 'object', x, y, s: brickPick(x, y, b.set), block: 3 };
   if (b.kind === 'scatter') return { op: 'area', x, y, floor: false, pr: scatterProfile(b) };
   if (b.kind === 'object') return { op: 'object', x, y, s: b.vars && b.vars.length ? b.vars[Math.floor(Math.random() * b.vars.length)] : b.s, block: b.block };
   if (b.kind === 'place') { const o = allVersions ? { op: 'place', x, y, t: b.t[0] } : { op: 'place', x, y, t: b.t[0], fresh: 1 }; if (b.clr) o.clr = b.clr; return o; }   // fresh: no lock, no destination carried over from wherever this template was used
@@ -4412,6 +4461,7 @@ function label(alt) {
   if (alt) return 'erase';
   if (b.kind === 'area') return 'area ' + b.name + (areaFloor ? '' : ' (pieces only)');
   if (b.kind === 'steps') return alt ? 'took steps away' : 'steps';
+  if (b.kind === 'brick') return b.name;
   if (b.kind === 'scatter') return 'scatter ' + (b.name || b.items.map(i => i.name || scatterKey(i)).slice(0, 3).join('/'));
   return b.kind === 'floor' ? 'floor ' + b.s : b.kind === 'mix' ? (b.name ? 'mix ' + b.name : 'floor mix ' + b.items.map(i => i.s).join('/')) : b.kind === 'place' ? b.t[1] : 'object ' + b.s;
 }
@@ -4713,6 +4763,7 @@ window.addEventListener('mouseup', () => {
     rect = null;
     if ((x1 - x0 + 1) * (y1 - y0 + 1) > 40000) { toast('That area is too big (at most 200×200 at once).', true); redrawTop(); return; }
     const ops = [];
+    if (brush.kind === 'brick' && !alt && !isErase()) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const t = T(x, y); if (t) t.d.f[t.i] = 0; }     // the whole line new, not piece by piece
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const op = opFor(x, y, alt); if (op) { ops.push(op); preview(op); } }
     edit(ops, label(alt) + ` (${x1 - x0 + 1}×${y1 - y0 + 1})`); return;
   }
