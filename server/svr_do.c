@@ -3205,6 +3205,7 @@ void do_command(int cn, char *ptr)
                 if (prefix(cmd,"specialarmor"))         { do_info_specialarmor(cn); return; };
                 break;
         case 't':
+                if (!strcmp(cmd,"trial") && f_p)        { do_trial(cn,arg[1]); return; };
                 if (prefix(cmd,"tell"))            	{ do_tell(cn,arg[1],args[1]); return; };
                 if (prefix(cmd,"tavern") && f_g && !f_m){ god_tavern(cn); return; };
                 if (prefix(cmd,"temple") && f_giu)      { god_goto(cn,cn,"512","512"); return; };	// the Temple of Skua (was 800,800, Elysium - #recall goes there now)

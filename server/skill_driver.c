@@ -275,6 +275,7 @@ void spell_from_drink(int cn,int in2,int drink)	// drink: used up from the hand,
         if (it[in2].data[1]) it[in].temp=it[in2].data[1];
         else it[in].temp=101;
         it[in].power=it[in2].power;
+        if (drink) it[in].data[9]=SPT_DRUNK;	// MyV2: a trial without potions takes it away (trial.c)
 
         if (!add_spell(cn,in)) {
                 do_char_log(cn,1,"Magical interference neutralised the %s's effect.\n",it[in].name);

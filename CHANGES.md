@@ -607,7 +607,8 @@ mirrors each, closes the openings that lead nowhere and copies them into one of 
 (`design <x> <y> <kind> <name>`, kinds start, hall, room, end, vault, boss; `slot <x> <y>`), made by `tools/world/trial/build_rooms.py`. Console: `trialbuild <slot> <seed>`; a seed always gives the same trial.
 
 - **Getting in:** touch the shrine (driver 78, `place_shrine.py`) with a soulstone in the hand; all 11 parts of the Labyrinth have to be solved. Who offers first leads; the members of his group (`#group`, accepted by
-  both) have 60 seconds to offer theirs, at most 5 players. It begins when everybody has offered, when the leader touches the shrine with an empty hand, or when the time is up; alone at once. Who is not within 15 tiles then
+  both) have 60 seconds to offer theirs, at most 5 players. It begins when the leader says so (`#trial begin`, or an
+  empty hand on the shrine) or when the time is up. Who is not within 15 tiles then
   gets the stone back. Nobody can join later. Three trials can run at once.
 - **Inside:** a death is an arena death (everything kept); the dead player is out, the others go on. Leaving (Recall...) is the same. After a lost connection there are 3 minutes to come back, to the same spot. Without players, or
   after 90 minutes, the trial closes and everything in it is gone.
@@ -622,8 +623,13 @@ mirrors each, closes the openings that lead nowhere and copies them into one of 
 - **The end:** the boss's death passes the trial. Nobody is sent away: a pole, an altar and a portal home rise in the hall (`make_things.py`, item driver 79) and stand for 10 minutes. The pole is the same for the whole group and
   gives each player experience once: 2% of what the rank of the reward's level needs, 0.8% more for each star; that level is the lower of his own stone's and the leader's. Green usually; blue (20%) and purple (5%)
   also give the soulstone back, to those who leave without touching it, too. The altar: below.
+- **Challenges**, one star each, picked by the leader at the shrine (`#trial <number>`): 1 stronger monsters (30% more hitpoints, 12% weapon, 8% armor, 5% skill), 2 more monsters (35 instead of 24 on average, and up to three can see
+  each other), 3 darkness (own light doesn't work, a quarter of the fires burns), 4 no potions (nothing that is used up from the hand works until the boss is dead, and what was drunk before wears off), 5 a time limit (20 minutes
+  for the boss, 25 together with more monsters). The group is told about every change and can still walk away. Stars raise the pole's experience, its colour's odds, the bonuses' size and the altar's odds; **from two stars each player
+  first picks the kind of bonus** (fighting, defense, magic, healing and potions).
+- With a level 20 soulstone the pole counts the player's own rank (Baron, Earl): soulstones end at 20.
 - **The Altar of Souls** (`server/altar.c`): who passes gets three different bonuses offered and chooses one. It goes on the item in the hand or becomes a rune. The offers are written down when the boss dies (`.dat/trialbonus.dat`);
-  the shrine keeps an unchosen one and hands it out as a rune, and takes no new soulstone before. Size: what magic gear of the level rolls times 37.5% without stars, 75% with five; a quarter more with the purple pole.
+  the shrine keeps an unchosen one and hands it out as a rune, and takes no new soulstone before. Size: what magic gear of the level rolls times 50% without stars, 75% with five; a quarter more with the purple pole.
   - On everything worn except helmets and body armor (they have the soulstones); Block Chance and Block Amount only on shields. **Two bonuses an item at most.** The first always works, the second in 50%, replacing one in
     75% of the tries, each 5% more a star. A failure costs the new bonus only. The same kind again only replaces its own. The item then needs the rank of its highest bonus; the tooltip shows the bonuses.
   - Items remember them in data[6] and data[7]; resetting a template (editor) keeps them.

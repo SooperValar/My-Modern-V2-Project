@@ -32,6 +32,8 @@ static const char *kind_name[TK_KINDS]={"","start","hall","room","end","vault","
 static struct { int x,y; } slot[TR_SLOTS];
 static struct { int x,y,kind; char name[32]; } design[TR_DESIGNS];
 static int slots=0,designs=0;
+static int harder=0;			// the challenges (TC_*) of the trial that is being built and filled
+#define TR_BOWLS	25		// percent of the fires that burn in the darkness
 
 enum { TR_COMMON=0, TR_SECOND, TR_GUARD, TR_BOSSROLE, TR_ROLES };
 #define TR_THEMES	16
@@ -282,6 +284,7 @@ int trial_build(int s,int seed,void (*out)(char *format,...))
 	for (i=1; i<MAXCHARS; i++) see[i].x=see[i].y=0;		// forget what could be seen here before
 	reset_go(slot[s].x+TR_W/2,slot[s].y+TR_W/2);
 	for (i=0; i<TR_W*TR_W; i++) if (from[i] && !solid[i] && (in=map[from[i]].it)) {
+		if ((harder&4) && it_temp[it[in].temp].light[0]>0 && RANDOM(100)>=TR_BOWLS) continue;	// darkness: most of the fires are out
 		if (!(c=god_create_item(it[in].temp))) continue;
 		it[c].active=it[in].active;
 		if (!god_drop_item(c,slot[s].x+i%TR_W,slot[s].y+i/TR_W)) it[c].used=USE_EMPTY;
@@ -316,6 +319,11 @@ static int trial_skill(int level,int a,int total)
 	return max(1,min(250,norm[level].skill*total/100-a*3/5));
 }
 
+#define TR_STRONG_HP	130		// percent, with stronger monsters
+#define TR_STRONG_WV	112
+#define TR_STRONG_AV	108
+#define TR_STRONG_SKILL	105
+
 static int spawn(int th,int ro,int level,int players,int x,int y)
 {
 	extern void really_update_char(int cn);
@@ -344,6 +352,11 @@ static int spawn(int th,int ro,int level,int players,int x,int y)
 	if (!strcmp(theme[th].name,"guardians")) {		// stone: more armor, less health
 		ch[cn].armor_bonus=min(250,ch[cn].armor_bonus+2+level/5); ch[cn].hp[0]=ch[cn].hp[0]*88/100;
 	}
+	if (harder&1) {
+		ch[cn].hp[0]=min(9999,ch[cn].hp[0]*TR_STRONG_HP/100);
+		ch[cn].armor_bonus=min(250,ch[cn].armor_bonus*TR_STRONG_AV/100); ch[cn].weapon_bonus=min(250,ch[cn].weapon_bonus*TR_STRONG_WV/100);
+		for (n=0; n<50; n++) if (ch[cn].skill[n][0] && n!=SK_PERCEPT && n!=SK_REGEN && n!=SK_REST && n!=SK_MEDIT) ch[cn].skill[n][0]=min(250,(ch[cn].skill[n][0]+a*3/5)*TR_STRONG_SKILL/100-a*3/5);
+	}
 	ch[cn].points=0; ch[cn].points_tot=rank_points(level);
 	really_update_char(cn);
 	ch[cn].a_hp=ch[cn].hp[5]*1000; ch[cn].a_end=ch[cn].end[5]*1000; ch[cn].a_mana=ch[cn].mana[5]*1000;
@@ -365,7 +378,7 @@ static int free_spot(int s,int c,int *x,int *y,int (*put)[2],int puts,int apart,
 		if (k<puts) continue;
 		if (alone) {				// a player should have one or two on him at a time: not in sight of two others
 			for (k=sees=0; k<puts; k++) if (max(abs(put[k][0]-*x),abs(put[k][1]-*y))<=14 && can_see(0,*x,*y,put[k][0],put[k][1],15)) sees++;
-			if (sees>1) continue;
+			if (sees>((harder&2) ? 2 : 1)) continue;	// ... or three, with the challenge "more monsters"
 		}
 		return 1;
 	}
@@ -387,9 +400,10 @@ static int populate_trial(int s,int th,int level,int players,int *cnt)
 		c=tp.cell[i]; kind=tp.kind[c];
 		if ((kind==TK_VAULT || kind==TK_BOSS)!=(j==0)) continue;
 		n=kind==TK_HALL ? 1+tr_rand(2) : kind==TK_ROOM ? 2+tr_rand(2) : kind==TK_END ? 1+tr_rand(2) : kind==TK_VAULT ? 3 : 1;
+		if ((harder&2) && kind!=TK_BOSS) n++;
 		for (k=0; k<n && puts<80; k++) {
 			ro=kind==TK_VAULT || kind==TK_BOSS ? TR_GUARD : (k==0 || tr_rand(100)<55) ? TR_COMMON : TR_SECOND;
-			if (!free_spot(s,c,&x,&y,put,puts,4,kind!=TK_VAULT && kind!=TK_BOSS)) continue;
+			if (!free_spot(s,c,&x,&y,put,puts,(harder&2) ? 3 : 4,kind!=TK_VAULT && kind!=TK_BOSS)) continue;
 			if (spawn(th,ro,level,players,x,y)) { put[puts][0]=x; put[puts++][1]=y; tp.hall+=kind==TK_BOSS; }
 		}
 	}
@@ -431,6 +445,19 @@ static int populate_trial(int s,int th,int level,int players,int *cnt)
 #define TR_BLUESTAR	40
 #define TR_EXP		20		// the pole's experience in 1000 of what the level's rank needs, and what each star adds
 #define TR_EXPSTAR	8
+#define TR_QUICK	(20*60)		// seconds to the boss's death with the time limit ...
+#define TR_GLOOM	4		// what is left of the light in the darkness, so that one sees who stands next to him
+#define TR_QUICKMORE	(5*60)		// ... and with more monsters, too
+
+/* the challenges, one star each; the leader picks them at the shrine */
+enum { TC_STRONG=1, TC_MORE=2, TC_DARK=4, TC_DRY=8, TC_QUICK=16 };
+#define TR_PICKS	5
+static const struct { char *name,*about; } pick[TR_PICKS]={
+	{"Stronger monsters","They hit harder and last longer."},
+	{"More monsters","About half as many again."},
+	{"Darkness","Your own light does not shine in there."},
+	{"No potions","You can't use any, and those you drank wear off."},
+	{"Time limit","The boss has to die within 20 minutes."}};
 
 enum { TS_FREE=0, TS_GATHER, TS_RUN, TS_WON };
 enum { TM_IN=1, TM_OUT };
@@ -446,7 +473,7 @@ static struct run {
 	int sx,sy;			// the shrine
 	int boss,theme,level,mobs;
 	int outside,dead,need,door[3],open[3];	// monsters outside the boss hall, how many are dead, when it opens; its tiles, and the workshop tiles they come from
-	int pole,stars;			// TT_GREEN ..
+	int pole,stars,picks;		// TT_GREEN ..; the challenges (TC_*), and how many they are
 	int hx,hy,hdx,hdy;		// the middle of the boss hall, and which way it is long
 	struct member m[TR_TEAM];
 } run[TR_SLOTS];
@@ -483,6 +510,8 @@ static void stone_gone(struct member *m)		// used up
 	int n=stone_find(m->cn,m->date);
 	if (n>=0) { stone[n].cn=0; stones_save(); }
 }
+
+static struct run *run_of(int cn,struct member **m);
 
 static int here(struct member *m)			// online, and still the same character
 {
@@ -626,6 +655,21 @@ static void forget_map(int cn,int s)
 	xsend(nr,b,9);
 }
 
+/* no potions: what he has drunk before wears off */
+static void potions_fade(int cn)
+{
+	int n,in,k=0;
+	for (n=0; n<20; n++) if ((in=ch[cn].spell[n]) && it[in].data[9]==SPT_DRUNK) { ch[cn].spell[n]=0; it[in].used=USE_EMPTY; k++; }
+	if (k) { do_update_char(cn); do_char_log(cn,0,"The potions you drank wear off.\n"); }
+}
+
+int trial_dry(int cn)					// he can't use potions where he is
+{
+	struct member *m;
+	struct run *r;
+	return cn && (ch[cn].flags&CF_PLAYER) && (r=run_of(cn,&m)) && r->state==TS_RUN && (r->picks&TC_DRY);
+}
+
 static void run_begin(int s)
 {
 	struct run *r=&run[s];
@@ -641,7 +685,9 @@ static void run_begin(int s)
 	if (!n) { memset(r,0,sizeof(*r)); return; }
 	r->seed=(globs->ticker^(RANDOM(0x7fff)<<15)^RANDOM(0x7fff))&0x7fffffff;
 	slot_empty(s);
+	harder=r->picks;
 	if (!trial_build(s,r->seed,0)) {
+		harder=0;
 		xlog("ERROR: trial %d could not be built in place %d",r->seed,s);
 		run_cancel(s,"The shrine falls silent. Nothing happens.");
 		return;
@@ -656,8 +702,13 @@ static void run_begin(int s)
 		r->outside=r->mobs-tp.hall; r->need=(r->outside*TR_DOOR+99)/100;
 		if (r->need>0) door_close(s);
 	}
-	r->state=TS_RUN; r->started=globs->ticker; r->until=globs->ticker+TICKS*TR_MAXTIME;
-	xlog("Trial %d begins in place %d, %d players, level %d, %s, %d monsters",r->seed,s,n,r->level,themes ? theme[r->theme].name : "empty",r->mobs);
+	harder=0;
+	if (r->picks&TC_DARK) for (k=0; k<TR_W*TR_W; k++) if (from[k]) {
+		map[slot[s].x+k%TR_W+(slot[s].y+k/TR_W)*MAPX].flags|=MF_NOLIGHT;
+		map[slot[s].x+k%TR_W+(slot[s].y+k/TR_W)*MAPX].light+=TR_GLOOM;
+	}
+	r->state=TS_RUN; r->started=globs->ticker; r->until=globs->ticker+TICKS*((r->picks&TC_QUICK) ? TR_QUICK+((r->picks&TC_MORE) ? TR_QUICKMORE : 0) : TR_MAXTIME);
+	xlog("Trial %d begins in place %d, %d players, level %d, %s, %d monsters, %d stars (%d)",r->seed,s,n,r->level,themes ? theme[r->theme].name : "empty",r->mobs,r->stars,r->picks);
 	for (k=0; k<n; k++) {
 		c=r->m[k].cn;
 		r->m[k].state=TM_IN; r->m[k].away=0;
@@ -670,12 +721,12 @@ static void run_begin(int s)
 		if (!in_slot(s,ch[c].x,ch[c].y)) {	// no room there: he keeps his stone
 			r->m[k].state=TM_OUT; do_char_log(c,0,"The shrine throws you back.\n"); stone_back(c);
 		}
+		if (r->m[k].state==TM_IN && (r->picks&TC_DRY)) potions_fade(c);
+		if (r->m[k].state==TM_IN && (r->picks&TC_QUICK)) do_char_log(c,0,"You have %d minutes to kill the one who waits in the last hall.\n",(r->until-globs->ticker)/TICKS/60);
 		if (r->door[0]) do_char_log(c,1,"The last hall is sealed until %d of the %d who guard the way are dead.\n",r->need,r->outside);
 		chlog(c,"Enters trial %d (place %d) with a level %d soulstone",r->seed,s,r->m[k].level);
 	}
 }
-
-static struct run *run_of(int cn,struct member **m);
 
 static int partners(int cn)				// members of his group who are online and not in a trial, without him
 {
@@ -685,11 +736,50 @@ static int partners(int cn)				// members of his group who are online and not in
 	return k;
 }
 
+static void picks_text(struct run *r,char *buf)		// "2 stars: Darkness, No potions"
+{
+	int n,k=0;
+	if (!r->stars) { strcpy(buf,"no challenges"); return; }
+	buf+=sprintf(buf,"%d star%s: ",r->stars,r->stars==1 ? "" : "s");
+	for (n=0; n<TR_PICKS; n++) if (r->picks&(1<<n)) buf+=sprintf(buf,"%s%s",k++ ? ", " : "",pick[n].name);
+}
+
+static void picks_show(struct run *r,int cn)
+{
+	int n;
+	do_char_log(cn,1,"Challenges, one star each. More stars, more reward; from two on each of you picks the kind of bonus.\n");
+	for (n=0; n<TR_PICKS; n++) do_char_log(cn,(r->picks&(1<<n)) ? 2 : 1," %s %d: %s. %s\n",(r->picks&(1<<n)) ? "*" : "-",n+1,pick[n].name,pick[n].about);
+	do_char_log(cn,1,"Type #trial <number> to add or remove one, and #trial begin (or touch the shrine with an empty hand) to begin. It begins by itself in %d seconds.\n",max(1,(r->until-globs->ticker)/TICKS));
+}
+
+/* #trial, #trial <number>, #trial begin: the leader at the shrine */
+void do_trial(int cn,char *what)
+{
+	struct run *r=0;
+	char buf[200];
+	int s,k,n=atoi(what);
+
+	if (!runs_ready) runs_start();
+	for (s=0; s<slots && !r; s++) if (run[s].state==TS_GATHER) for (k=0; k<run[s].n; k++) if (run[s].m[k].cn==cn && run[s].m[k].date==ch[cn].creation_date) { r=&run[s]; break; }
+	if (!r) { do_char_log(cn,1,"Offer a soulstone at the shrine first.\n"); return; }
+	if (k) { picks_text(r,buf); do_char_log(cn,1,"%s picks the challenges. Now: %s.\n",ch[r->m[0].cn].name,buf); return; }
+	if (abs(ch[cn].x-r->sx)>TR_NEAR || abs(ch[cn].y-r->sy)>TR_NEAR) { do_char_log(cn,0,"You are too far from the shrine.\n"); return; }
+	if (!strcasecmp(what,"begin")) { run_begin(r-run); return; }
+	if (n>=1 && n<=TR_PICKS) {
+		r->picks^=1<<(n-1);
+		for (r->stars=k=0; k<TR_PICKS; k++) r->stars+=(r->picks>>k)&1;
+		picks_text(r,buf);
+		tell(r,cn,1,"%s has changed the challenges: %s. Who doesn't want that walks away from the shrine and gets his stone back.\n",ch[cn].name,buf);
+	}
+	picks_show(r,cn);
+}
+
 int use_trial_shrine(int cn,int in)
 {
 	int s,k,free_=-1,in2,level,exp;
 	struct run *r;
 	struct member *m;
+	char buf[200];
 
 	if (!cn || !(ch[cn].flags&CF_PLAYER)) return 0;
 	if (!runs_ready) runs_start();
@@ -700,7 +790,7 @@ int use_trial_shrine(int cn,int in)
 	for (s=0; s<slots; s++) for (k=0; k<run[s].n; k++) if (run[s].m[k].cn==cn && run[s].m[k].date==ch[cn].creation_date && run[s].state==TS_GATHER) {
 		r=&run[s];				// he has offered his stone already
 		if (k==0 && !in2) { run_begin(s); return 1; }
-		if (k==0) do_char_log(cn,1,"Your stone lies on the shrine. Touch it with an empty hand to begin right away.\n");
+		if (k==0) picks_show(r,cn);
 		else do_char_log(cn,1,"Your stone lies on the shrine. The trial begins when %s is ready, or in %d seconds.\n",ch[r->m[0].cn].name,max(1,(r->until-globs->ticker)/TICKS));
 		return 1;
 	}
@@ -735,15 +825,16 @@ int use_trial_shrine(int cn,int in)
 	if (k==0) {
 		r->state=TS_GATHER; r->until=globs->ticker+TICKS*TR_GATHER; r->sx=it[in].x; r->sy=it[in].y;
 		do_char_log(cn,1,"You lay your level %d soulstone on the shrine.\n",level);
-		if (!partners(cn)) { run_begin(free_); return 1; }	// alone
-		do_char_log(cn,1,"Your group has %d seconds to offer theirs. Touch the shrine with an empty hand to begin sooner.\n",TR_GATHER);
+		if (partners(cn)) do_char_log(cn,1,"Your group has %d seconds to offer theirs.\n",TR_GATHER);
+		picks_show(r,cn);
 		for (s=1; s<10; s++) if ((k=ch[cn].data[s])>0 && k<MAXCHARS && ch[k].used==USE_ACTIVE && isgroup(k,cn) && !run_of(k,&m))
 			do_char_log(k,1,"%s offers a level %d soulstone for a trial. You have %d seconds to offer yours at the same shrine.\n",ch[cn].name,level,TR_GATHER);
 		return 1;
 	}
 	do_char_log(cn,1,"You lay your level %d soulstone beside %s's.\n",level,ch[r->m[0].cn].name);
 	tell(r,cn,1,"%s has offered a level %d soulstone (%d of you now).\n",ch[cn].name,level,r->n);
-	if (r->n>=TR_TEAM || r->n>partners(r->m[0].cn)) run_begin(free_);	// everybody is here
+	picks_text(r,buf); do_char_log(cn,1,"The challenges: %s. %s can still change them.\n",buf,ch[r->m[0].cn].name);
+	if (r->n>=TR_TEAM || r->n>partners(r->m[0].cn)) do_char_log(r->m[0].cn,1,"Everybody has offered a stone. Begin when you are ready.\n");
 	return 1;
 }
 
@@ -814,7 +905,7 @@ static void run_won(int s)
 	r->state=TS_WON; r->until=globs->ticker+TICKS*TR_LEAVE;
 	r->pole=z<TR_PURPLE+r->stars*TR_PURPLESTAR ? TT_PURPLE : z<TR_PURPLE+TR_BLUE+r->stars*(TR_PURPLESTAR+TR_BLUESTAR) ? TT_BLUE : TT_GREEN;
 	if (r->pole==TT_GREEN) for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN) stone_gone(&r->m[k]);	// else they come back: at the pole, or when he has left
-	for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN) bonus_offer(r->m[k].cn,min(r->m[k].level,r->m[0].level),r->stars,r->pole==TT_PURPLE,-1);
+	for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN) bonus_offer(r->m[k].cn,min(r->m[k].level,r->m[0].level),r->stars,r->pole==TT_PURPLE);
 	rise(r->pole,x,y); rise(TT_ALTAR,x+(r->hdx ? 4*r->hdx : 0),y+(r->hdy ? 4*r->hdy : 0)); rise(TT_PORTAL,x-4*r->hdx,y-4*r->hdy);
 	tell(r,0,1,"You have passed the trial! A %s pole rises from the ground, and beside it an altar and a portal. Take your time: it all stands for %d minutes.\n",color[r->pole],TR_LEAVE/60);
 	xlog("Trial %d passed, %s pole",r->seed,color[r->pole]);
@@ -824,6 +915,7 @@ static void run_won(int s)
 static int pole_exp(struct run *r,struct member *m)
 {
 	int lv=max(1,min(22,min(m->level,r->m[0].level)));
+	if (lv==20) lv=max(20,min(22,points2rank(ch[m->cn].points_tot)));	// soulstones end at level 20, ranks do not
 	return (rank_points(lv+1)-rank_points(lv))/1000*(TR_EXP+r->stars*TR_EXPSTAR);
 }
 
@@ -943,6 +1035,7 @@ void trial_tick(void)
 		}
 		if (!in) { run_end(s); continue; }
 		if (r->state==TS_WON && (r->until-globs->ticker)/TICKS==60) tell(r,0,0,"One minute left. Then the trial closes and you return to the shrine.\n");
+		if (r->state==TS_RUN && ((k=(r->until-globs->ticker)/TICKS)==600 || k==300 || k==60)) tell(r,0,0,"%d minute%s left.\n",k/60,k==60 ? "" : "s");
 		if (globs->ticker>=r->until) {
 			if (r->state==TS_WON) for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN && here(&r->m[k])) { r->m[k].state=TM_OUT; send_off(r,r->m[k].cn); stone_back(r->m[k].cn); }
 			if (r->state==TS_RUN) { tell(r,0,0,"Your time is up. The trial closes.\n"); for (k=0; k<r->n; k++) if (r->m[k].state==TM_IN) stone_gone(&r->m[k]); }

@@ -510,7 +510,9 @@ int use_trial_shrine(int cn,int in);
 void fx_forget_body(int co);	// svr_effect.c
 int use_trial_thing(int cn,int in);
 // altar.c
-void bonus_offer(int cn,int level,int stars,int purple,int group);
+void bonus_offer(int cn,int level,int stars,int purple);
+void do_trial(int cn,char *what);	// trial.c
+int trial_dry(int cn);
 int bonus_waiting(int cn);
 int bonus_tip(int in,char lines[3][60]);
 int altar_show(int cn,int at,int x,int y,int stars);

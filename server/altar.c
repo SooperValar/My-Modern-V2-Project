@@ -26,10 +26,13 @@ The window is the client's (SV_ALTAR, from version ALTAR_CLIENT on; older ones g
 #define BONUS_SECOND	50		// percent: a second one works
 #define BONUS_REPLACE	75		// percent: one in place of another works
 #define BONUS_STAR	5		// percent more for each star
-#define BONUS_SIZE	75		// percent of the size on magic gear, at five stars; at none half of that
+#define BONUS_SIZE	50		// percent of the size on magic gear, without stars
+#define BONUS_SIZESTAR	5		// ... and for each star
+#define BONUS_KIND	2		// from so many stars on he picks the kind himself
 #define BONUS_PURPLE	125		// percent: the purple pole
 #define BONUS_RUNES	12		// runes the window shows
 #define RUNE_DRIVER	80
+#define KIND_ID		200		// the kinds of bonuses in the window: 200 and up (runes: 100 and up)
 
 #define ENC(s,size,lv)	(((s)+1)|((size)<<8)|((lv)<<16))
 #define ENC_STAT(e)	((int)((e)&255)-1)
@@ -53,7 +56,10 @@ static const char *what[STATS]={	// in the window's second line
 	[ST_HEALING]="Heal and healing potions give you more.",[ST_POTPOWER]="Potions work stronger on you.",[ST_POTLEN]="Potions work longer on you.",
 	[ST_BLOCK]="Your shield blocks more often. Shields only.",[ST_BLOCKAMT]="Your shield stops more. Shields only.",[ST_DMGBONUS]="More damage, after armor (10 = 1%)."};
 
-static struct waiting { int cn,date,level,stars; unsigned int offer[3]; } waiting[128];
+static const char *kind_name[GROUPS]={"Fighting","Defense","Magic","Healing and potions"};
+static const char *kind_about[GROUPS]={"Accuracy, critical hits, damage.","Dodge, parry, shields.","Spells: stronger, longer, critical.","Healing received, stronger and longer potions."};
+
+static struct waiting { int cn,date,level,stars,purple,kind; unsigned int offer[3]; } waiting[128];	// kind: he still has to pick it, there are no offers yet
 static int loaded=0;
 
 static struct { char at; short x,y; int hand,packs,stars; } open_[MAXCHARS];	// at: 0 closed, 1 the altar, 2 the shrine (runes only)
@@ -99,24 +105,14 @@ static void bonus_text(char *buf,unsigned int e)
 static int bonus_size(int s,int level,int stars,int purple)
 {
 	int v=stat_size(s,level)*100;
-	v=v*BONUS_SIZE/100*(50+10*stars)/100;
+	v=v*(BONUS_SIZE+BONUS_SIZESTAR*stars)/100;
 	if (purple) v=v*BONUS_PURPLE/100;
 	return max(1,min(100,(v+50)/100));
 }
 
-/* the boss is dead: three offers for this player. group: 0-3, or -1 for any */
-void bonus_offer(int cn,int level,int stars,int purple,int group)
+static void roll_offers(struct waiting *w,int group)	// group: 0-3, or -1 for any
 {
-	struct waiting *w=waits_for(cn);
 	int n,k,s,t,picked[3];
-
-	if (!w) {
-		for (n=0; n<(int)(sizeof(waiting)/sizeof(waiting[0])); n++) if (!waiting[n].cn || ch[waiting[n].cn].creation_date!=waiting[n].date || ch[waiting[n].cn].used==USE_EMPTY) break;
-		if (n==(int)(sizeof(waiting)/sizeof(waiting[0]))) { xlog("altar: no room for the offers of %s",ch[cn].name); return; }
-		w=&waiting[n];
-	}
-	memset(w,0,sizeof(*w));
-	w->cn=cn; w->date=ch[cn].creation_date; w->level=max(1,min(20,level)); w->stars=stars;
 	for (k=0; k<3; k++) {
 		for (t=0; t<500; t++) {
 			if (group>=0) { for (n=0; group_stats[group][n]>=0; n++) ; s=group_stats[group][RANDOM(n)]; }
@@ -126,9 +122,26 @@ void bonus_offer(int cn,int level,int stars,int purple,int group)
 			if (group<0 && (s==ST_BLOCKAMT || s==ST_BLOCK)) { for (n=0; n<k; n++) if (picked[n]==ST_BLOCK || picked[n]==ST_BLOCKAMT) break; if (n<k) continue; }	// one for shields is enough
 			break;
 		}
-		picked[k]=s; w->offer[k]=ENC(s,bonus_size(s,w->level,stars,purple),w->level);
+		picked[k]=s; w->offer[k]=ENC(s,bonus_size(s,w->level,w->stars,w->purple),w->level);
 	}
+	w->kind=0;
 	bonus_save();
+}
+
+/* the boss is dead: three offers for this player, or first the choice of their kind */
+void bonus_offer(int cn,int level,int stars,int purple)
+{
+	struct waiting *w=waits_for(cn);
+	int n;
+
+	if (!w) {
+		for (n=0; n<(int)(sizeof(waiting)/sizeof(waiting[0])); n++) if (!waiting[n].cn || ch[waiting[n].cn].creation_date!=waiting[n].date || ch[waiting[n].cn].used==USE_EMPTY) break;
+		if (n==(int)(sizeof(waiting)/sizeof(waiting[0]))) { xlog("altar: no room for the offers of %s",ch[cn].name); return; }
+		w=&waiting[n];
+	}
+	memset(w,0,sizeof(*w));
+	w->cn=cn; w->date=ch[cn].creation_date; w->level=max(1,min(20,level)); w->stars=stars; w->purple=purple;
+	if (stars>=BONUS_KIND) { w->kind=1; bonus_save(); } else roll_offers(w,-1);
 }
 
 /* ---- items */
@@ -262,6 +275,15 @@ static void show(int cn)
 	char buf[60],b2[60];
 
 	line(cn,AL_BEGIN,0,0,0,shrine ? "The shrine has kept your choice" : "Altar of Souls");
+	if (w && w->kind) {			// one thing at a time: first the kind
+		line(cn,AL_NOTE,0,0,0,"You have passed the trial. Which kind of bonus?");
+		for (k=0; k<GROUPS; k++) { line(cn,AL_CHOICE,KIND_ID+k,k,0,"%s",kind_name[k]); line(cn,AL_ABOUT,KIND_ID+k,0,0,"%s",kind_about[k]); }
+		line(cn,AL_ITEMNOTE,0,0,0,"You will get three of this kind to choose from.");
+		line(cn,AL_SLOT,0,0,0,"Show me three of these");
+		line(cn,AL_END,1,shrine,0,"");
+		if (!new_client(cn)) do_char_log(cn,1,"Type #altar <number> item.\n");
+		return;
+	}
 	if (w) line(cn,AL_NOTE,0,0,0,shrine ? "Choose one bonus. Here you can only take it as a rune." : "You have passed the trial. Choose one bonus.");
 	else line(cn,AL_NOTE,0,0,0,"Your runes. Hold an item to put one of them on it.");
 	if (w) for (k=0; k<3; k++) {
@@ -333,6 +355,11 @@ void do_altar(int cn,char *a1,char *a2,char *a3)
 	if (!strcasecmp(a1,"close")) { open_[cn].at=0; return; }
 	if (!open_[cn].at || abs(ch[cn].x-open_[cn].x)>2 || abs(ch[cn].y-open_[cn].y)>2) { do_char_log(cn,0,"You have to touch the altar at the end of a trial first.\n"); return; }
 	if (!rune && !item) { show(cn); return; }
+	if (w && w->kind) {			// the kind first; it stays what he picks
+		if (id>=KIND_ID && id<KIND_ID+GROUPS) { chlog(cn,"Altar: picks the kind %s",kind_name[id-KIND_ID]); roll_offers(w,id-KIND_ID); }
+		else do_char_log(cn,0,"Pick the kind of bonus first.\n");
+		show(cn); return;
+	}
 	if (id>=1 && id<=3 && w) e=w->offer[id-1];
 	else if (id>=100 && id<100+INVSLOTS && open_[cn].at==1 && (in2=INV(cn,id-100)) && it[in2].driver==RUNE_DRIVER) e=it[in2].data[0];
 	else { do_char_log(cn,0,"There is no such bonus.\n"); show(cn); return; }

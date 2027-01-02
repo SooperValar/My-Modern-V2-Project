@@ -3041,6 +3041,7 @@ void use_driver(int cn,int in,int carried)
                                 if (cn && !carried) ch[cn].cerrno=ERR_SUCCESS;
                         }
                         if (carried && (it[in].flags&IF_USEDESTROY)) {
+				if (trial_dry(cn)) { do_char_log(cn,0,"No potions: that is the challenge of this trial.\n"); return; }	// MyV2 (trial.c)
 
                         	if (it[in].min_rank>points2rank(ch[cn].points_tot)) {
                         		do_char_log(cn,0,"You're not experienced enough to use this.\n");
