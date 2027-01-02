@@ -599,7 +599,7 @@ NPCs can now hold real conversations and run quests made in the editor (see [Que
 - **Chests can be turned** between the game's own two looks: lock facing south or west.
 - **Reward lines with no chest are gone** (live Dec 6, 09:40): 15 chest reward blocks in `npctalk.dat` stood on tiles with no chest (8 by the temple at 523-527,497-500, and 558,917/919/921, 560,920, 570,786, 579,812, 588,758) and did nothing; removed with `tools/world/stale_chests.c` (lists them; `--write` drops them). The 7 real chests' rewards are unchanged.
 
-### The trial (being built, not in the game yet)
+### The trial (live since Jan 2, 2027; client 3.9.0)
 
 A place put together anew each time (`server/trial.c`): a 5 x 5 grid of rooms, a random route of 9-12 rooms from the start to the boss and 3-4 wrong turns, one of them the vault. The rooms are
 hand-made designs of 15 x 15 tiles with an opening in the middle of each side; they stand in a closed-off workshop on the map (905-1012, 458-508) and can be drawn in the editor. The server turns or
