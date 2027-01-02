@@ -433,15 +433,16 @@ int trial_build(int s,int seed,int th,void (*out)(char *format,...))
  * The monsters
  *
  * Each trial has one theme. A monster's template only gives its looks and manners; how strong it is comes from what is normal for monsters of
- * the leader's soulstone's level (norm[]: the middle of the game's own monsters of each rank, smoothed), times its role. More players: more
+ * the leader's soulstone's level (norm[]: the middle of the game's own monsters of each rank, smoothed), times its role; levels 12-20 then tuned
+ * with simulated players of four classes in gear of their rank, Jan 2: a plain trial is passed by nearly everybody of that rank, in 10-20 minutes). More players: more
  * hitpoints, nothing else.
  * ====================================================================== */
 #define TR_HP_PLAYER	60		// percent more hitpoints for each player after the first
 
 static const struct { short hp,av,wv,skill; } norm[24]={
 	{ 30, 1, 3, 8},{ 45, 4, 4, 10},{ 60, 6, 8, 15},{ 80,12,12, 21},{ 95,16,16, 27},{120,18,17, 36},{150,22,18, 48},{185,24,20, 57},
-	{220,26,24, 65},{260,29,28, 74},{310,32,32, 85},{370,36,36,100},{440,38,40,112},{500,40,44,119},{560,41,48,125},{640,42,52,132},
-	{720,44,55,138},{780,46,58,141},{840,48,62,146},{890,50,65,152},{930,52,68,158},{960,54,72,166},{980,57,76,176},{999,60,80,190}};
+	{220,26,24, 65},{260,29,28, 74},{310,32,32, 85},{370,36,36,100},{440,37,37,110},{450,38,39,114},{500,39,42,119},{570,41,45,125},
+	{660,43,49,132},{780,46,57,141},{900,48,63,149},{980,50,66,155},{1050,53,70,161},{1090,55,73,168},{1130,57,77,177},{1170,60,80,190}};
 
 static const struct { short hp,av,wv,skill; } role[TR_ROLES]={{100,100,100,100},{90,95,104,102},{140,104,104,104},{320,106,106,107}};
 
