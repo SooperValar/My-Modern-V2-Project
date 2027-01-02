@@ -233,19 +233,19 @@ int use_rune(int cn,int in)
 }
 
 /* ---- the window */
-static int new_client(int cn)
+int altar_client(int cn)		// can his client show it?
 {
 	int nr=ch[cn].player;
 	return nr>0 && nr<MAXPLAYER && player[nr].usnr==cn && player[nr].version>=ALTAR_CLIENT;
 }
 
-static void line(int cn,int type,int id,int group,int sprite,char *format,...)
+void altar_line(int cn,int type,int id,int group,int sprite,char *format,...)
 {
 	unsigned char b[64];
 	char buf[200];
 	va_list args;
 	va_start(args,format); vsnprintf(buf,sizeof(buf),format,args); va_end(args);
-	if (new_client(cn)) {
+	if (altar_client(cn)) {
 		memset(b,0,sizeof(b)); b[0]=SV_ALTAR; b[1]=type; b[2]=id; b[3]=group; *(unsigned short*)(b+4)=(unsigned short)sprite;
 		strncpy((char*)b+6,buf,57);
 		xsend(ch[cn].player,b,64);
@@ -274,50 +274,50 @@ static void show(int cn)
 	int n,k,in,runes=0,stars=open_[cn].stars,shrine=open_[cn].at==2;
 	char buf[60],b2[60];
 
-	line(cn,AL_BEGIN,0,0,0,shrine ? "The shrine has kept your choice" : "Altar of Souls");
+	altar_line(cn,AL_BEGIN,0,0,0,shrine ? "The shrine has kept your choice" : "Altar of Souls");
 	if (w && w->kind) {			// one thing at a time: first the kind
-		line(cn,AL_NOTE,0,0,0,"You have passed the trial. Which kind of bonus?");
-		for (k=0; k<GROUPS; k++) { line(cn,AL_CHOICE,KIND_ID+k,k,0,"%s",kind_name[k]); line(cn,AL_ABOUT,KIND_ID+k,0,0,"%s",kind_about[k]); }
-		line(cn,AL_ITEMNOTE,0,0,0,"You will get three of this kind to choose from.");
-		line(cn,AL_SLOT,0,0,0,"Show me three of these");
-		line(cn,AL_END,1,shrine,0,"");
-		if (!new_client(cn)) do_char_log(cn,1,"Type #altar <number> item.\n");
+		altar_line(cn,AL_NOTE,0,0,0,"You have passed the trial. Which kind of bonus?");
+		for (k=0; k<GROUPS; k++) { altar_line(cn,AL_CHOICE,KIND_ID+k,k,0,"%s",kind_name[k]); altar_line(cn,AL_ABOUT,KIND_ID+k,0,0,"%s",kind_about[k]); }
+		altar_line(cn,AL_ITEMNOTE,0,0,0,"You will get three of this kind to choose from.");
+		altar_line(cn,AL_SLOT,0,0,0,"Show me three of these");
+		altar_line(cn,AL_END,1,shrine,0,"");
+		if (!altar_client(cn)) do_char_log(cn,1,"Type #altar <number> item.\n");
 		return;
 	}
-	if (w) line(cn,AL_NOTE,0,0,0,shrine ? "Choose one bonus. Here you can only take it as a rune." : "You have passed the trial. Choose one bonus.");
-	else line(cn,AL_NOTE,0,0,0,"Your runes. Hold an item to put one of them on it.");
+	if (w) altar_line(cn,AL_NOTE,0,0,0,shrine ? "Choose one bonus. Here you can only take it as a rune." : "You have passed the trial. Choose one bonus.");
+	else altar_line(cn,AL_NOTE,0,0,0,"Your runes. Hold an item to put one of them on it.");
 	if (w) for (k=0; k<3; k++) {
-		bonus_text(buf,w->offer[k]); line(cn,AL_CHOICE,k+1,stat_group(ENC_STAT(w->offer[k])),0,"%s",buf);
-		line(cn,AL_ABOUT,k+1,0,0,"%s",what[ENC_STAT(w->offer[k])]);
+		bonus_text(buf,w->offer[k]); altar_line(cn,AL_CHOICE,k+1,stat_group(ENC_STAT(w->offer[k])),0,"%s",buf);
+		altar_line(cn,AL_ABOUT,k+1,0,0,"%s",what[ENC_STAT(w->offer[k])]);
 	}
 	if (!shrine) for (n=0; n<INVSLOTS && runes<BONUS_RUNES; n++) if ((in=INV(cn,n)) && it[in].driver==RUNE_DRIVER) {
-		bonus_text(buf,it[in].data[0]); line(cn,AL_CHOICE,100+n,stat_group(ENC_STAT(it[in].data[0])),0,"Rune: %s (level %d)",buf,ENC_LEVEL(it[in].data[0]));
-		line(cn,AL_ABOUT,100+n,0,0,"%s",what[ENC_STAT(it[in].data[0])]); runes++;
+		bonus_text(buf,it[in].data[0]); altar_line(cn,AL_CHOICE,100+n,stat_group(ENC_STAT(it[in].data[0])),0,"Rune: %s (level %d)",buf,ENC_LEVEL(it[in].data[0]));
+		altar_line(cn,AL_ABOUT,100+n,0,0,"%s",what[ENC_STAT(it[in].data[0])]); runes++;
 	}
 	in=ch[cn].citem;
 	if (!shrine && in && !(in&0x80000000) && IS_SANEITEM(in)) {
 		if (!can_hold(in)) {
-			line(cn,AL_ITEM,0,0,it[in].sprite[0],"%s",it[in].name); line(cn,AL_ITEMNOTE,0,0,0,(it[in].placement&(PL_HEAD|PL_BODY)) ? "Helmets and body armor take soulstones instead." : "No bonus can go on this.");
+			altar_line(cn,AL_ITEM,0,0,it[in].sprite[0],"%s",it[in].name); altar_line(cn,AL_ITEMNOTE,0,0,0,(it[in].placement&(PL_HEAD|PL_BODY)) ? "Helmets and body armor take soulstones instead." : "No bonus can go on this.");
 		} else {
-			n=held(in); line(cn,AL_ITEM,1,0,it[in].sprite[0],"%s",it[in].name);
+			n=held(in); altar_line(cn,AL_ITEM,1,0,it[in].sprite[0],"%s",it[in].name);
 			k=w ? w->level : 0;
-			if (n && k>it[in].min_rank) line(cn,AL_ITEMNOTE,0,k>points2rank(ch[cn].points_tot),0,"Then only %s and up can wear it.",rank_name[k]);
-			else if (n) line(cn,AL_ITEMNOTE,0,0,0,"It holds %d of %d bonuses.",n,BONUS_MAX);
-			else if (k>own_rank(in)) line(cn,AL_ITEMNOTE,0,k>points2rank(ch[cn].points_tot),0,"Then only %s and up can wear it.",rank_name[k]);
-			else line(cn,AL_ITEMNOTE,0,0,0,"No bonus yet.");
-			if (n<BONUS_MAX) line(cn,AL_SLOT,0,0,0,n ? "Add it as the second bonus (%d%% chance)" : "Add it (always works)",chance(BONUS_SECOND,stars));
-			if (n) for (k=0; k<BONUS_MAX; k++) if (SLOT_BONUS(in,k)) { bonus_text(b2,SLOT(in,k)); line(cn,AL_SLOT,k+1,0,0,"Replace %s (%d%% chance)",b2,chance(BONUS_REPLACE,stars)); }
+			if (n && k>it[in].min_rank) altar_line(cn,AL_ITEMNOTE,0,k>points2rank(ch[cn].points_tot),0,"Then only %s and up can wear it.",rank_name[k]);
+			else if (n) altar_line(cn,AL_ITEMNOTE,0,0,0,"It holds %d of %d bonuses.",n,BONUS_MAX);
+			else if (k>own_rank(in)) altar_line(cn,AL_ITEMNOTE,0,k>points2rank(ch[cn].points_tot),0,"Then only %s and up can wear it.",rank_name[k]);
+			else altar_line(cn,AL_ITEMNOTE,0,0,0,"No bonus yet.");
+			if (n<BONUS_MAX) altar_line(cn,AL_SLOT,0,0,0,n ? "Add it as the second bonus (%d%% chance)" : "Add it (always works)",chance(BONUS_SECOND,stars));
+			if (n) for (k=0; k<BONUS_MAX; k++) if (SLOT_BONUS(in,k)) { bonus_text(b2,SLOT(in,k)); altar_line(cn,AL_SLOT,k+1,0,0,"Replace %s (%d%% chance)",b2,chance(BONUS_REPLACE,stars)); }
 		}
-	} else if (!shrine) line(cn,AL_ITEMNOTE,0,0,0,"Hold an item to put the bonus on it.");
-	line(cn,AL_END,w!=0,shrine,0,"");
-	if (!new_client(cn)) do_char_log(cn,1,shrine ? "Type #altar <number> rune.\n" : "Type #altar <number> rune, or hold an item and type #altar <number> item (and 1 or 2: the bonus to replace).\n");
+	} else if (!shrine) altar_line(cn,AL_ITEMNOTE,0,0,0,"Hold an item to put the bonus on it.");
+	altar_line(cn,AL_END,w!=0,shrine,0,"");
+	if (!altar_client(cn)) do_char_log(cn,1,shrine ? "Type #altar <number> rune.\n" : "Type #altar <number> rune, or hold an item and type #altar <number> item (and 1 or 2: the bonus to replace).\n");
 }
 
 static void shut(int cn)
 {
 	if (!open_[cn].at) return;
 	open_[cn].at=0;
-	if (new_client(cn)) line(cn,AL_CLOSE,0,0,0,"");
+	if (altar_client(cn)) altar_line(cn,AL_CLOSE,0,0,0,"");
 }
 
 /* at: 1 the altar, 2 the shrine. 0: there is nothing for him here */
@@ -338,7 +338,7 @@ void altar_tick(void)
 		cn=player[nr].usnr;
 		if (!IS_SANECHAR(cn) || !open_[cn].at) continue;
 		if (abs(ch[cn].x-open_[cn].x)>2 || abs(ch[cn].y-open_[cn].y)>2) { shut(cn); continue; }
-		if (new_client(cn) && (open_[cn].hand!=(int)ch[cn].citem || open_[cn].packs!=pack_sum(cn))) { open_[cn].hand=ch[cn].citem; open_[cn].packs=pack_sum(cn); show(cn); }
+		if (altar_client(cn) && (open_[cn].hand!=(int)ch[cn].citem || open_[cn].packs!=pack_sum(cn))) { open_[cn].hand=ch[cn].citem; open_[cn].packs=pack_sum(cn); show(cn); }
 	}
 }
 

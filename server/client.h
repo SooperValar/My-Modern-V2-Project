@@ -345,7 +345,7 @@ struct cplayer
 #define SV_ALTAR		84	// a line of the altar's window (altar.c): kind (AL_*), number, group or flag, sprite (short), 58 letters: 64 bytes. Clients from ALTAR_CLIENT on
 #define SV_FORGETMAP		85	// forget this box of the explored map: x, y, width, height (shorts): 9 bytes. Clients from ALTAR_CLIENT on
 #define ALTAR_CLIENT		0x030300
-enum { AL_BEGIN=0, AL_NOTE, AL_CHOICE, AL_ABOUT, AL_ITEM, AL_ITEMNOTE, AL_SLOT, AL_END, AL_CLOSE };
+enum { AL_BEGIN=0, AL_NOTE, AL_CHOICE, AL_ABOUT, AL_ITEM, AL_ITEMNOTE, AL_SLOT, AL_END, AL_CLOSE, AL_INFO, AL_FOOT };	// AL_BEGIN with a number: the shrine's window (challenges; a choice with a sprite number is on)
 #define SV_META			81	// meta stat n (byte), value (int), show (byte): 7 bytes. The numbers of the Godot client's Offenses / Defenses lists; the client holds the names
 
 #define SV_SETMAP		128	// 128-255 are used !!!

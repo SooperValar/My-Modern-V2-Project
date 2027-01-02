@@ -517,6 +517,8 @@ int bonus_waiting(int cn);
 int bonus_tip(int in,char lines[3][60]);
 int altar_show(int cn,int at,int x,int y,int stars);
 void altar_tick(void);
+int altar_client(int cn);
+void altar_line(int cn,int type,int id,int group,int sprite,char *format,...) __attribute__ ((format(printf,6,7)));
 void altar_forget(int cn);
 void do_altar(int cn,char *a1,char *a2,char *a3);
 int use_rune(int cn,int in);

@@ -625,7 +625,7 @@ mirrors each, closes the openings that lead nowhere and copies them into one of 
   also give the soulstone back, to those who leave without touching it, too. The altar: below.
 - **Challenges**, one star each, picked by the leader at the shrine (`#trial <number>`): 1 stronger monsters (30% more hitpoints, 12% weapon, 8% armor, 5% skill), 2 more monsters (35 instead of 24 on average, and up to three can see
   each other), 3 darkness (own light doesn't work, a quarter of the fires burns), 4 no potions (nothing that is used up from the hand works until the boss is dead, and what was drunk before wears off), 5 a time limit (20 minutes
-  for the boss, 25 together with more monsters). The group is told about every change and can still walk away. Stars raise the pole's experience, its colour's odds, the bonuses' size and the altar's odds; **from two stars each player
+  for the boss, 25 together with more monsters). The group is told about every change and can still walk away. The client shows a window for it (the altar's, with switches, the reward, who is there and the seconds left); older clients get text. Stars raise the pole's experience, its colour's odds, the bonuses' size and the altar's odds; **from two stars each player
   first picks the kind of bonus** (fighting, defense, magic, healing and potions).
 - With a level 20 soulstone the pole counts the player's own rank (Baron, Earl): soulstones end at 20.
 - **The Altar of Souls** (`server/altar.c`): who passes gets three different bonuses offered and chooses one. It goes on the item in the hand or becomes a rune. The offers are written down when the boss dies (`.dat/trialbonus.dat`);

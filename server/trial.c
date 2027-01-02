@@ -467,6 +467,7 @@ struct member {
 	int state,x,y,away;		// away: ticker when he lost the connection, 0 = here
 	int level,exp;			// his soulstone
 	int touched,opened;		// the pole; the chests (bits)
+	int seen;			// the window for the challenges is open
 };
 static struct run {
 	int state,n,until,started,seed;	// until: ticker
@@ -512,6 +513,7 @@ static void stone_gone(struct member *m)		// used up
 }
 
 static struct run *run_of(int cn,struct member **m);
+static void windows_shut(struct run *r);
 
 static int here(struct member *m)			// online, and still the same character
 {
@@ -640,6 +642,7 @@ static void run_cancel(int s,char *why)			// before it began: everybody gets the
 	struct member m[TR_TEAM];
 	int k,n=run[s].n;
 	tell(&run[s],0,0,"%s\n",why);
+	windows_shut(&run[s]);
 	memcpy(m,run[s].m,sizeof(m));
 	memset(&run[s],0,sizeof(run[s]));
 	for (k=0; k<n; k++) if (here(&m[k])) stone_back(m[k].cn);
@@ -676,6 +679,7 @@ static void run_begin(int s)
 	struct member gone[TR_TEAM];
 	int k,n,g=0,c,x,y;
 
+	windows_shut(r);
 	for (k=n=0; k<r->n; k++) {			// only who is still at the shrine
 		if (here(&r->m[k]) && abs(ch[r->m[k].cn].x-r->sx)<=TR_NEAR && abs(ch[r->m[k].cn].y-r->sy)<=TR_NEAR) r->m[n++]=r->m[k];
 		else gone[g++]=r->m[k];
@@ -744,9 +748,64 @@ static void picks_text(struct run *r,char *buf)		// "2 stars: Darkness, No potio
 	for (n=0; n<TR_PICKS; n++) if (r->picks&(1<<n)) buf+=sprintf(buf,"%s%s",k++ ? ", " : "",pick[n].name);
 }
 
+static int pole_exp(struct run *r,struct member *m);
+
+static char *commas(int n)
+{
+	static char b[4][20];
+	static int k=0;
+	k=(k+1)&3;
+	if (n>=1000000) sprintf(b[k],"%d,%03d,%03d",n/1000000,n/1000%1000,n%1000);
+	else if (n>=1000) sprintf(b[k],"%d,%03d",n/1000,n%1000);
+	else sprintf(b[k],"%d",n);
+	return b[k];
+}
+
+static void window_foot(struct run *r,int k)		// who is there, and the seconds
+{
+	char buf[200];
+	int n,cn=r->m[k].cn,l=0;
+	if (r->n==1) strcpy(buf,partners(cn) ? "Nobody else has offered a stone yet" : "You go alone");
+	else for (strcpy(buf,"With you: "),l=10,n=0; n<r->n; n++) if (n!=k) l+=sprintf(buf+l,"%s%s (%d)",l>10 ? ", " : "",ch[r->m[n].cn].name,r->m[n].level);
+	altar_line(cn,AL_FOOT,max(0,min(255,(r->until-globs->ticker)/TICKS)),0,0,"%s",buf);
+	altar_line(cn,AL_END,1,0,0,"%s","");
+}
+
+static void window_show(struct run *r,int k)		// the window for the challenges, for member k; only the leader can change them
+{
+	int n,cn=r->m[k].cn,stars=r->stars,now,bare;
+	if (!altar_client(cn)) return;
+	r->m[k].seen=1;
+	now=pole_exp(r,&r->m[k]); r->stars=0; bare=pole_exp(r,&r->m[k]); r->stars=stars;
+	altar_line(cn,AL_BEGIN,1,0,0,"The Trial");
+	altar_line(cn,AL_NOTE,0,0,0,"Your level %d soulstone lies on the shrine.",r->m[k].level);
+	if (k) altar_line(cn,AL_NOTE,0,0,0,"%s picks the challenges. Walk away to get it back.",ch[r->m[0].cn].name);
+	else altar_line(cn,AL_NOTE,0,0,0,"Choose challenges. Each gives one star.");
+	for (n=0; n<TR_PICKS; n++) { altar_line(cn,AL_CHOICE,n+1,0,(r->picks>>n)&1,"%s",pick[n].name); altar_line(cn,AL_ABOUT,n+1,0,0,"%s",pick[n].about); }
+	if (stars) altar_line(cn,AL_INFO,0,0,0,"Reward with %d star%s:",stars,stars==1 ? "" : "s"); else altar_line(cn,AL_INFO,0,0,0,"Reward without stars:");
+	if (stars) altar_line(cn,AL_INFO,0,0,0,"Pole: %s exp (%s without stars)",commas(now),commas(bare)); else altar_line(cn,AL_INFO,0,0,0,"Pole: %s exp",commas(now));
+	if (stars) altar_line(cn,AL_INFO,0,0,0,"Bonuses %d%% stronger, the second works in %d%%",stars*10,50+5*stars); else altar_line(cn,AL_INFO,0,0,0,"One bonus of three for your gear");
+	if (stars>=2) altar_line(cn,AL_INFO,0,0,0,"Each of you picks the kind of bonus");
+	if (!k) altar_line(cn,AL_SLOT,0,0,0,"Begin the trial");
+	window_foot(r,k);
+}
+
+static void windows_show(struct run *r)			// again for everybody who has it open
+{
+	int k;
+	for (k=0; k<r->n; k++) if (r->m[k].seen && here(&r->m[k])) window_show(r,k);
+}
+
+static void windows_shut(struct run *r)
+{
+	int k;
+	for (k=0; k<r->n; k++) if (r->m[k].seen) { if (here(&r->m[k]) && altar_client(r->m[k].cn)) altar_line(r->m[k].cn,AL_CLOSE,0,0,0,"%s",""); r->m[k].seen=0; }
+}
+
 static void picks_show(struct run *r,int cn)
 {
 	int n;
+	if (altar_client(cn)) { window_show(r,0); return; }
 	do_char_log(cn,1,"Challenges, one star each. More stars, more reward; from two on each of you picks the kind of bonus.\n");
 	for (n=0; n<TR_PICKS; n++) do_char_log(cn,(r->picks&(1<<n)) ? 2 : 1," %s %d: %s. %s\n",(r->picks&(1<<n)) ? "*" : "-",n+1,pick[n].name,pick[n].about);
 	do_char_log(cn,1,"Type #trial <number> to add or remove one, and #trial begin (or touch the shrine with an empty hand) to begin. It begins by itself in %d seconds.\n",max(1,(r->until-globs->ticker)/TICKS));
@@ -762,6 +821,7 @@ void do_trial(int cn,char *what)
 	if (!runs_ready) runs_start();
 	for (s=0; s<slots && !r; s++) if (run[s].state==TS_GATHER) for (k=0; k<run[s].n; k++) if (run[s].m[k].cn==cn && run[s].m[k].date==ch[cn].creation_date) { r=&run[s]; break; }
 	if (!r) { do_char_log(cn,1,"Offer a soulstone at the shrine first.\n"); return; }
+	if (!strcasecmp(what,"close")) { r->m[k].seen=0; return; }
 	if (k) { picks_text(r,buf); do_char_log(cn,1,"%s picks the challenges. Now: %s.\n",ch[r->m[0].cn].name,buf); return; }
 	if (abs(ch[cn].x-r->sx)>TR_NEAR || abs(ch[cn].y-r->sy)>TR_NEAR) { do_char_log(cn,0,"You are too far from the shrine.\n"); return; }
 	if (!strcasecmp(what,"begin")) { run_begin(r-run); return; }
@@ -770,6 +830,7 @@ void do_trial(int cn,char *what)
 		for (r->stars=k=0; k<TR_PICKS; k++) r->stars+=(r->picks>>k)&1;
 		picks_text(r,buf);
 		tell(r,cn,1,"%s has changed the challenges: %s. Who doesn't want that walks away from the shrine and gets his stone back.\n",ch[cn].name,buf);
+		for (k=1; k<r->n; k++) if (r->m[k].seen) window_show(r,k);
 	}
 	picks_show(r,cn);
 }
@@ -789,6 +850,7 @@ int use_trial_shrine(int cn,int in)
 
 	for (s=0; s<slots; s++) for (k=0; k<run[s].n; k++) if (run[s].m[k].cn==cn && run[s].m[k].date==ch[cn].creation_date && run[s].state==TS_GATHER) {
 		r=&run[s];				// he has offered his stone already
+		if (altar_client(cn)) { window_show(r,k); return 1; }
 		if (k==0 && !in2) { run_begin(s); return 1; }
 		if (k==0) picks_show(r,cn);
 		else do_char_log(cn,1,"Your stone lies on the shrine. The trial begins when %s is ready, or in %d seconds.\n",ch[r->m[0].cn].name,max(1,(r->until-globs->ticker)/TICKS));
@@ -835,6 +897,7 @@ int use_trial_shrine(int cn,int in)
 	tell(r,cn,1,"%s has offered a level %d soulstone (%d of you now).\n",ch[cn].name,level,r->n);
 	picks_text(r,buf); do_char_log(cn,1,"The challenges: %s. %s can still change them.\n",buf,ch[r->m[0].cn].name);
 	if (r->n>=TR_TEAM || r->n>partners(r->m[0].cn)) do_char_log(r->m[0].cn,1,"Everybody has offered a stone. Begin when you are ready.\n");
+	window_show(r,k); windows_show(r);
 	return 1;
 }
 
@@ -1015,6 +1078,7 @@ void trial_tick(void)
 		if (r->state==TS_GATHER) {
 			if (!here(&r->m[0])) run_cancel(s,"The one who began is gone. The shrine gives the stones back.");
 			else if (globs->ticker>=r->until) run_begin(s);
+			else for (k=0; k<r->n; k++) if (r->m[k].seen && here(&r->m[k])) window_foot(r,k);
 			continue;
 		}
 		for (k=in=0; k<r->n; k++) {
