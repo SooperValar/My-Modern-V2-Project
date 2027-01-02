@@ -1315,7 +1315,7 @@ function toggleScatter(e) {   // Ctrl/Shift+click on a piece
   const k = items.findIndex(i => scatterKey(i) === scatterKey(e));
   if (k >= 0) items.splice(k, 1); else items.push(e);
   if (!items.length) return;
-  setBrush({ kind: 'scatter', items, dens: was ? brush.dens : 0.1, apart: was ? brush.apart : true, name: was ? brush.name : '' }, true);
+  setBrush({ kind: 'scatter', items, dens: was ? brush.dens : 0.1, apart: was ? brush.apart : true, name: was ? brush.name : '' });     // the eraser, select... give way to the brush, as with any other piece
   if (!was) toast('Scatter brush: Ctrl+click more pieces to add them; set how many and how often on the card.');
 }
 function scatterProfile(b) {
@@ -1343,7 +1343,7 @@ function scatterCard(c) {
     c.appendChild(r);
   }
   const d = document.createElement('div'); d.className = 'mixrow';
-  d.innerHTML = `<span class="num" style="width:auto">How full</span><input type="range" min="1" max="60" value="${Math.round(brush.dens * 100)}" title="How many pieces per 100 free tiles"><span class="pct" style="width:64px">${Math.round(brush.dens * 100)} / 100</span>`;
+  d.innerHTML = `<span class="num" style="width:auto">How full</span><input type="range" min="1" max="100" value="${Math.round(brush.dens * 100)}" title="How many pieces per 100 free tiles"><span class="pct" style="width:64px">${Math.round(brush.dens * 100)} / 100</span>`;
   d.querySelector('input').oninput = e => { brush.dens = +e.target.value / 100; d.querySelector('.pct').textContent = e.target.value + ' / 100'; };
   c.appendChild(d);
   const b = document.createElement('div'); b.className = 'mixbtns';
